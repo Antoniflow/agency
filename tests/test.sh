@@ -612,5 +612,8 @@ printf '%s\n' '{"hooks": {"PreToolUse": [{"matcher": "Bash|Write|Edit|MultiEdit|
 grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init rewires the old matcher"
 [ "$(grep -c 'hook guard' "$TMP/oldwired/.claude/settings.json")" = 1 ] && ok || ko "one guard, not two"
 
+# Public pages carry no making-of notes.
+(cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
+
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

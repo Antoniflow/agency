@@ -239,7 +239,7 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
 | [`mod/`](mod) | The Agency mod: the four places in a pane beside the chat, read and clicked through `agency.py pane`; its tests run with `claude plugin test mod` |
 | [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Makes this repository the marketplace the mod installs from |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (316 checks) |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` (317 checks) |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
 | [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |
