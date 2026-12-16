@@ -30,6 +30,9 @@ def read(path):
         return ""
 
 
+DENY = ["Read(./.env)", "Read(./.env.local)", "Read(./.env.production)", "Read(**/.env)", "Read(~/.foundry/keystores/**)"]
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -39,7 +42,7 @@ def write(path, text):
 def merged(cfg, extra):
     """The project's config with the variant's lines added, never one removed."""
     out = dict(cfg)
-    for key in ("reserved_domains", "release_commands"):
+    for key in ("reserved_domains", "release_commands", "release_tools"):
         have = [x for x in out.get(key) or [] if isinstance(x, str)]
         out[key] = have + [x for x in extra.get(key, []) if x not in have]
     have = [w for w in out.get("reserved_wordings") or [] if isinstance(w, dict)]
@@ -86,10 +89,22 @@ def main(argv):
     new = merged(cfg, extra)
     if new != cfg:
         write(cfg_path, json.dumps(new, indent=2, ensure_ascii=False) + "\n")
-        print("  + .agency/config.json: reserved %s; %d release commands; %d reserved wordings"
-              % (", ".join(extra["reserved_domains"]), len(extra["release_commands"]), len(extra["reserved_wordings"])))
+        print("  + .agency/config.json: reserved %s; %d release commands; %d wallet tools held; %d reserved wordings"
+              % (", ".join(extra["reserved_domains"]), len(extra["release_commands"]), len(extra["release_tools"]),
+                 len(extra["reserved_wordings"])))
     else:
         print("  = .agency/config.json (Base lines already there)")
+
+    # Claude Code's own deny rules: no Read tool call on .env files or Foundry keystores (the guard reads shell commands).
+    sp = os.path.join(root, ".claude", "settings.json")
+    st = json.loads(read(sp) or "{}")
+    perms = st.setdefault("permissions", {})
+    deny = perms.setdefault("deny", [])
+    add = [r for r in DENY if r not in deny]
+    if add:
+        deny.extend(add)
+        write(sp, json.dumps(st, indent=2) + "\n")
+        print("  + .claude/settings.json: no reading of %s" % ", ".join(add))
 
     chief = os.path.join(root, ".claude", "agents", "chief-of-staff.md")
     text = read(chief)

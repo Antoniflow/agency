@@ -22,18 +22,18 @@ python3 .agency/agency.py doctor && claude
 | `.claude/skills/<team>/RULES.md` | Each team's rules; each rule that comes from the docs links its page |
 | `.claude/skills/<team>/LOG.md` | One line per run, ending with the rules applied |
 | `.claude/memory/base-<team>.md` | The team's memory, seeded from the docs, every line with its link; `base-network.md` holds the shared network facts |
-| `.agency/config.json` | Five reserved domains, six release commands for the guard, five reserved wordings |
+| `.agency/config.json` | Five reserved domains, five release commands and the wallet tools the guard holds, five reserved wordings |
 | `.agency/variant.json` | Which variant and version is installed |
 
 ## The roster
 
 | Team | Owns | Asks first |
 | --- | --- | --- |
-| `product` | The user's first onchain moment, the solution area, the order of lots, what goes to Sepolia first | onchain-ux, contracts, growth |
+| `product` | The user's first onchain moment, the solution area, the order of work, what goes to Sepolia first | onchain-ux, contracts, growth |
 | `onchain-ux` | Connect, sign, pending, confirmed, failed; fees and networks in plain words; 200 ms blocks; 390 and 1440 px | wallets, payments, product |
 | `contracts` | Solidity, Foundry tests, deploy scripts, verification, B20 integrations, every Base Sepolia deploy | security, onchain-data, payments |
 | `security` | Threat models, review, audit prep, keys policy, bridge and price feed risks, incident plan | contracts, wallets, payments |
-| `wallets` | wagmi and viem, the Coinbase Wallet SDK, sign in, spend permissions, test funds, onboarding | onchain-ux, security, payments |
+| `wallets` | wagmi and viem, the Coinbase Wallet SDK (`@base-org/account`), sign in, spend permissions, test funds, onboarding | onchain-ux, security, payments |
 | `payments` | The payment lifecycle, USDC and EURC, x402 micropayments, gas sponsorship, reconciliation | contracts, onchain-data, wallets |
 | `distribution` | Coinbase Wallet's in-app browser, the Base Dashboard, the Farcaster spec when wanted, Basenames, Builder Codes | growth, onchain-ux, wallets |
 | `onchain-data` | RPC reads, events, backfills, confirmations, indexers, providers and rate limits | contracts, payments, growth |
@@ -46,7 +46,9 @@ python3 .agency/agency.py doctor && claude
 
 - `decide` refuses their wordings under any domain (`reserved_wordings` in `config.json`), and `ask` takes them only in a reserved domain.
 - The guard holds, until your yes to a `production` question that quotes the exact command: a deploy or a transaction that does not name Base Sepolia or a local node; anything that names Base Mainnet with a broadcast, a send or a deploy; `--private-key`, a mnemonic, a key in the environment, `cast wallet import`; a mainnet proxy upgrade.
-- The guard reads what an agent types. It is not a sandbox: a command whose network hides behind an alias it cannot read is held, but a program written to get around it can. Keep keys in a keystore you import yourself, out of the agent's reach.
+- The guard reads what an agent types and the MCP tools it calls. It is not a sandbox. It judges each part of a chained command alone and takes the network from the `--rpc-url`, `--fork-url` or `--chain` value; an RPC given only as a variable counts as mainnet. It cannot see inside a script: a payout script that takes mainnet from `.env` runs. Keep keys in a keystore you import yourself, out of the agent's reach.
+- The install adds Claude Code deny rules to `.claude/settings.json`, so no Read tool call opens `.env` or `~/.foundry/keystores`.
+- Agents run on Opus, the model Agency's teams use; each room question and answer is a model call billed to your Claude plan or API key.
 
 ## The example and the run
 

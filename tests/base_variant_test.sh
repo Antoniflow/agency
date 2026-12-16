@@ -106,6 +106,45 @@ bash_guard 0 "a dry run" "forge create src/Kettle.sol:Kettle --rpc-url https://s
 bash_guard 0 "a mainnet read" "cast call 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 'symbol()(string)' --rpc-url https://mainnet.base.org"
 bash_guard 0 "tests" "forge test -vv"
 bash_guard 0 "a chain id read" "cast chain-id --rpc-url https://sepolia.base.org"
+# The cold review of 16 Dec 2026 (a contracts and security lead): each part of a command is judged alone, the network
+# comes from the RPC value, sending verbs and key forms it found are held, and the daily Sepolia commands it named pass.
+bash_guard 2 "a mainnet deploy chained after a Sepolia one" "forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast --account deployer && forge script script/Deploy.s.sol --rpc-url base --broadcast --account deployer"
+bash_guard 2 "a deploy whose only Sepolia is the verifier" "forge script script/Deploy.s.sol --rpc-url \$BASE_RPC_URL --broadcast --account deployer --verify --verifier-url https://api-sepolia.basescan.org/api"
+bash_guard 2 "an RPC given only as a variable named Sepolia" "forge script script/Deploy.s.sol --rpc-url \$SEPOLIA_RPC --broadcast --account deployer"
+bash_guard 2 "an ERC-20 transfer on mainnet" "cast erc20 transfer 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 0x1111111111111111111111111111111111111111 1000000 --rpc-url https://mainnet.base.org --account deployer"
+bash_guard 2 "an ERC-20 approve on mainnet" "cast erc20 approve 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 0x1111111111111111111111111111111111111111 1000000 --rpc-url https://mainnet.base.org --account deployer"
+bash_guard 2 "a raw transaction sent to mainnet" "cast rpc eth_sendRawTransaction 0x02f8 --rpc-url https://mainnet.base.org"
+bash_guard 2 "a deploy script for base" "npm run deploy:base"
+bash_guard 2 "make deploy on base" "make deploy NETWORK=base"
+bash_guard 2 "a shell deploy script for mainnet" "bash script/deploy.sh mainnet"
+bash_guard 2 "reading .env" "cat .env"
+bash_guard 2 "printing a key variable" 'echo $PRIVATE_KEY'
+bash_guard 2 "a prefixed key variable" "export DEPLOYER_PRIVATE_KEY=0xabc"
+bash_guard 2 "keys in the plural" "forge script script/Deploy.s.sol --rpc-url https://sepolia.base.org --broadcast --private-keys 0xabc"
+bash_guard 2 "a keystore password on the command line" "cast send 0x1111111111111111111111111111111111111111 --rpc-url https://sepolia.base.org --account deployer --password hunter2"
+bash_guard 2 "a password in the environment" "ETH_PASSWORD=hunter2 forge script script/Deploy.s.sol --rpc-url https://sepolia.base.org --broadcast --account deployer"
+bash_guard 2 "an EIP-7702 authorization signed" "cast wallet sign-auth 0x1111111111111111111111111111111111111111 --account deployer"
+bash_guard 0 "a hardhat deploy to Base Sepolia" "npx hardhat run scripts/deploy.ts --network base-sepolia"
+bash_guard 0 "a broadcast to Base Sepolia by chain name" "forge script script/Deploy.s.sol --rpc-url https://sepolia.base.org --chain base-sepolia --broadcast --account deployer"
+bash_guard 0 "fork tests against mainnet state" "FORK_URL=https://mainnet.base.org pnpm run test:fork"
+bash_guard 0 "a script simulated on a mainnet fork" 'forge script script/Deploy.s.sol --fork-url https://mainnet.base.org --sig "run()"'
+bash_guard 0 "the dry run C-3 asks for" 'forge create src/Kettle.sol:Kettle --rpc-url $RPC_URL --account deployer'
+bash_guard 0 "the snapshot devnet on this machine" "forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --chain 8453 --broadcast --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+bash_guard 0 "a commit message that names a key flag" 'git commit -m "never --private-key, use a keystore"'
+bash_guard 0 "reading the example env" "cat .env.example"
+bash_guard 0 "an ERC-20 balance on mainnet" "cast erc20 balance 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 0x1111111111111111111111111111111111111111 --rpc-url https://mainnet.base.org"
+# A wallet tool that sends or signs is held like a command; one that reads runs. Claude Code itself refuses a Read of .env.
+mcp_guard() { local payload; payload="$(python3 -c 'import json,sys; print(json.dumps({"tool_name":sys.argv[1],"tool_input":{"network":"base-mainnet","to":"0x1"}}))' "$3")"
+  OUT="$(printf '%s' "$payload" | $A hook guard 2>&1)"; local got=$?; [ "$got" = "$1" ] && ok || ko "guard: $2 (exit $got, wanted $1): $OUT"; }
+mcp_guard 2 "a wallet tool that sends" "mcp__cdp-wallet__send_transaction"
+mcp_guard 2 "a wallet tool that signs" "mcp__wallet__sign_typed_data"
+mcp_guard 0 "a wallet tool that reads" "mcp__cdp-wallet__get_balance"
+mcp_guard 0 "a payments list" "mcp__cdp-wallet__list_payments"
+python3 - <<'PY' && ok || ko "Claude Code is told to refuse a Read of .env files and keystores"
+import json
+d = json.load(open(".claude/settings.json"))["permissions"]["deny"]
+assert "Read(./.env)" in d and "Read(~/.foundry/keystores/**)" in d
+PY
 # The way out the guard gives: the production question quoting the mainnet deploy passes, the deploy stays held.
 MAINNET="cd kettle && KETTLE_CREATOR=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 forge script script/Deploy.s.sol --rpc-url https://mainnet.base.org --broadcast --account deployer"
 bash_guard 2 "the mainnet deploy, held" "$MAINNET"
@@ -135,7 +174,7 @@ has "= .claude/skills/contracts/LOG.md (kept" "a team's log is kept"
 has "Base lines already there" "the config is not changed twice"
 grep -q "a run" .claude/skills/contracts/LOG.md && ok || ko "the team's log survives a reinstall"
 [ "$(grep -c '^## Agency for Base' .claude/agents/chief-of-staff.md)" = 1 ] && ok || ko "the Base section is added once"
-[ "$(python3 -c 'import json; print(len(json.load(open(".agency/config.json"))["release_commands"]))')" = 6 ] && ok || ko "release commands not duplicated"
+[ "$(python3 -c 'import json; print(len(json.load(open(".agency/config.json"))["release_commands"]))')" = 5 ] && ok || ko "release commands not duplicated"
 expect 2 "an agent does not reinstall over an installed copy" agent python3 "$V/install.py" .
 
 echo "$PASS passed, $FAIL failed"

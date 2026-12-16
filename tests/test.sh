@@ -156,10 +156,17 @@ python3 - <<'PY'
 import json
 p = ".agency/config.json"; c = json.load(open(p))
 c["release_commands"] = [r"\bshipit\s+--live\b", "(unclosed"]
+c["release_tools"] = [r"^mcp__wallet__send", "(unclosed"]
 json.dump(c, open(p, "w"), indent=2)
 PY
 guard 2 "a project's own release command is held" '{"tool_name":"Bash","tool_input":{"command":"shipit --live now"}}'
 guard 0 "the same tool without the release flag runs" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry"}}'
+guard 2 "each part of a chained command is read alone" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry && shipit --live"}}'
+guard 2 "a project's release tool is held" '{"tool_name":"mcp__wallet__send_transaction","tool_input":{"to":"0x1","value":"1"}}'
+echo "$OUT" | grep -qF 'ask production "Run mcp__wallet__send_transaction to=0x1 value=1 ?' && ok || ko "the refusal quotes the tool call: $OUT"
+guard 0 "a tool that only reads runs" '{"tool_name":"mcp__wallet__get_balance","tool_input":{"address":"0x1"}}'
+guard 0 "a commit message that names a release runs" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"never run gh pr merge by hand\""}}'
+guard 2 "a commit message that runs a release does not" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(gh pr merge 3)\""}}'
 cp "$TMP/config.keep" .agency/config.json
 expect 2 "a release is never decided alone" $A decide copy "Cut a release?" --decision "Released v2" --undo "Roll back"
 expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short" --undo "Old text"
@@ -331,12 +338,16 @@ guard 2 "a long release, held" "{\"tool_name\":\"Bash\",\"tool_input\":{\"comman
 echo "$OUT" | grep -qF -- "--body-file notes/merge.md ?" && ok || ko "the suggested question quotes the whole command: $OUT"
 guard 2 "a release too long to quote" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD\"}}"
 echo "$OUT" | grep -q "too long to quote" && ok || ko "a release too long to quote says so: $OUT"
-expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash now?" --predict "Yes" --choice "Not now" --session s5
+expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash ? the branch is green" --predict "Yes" --choice "Not now" --session s5
 pid="$(echo "$OUT" | head -1)"
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review
 guard 0 "the merge runs on the owner's yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 guard 2 "one yes, one release" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash, second try?" --predict "Yes" --choice "Not now" --session s5
+expect 0 "a longer command asked" $A ask production "Run gh pr merge 7 --squash --delete-branch ? the branch is green" --predict "Yes" --choice "Not now" --session s5
+term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
+guard 2 "a yes to a long command does not permit a shorter piece of it" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7"}}'
+guard 0 "it permits the command it quotes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7 --squash --delete-branch"}}'
+expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash ? second try" --predict "Yes" --choice "Not now" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to one command lets no other through" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 4 --squash"}}'
 expect 0 "a yes relayed from the chat" $A ask production "Publish v2 now?" --predict "Yes" --session s5
