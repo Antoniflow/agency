@@ -41,6 +41,10 @@ git fetch upstream
 git merge upstream/main      # then run: bash tests/test.sh
 ```
 
+### Build your own pane on the base's mod
+
+A mod of your own, with its own screens and data, can still stand on the base's mod: copy `mod/hooks/base/` whole into it and import from the copy. That folder knows where the session is now, which project a folder belongs to (the main checkout, the same from every work folder), the pane's title for it, and how a pane follows a session that moves; it imports nothing but the engine. Never edit the copy: a fix to it is made here, with its test in `mod/tests/`, then copied again, so it is written once for every pane.
+
 ## 2. Improve the base
 
 A change that would help every variant belongs in the base. Open a pull request against `main`:
