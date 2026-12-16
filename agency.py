@@ -1498,27 +1498,25 @@ def cmd_brain_add(root, cfg, args):
     line = '- [%s] (%s) %s "%s"' % (kind, today(), rule.rstrip(".") + ".", words)
     if len((text + line).encode("utf-8")) > BRAIN_CAP:
         raise Refused("Refused: the brain would pass %d bytes. Move a domain's detail to an annex first." % BRAIN_CAP)
-    head = "## What the facts contradicted" if kind == "proof" else ""
+    # A rule or a taste goes at the end of the first section, a proof at the end of "What the facts contradicted";
+    # a section's "Nothing yet." gives way to its first line.
     parts = text.split("\n")
-    at = None
-    for i, l in enumerate(parts):
-        if l.startswith("## ") and (not head or l == head):
-            j = i + 1
-            while j < len(parts) and not parts[j].strip():
-                j += 1
-            if j < len(parts) and parts[j].strip() == "Nothing yet.":
-                parts[j] = line
-                at = j
-                break
-            if head:
-                k = j
-                while k < len(parts) and parts[k].strip() and not parts[k].startswith("## "):
-                    k += 1
-                parts.insert(k, line)
-                at = k
-                break
-    if at is None:
-        parts = (text.rstrip("\n") + "\n" + line).split("\n")
+    heads = [i for i, l in enumerate(parts) if l.startswith("## ")]
+    pick = [i for i in heads if kind != "proof" or "contradicted" in parts[i]][:1] or heads[:1]
+    if not pick:
+        parts = text.rstrip("\n").split("\n") + ["", line]
+    else:
+        start = pick[0]
+        end = next((i for i in heads if i > start), len(parts))
+        body = [i for i in range(start + 1, end) if parts[i].strip()]
+        if body and parts[body[-1]].strip() == "Nothing yet.":
+            parts[body[-1]] = line
+        elif body and parts[body[-1]].endswith(" Nothing yet."):
+            parts[body[-1]] = parts[body[-1]][:-len(" Nothing yet.")]
+            parts.insert(body[-1] + 1, "")
+            parts.insert(body[-1] + 2, line)
+        else:
+            parts.insert((body[-1] + 1) if body else start + 2, line)
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(parts).rstrip("\n") + "\n")
     print("Written in %s: %s" % (BRAIN, line))
