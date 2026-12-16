@@ -379,20 +379,19 @@ ul.inbox li:last-child { border-bottom: 0; }
 .card .cap, .card .fn { font-size: 14.5px; }
 .step .side figure.diag { max-width: 440px; }
 
-/* Part two reads as a paper */
-.paper-head { max-width: 820px; margin: 70px 0 30px; }
-.ptitle { font: 500 30px/1.05 var(--grotesk); color: var(--ink); margin: 0 0 14px; }
-.pmeta { font: 300 13px/1.4 var(--mono); color: var(--ink); margin: 0 0 30px; }
+/* The research page: an opening lead, then one section per mechanism */
+.intro { max-width: 820px; margin: 70px 0 30px; }
+.intro .lead { margin: 0 0 50px; }
 .toc ol { list-style: none; margin: 0; padding: 14px 0 0; border-top: 1px solid var(--ink); columns: 3; column-gap: 20px; counter-reset: toc; }
 .toc li { counter-increment: toc; break-inside: avoid; padding: 0 0 6px; }
 .toc a { display: inline-flex; min-height: 32px; align-items: center; font-size: 16px; }
-.toc a::before { content: "§" counter(toc) " "; font: 400 13px var(--mono); margin-right: 8px; }
+.toc a::before { content: counter(toc, decimal-leading-zero) " "; font: 400 13px var(--mono); margin-right: 8px; }
 .paper { counter-reset: para; }
 .paper h2 { counter-increment: para; font-size: 36px; }
-.paper h2::before { content: "§" counter(para); }
-@media (min-width: 1200px) { .paper-head, .paper { margin-left: 0; } }
+.paper h2::before { content: counter(para, decimal-leading-zero) " Agency." attr(data-k); }
+@media (min-width: 1200px) { .intro, .paper { margin-left: 0; } }
 @media (max-width: 1099px) { .step { grid-template-columns: 1fr; } }
-@media (max-width: 809px) { .toc ol { columns: 1; } .paper h2 { font-size: 30px; } .ptitle { font-size: 24px; } .shot { font-size: 14px; } }
+@media (max-width: 809px) { .toc ol { columns: 1; } .paper h2 { font-size: 30px; } .shot { font-size: 14px; } }
 
 /* Rungs are the controls */
 .rungs li { padding: 0 0 14px; display: block; }
@@ -506,10 +505,6 @@ footer .note { color: var(--chrome-light); }
 .paper > p, .paper > ol, .paper > ul, .paper > h3, .paper > .thesis, .paper > .note, .paper > figure, .paper > .scroll, .paper > .formula { max-width: 820px; }
 .paper .thesis { font: 400 20px/1.45 var(--grotesk); border-left: 2px solid var(--ink); padding-left: 16px; }
 @media (max-width: 809px) { .paper .formula { white-space: pre-wrap; overflow-wrap: anywhere; } .paper .thesis { font-size: 18px; } }
-.paper-head .ptitle { font: 500 var(--h2)/var(--h2-lh) var(--grotesk); margin: 0 0 12px; }
-.psub { font-size: 22px; line-height: 1.35; color: var(--ink); margin: 0 0 20px; }
-.abstract { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 20px 0 24px; margin: 30px 0 40px; }
-.abstract p:last-child { font-size: 18px; line-height: 1.5; margin: 0; }
 .toc-h { margin-bottom: 10px; }
 @media (max-width: 809px) { .ladder-out .pane { min-height: 19.5em; } }
 .col.learn > h2:first-child, .variants-sec > h2:first-child { margin-top: 0; }
@@ -591,7 +586,6 @@ td.n, th.n { white-space: nowrap; }
 .rungs::before { bottom: 56px; }
 .shot .cap .long { white-space: normal; }
 
-.paper-head h1.ptitle { text-align: left; }
 .ba-side { display: flex; flex-direction: column; }
 .ba-side .win { flex: 1; }
 
