@@ -19,6 +19,7 @@ The decision queue (everything that waits for the owner, in one place)
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
   panel [--port <n>] [--no-open] [--transcripts <dir>]   the owner's panel in the browser, on this machine only
+  pane state [--measure] | pane write                    the panel's data and clicks for the Agency mod in Claude Code
   deliver --session <id>                                 answers not yet delivered to that session
 
 Big projects (the panel's In progress tab; a small task is never written here)
@@ -71,6 +72,7 @@ import math
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -165,7 +167,8 @@ RESERVED_TOPICS = [
                                 r"(export|share|send) [\w ]{0,40}(user|customer|patient|client)s? (data|export|records?|list))\b")),
 ]
 # Commands the guard hook holds until the owner said yes to a production question, at most PERMIT_MINUTES ago.
-# A project adds its own in config.json, "release_commands": ["<regex>", ...].
+# A project adds its own in config.json, "release_commands": ["<regex>", ...], each read on every part of a chained
+# command alone; and "release_tools": ["<regex>", ...] for MCP tools, read on the tool's name.
 GIT = r"\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
 GH = r"\bgh\s+(?:(?:-R|--repo)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
 RELEASE_COMMANDS = [
@@ -276,6 +279,16 @@ def inside_agent():
     return any(os.environ.get(m) for m in AGENT_MARKS)
 
 
+SHELL_MARKS = ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID")
+
+
+def agent_shell():
+    """True in a shell Claude Code started for the agent, a subagent or a hook: those carry CLAUDECODE and the session's
+    marks. Claude Code's own process, which draws the mod's pane and runs its commands, carries CLAUDE_CODE_ENTRYPOINT
+    alone, and its children inherit only that; so the pane asks for the three marks a shell of the agent always has."""
+    return any(os.environ.get(m) for m in SHELL_MARKS)
+
+
 AUDIT_NO = "No, not this"
 import threading  # noqa: E402  the panel's writes, one at a time
 PANEL_WRITE = threading.Lock()
@@ -354,7 +367,7 @@ def settings(root):
     """The project's settings. Anything missing or unreadable keeps the value that refuses most; the project may add
     reserved domains, never remove one."""
     s = {"owner": "the owner", "reserved": RESERVED_DEFAULT, "refuse_personal": True, "refuse_personal_data": True,
-         "main_ref": "origin/main"}
+         "main_ref": "origin/main", "wordings": [], "release_commands": [], "release_tools": []}
     try:
         got = json.loads(read(os.path.join(root, CONFIG)) or "null")
     except ValueError:
@@ -371,7 +384,34 @@ def settings(root):
             s[key] = False
     if isinstance(got.get("main_ref"), str) and re.match(r"^[\w./-]+$", got["main_ref"]):
         s["main_ref"] = got["main_ref"]
+    # A project adds wordings that are never decided alone, each tied to one of its reserved domains, matched like
+    # RESERVED_TOPICS on unaccented lower case: {"domain": "mainnet", "pattern": "\\bmainnet\\b"}. One it cannot read
+    # or compile is skipped; none can open a domain, they only refuse more.
+    words = []
+    listed = got.get("reserved_wordings")
+    for w in listed if isinstance(listed, list) else []:
+        if isinstance(w, dict) and w.get("domain") in s["reserved"] and isinstance(w.get("pattern"), str):
+            try:
+                words.append((w["domain"], re.compile(w["pattern"])))
+            except re.error:
+                continue
+    s["wordings"] = words
+    # A project's own release commands (see RELEASE_COMMANDS): regexes the guard holds like the built-in ones. One that
+    # does not compile is skipped; none can let a built-in command through.
+    cmds = got.get("release_commands")
+    s["release_commands"] = [p for p in (cmds if isinstance(cmds, list) else []) if isinstance(p, str) and compiles(p)]
+    # MCP tools the guard holds like a release command (a wallet tool that sends or signs), matched on the tool's name.
+    tools = got.get("release_tools")
+    s["release_tools"] = [p for p in (tools if isinstance(tools, list) else []) if isinstance(p, str) and compiles(p)]
     return s
+
+
+def compiles(pattern):
+    try:
+        re.compile(pattern)
+        return True
+    except re.error:
+        return False
 
 
 def leak(text, personal=True):
@@ -658,6 +698,10 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
     if RELEASE.search(said_of(question)) and domain not in cfg["reserved"]:
         raise Refused("Refused: a question about merging or releasing is asked in a domain reserved to the owner "
                       "(production). Nothing written.")
+    for topic, pattern in cfg.get("wordings", []):
+        if pattern.search(said_of(question)) and domain not in cfg["reserved"]:
+            raise Refused("Refused: this question reads like %s, a domain this project reserves to the owner: ask it "
+                          "there (`ask %s`). Nothing written." % (topic, topic))
     if not predict:
         raise Refused("Refused: a question arrives with its predicted answer (--predict). Nothing written.")
     predict = clean(predict, "the predicted answer", MAX_PREDICT, cfg)
@@ -719,7 +763,7 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session, un
     said = said_of(question + " " + decision + " " + undo)
     if RELEASE.search(said):
         raise Refused("Refused: a merge or a release is never decided alone; ask it in production. Nothing written.")
-    for topic, pattern in RESERVED_TOPICS:
+    for topic, pattern in RESERVED_TOPICS + list(cfg.get("wordings", [])):
         if pattern.search(said):
             raise Refused("Refused: this reads like %s, which is never decided alone, whatever the domain it is filed "
                           "under. Ask it with `ask %s`. Nothing written." % (topic, topic))
@@ -797,7 +841,8 @@ def q_answer(qpath, cfg, ident, text, via, session, bulk=False, from_panel=False
 
 
 def q_undo(qpath, cfg, ident, via):
-    via = check_via(via)
+    if via != "panel" or not IN_PANEL:
+        via = check_via(via)
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
         if x["type"] != "decision" or x["state"] != "decided":
@@ -1459,6 +1504,9 @@ def brief(root, session=""):
     if not enabled(root) or not raw.strip() or len(raw.encode("utf-8")) > BRAIN_HARD_CAP:
         return ""
     o, run = cfg["owner"], "python3 %s" % SELF
+    # The card is written by the session doing the work, wherever its code and folder are: the board's commands carry
+    # the full path of this repository, so they work from a separate code repository or a moved session too.
+    board = "python3 %s --root %s" % (shlex.quote(os.path.join(root, SELF)), shlex.quote(root))
     sess = " --session %s" % session if session else ""
     try:
         by = fold(events(os.path.join(common_dir(root), QUEUE_FILE), QID), cfg)
@@ -1495,11 +1543,19 @@ def brief(root, session=""):
         "When a sourced voice (a domain expert, a measured number) contradicts the brain, tell %s in one line before "
         "applying the brain. A real measurement beats a taste." % o,
         "Before looking for a solution to a problem: %s search <words>." % run,
-        "When a big piece of work starts (several steps, or several lots built side by side), write it for %s's panel: "
-        "%s project open <id> \"<title>\" --step \"build:<what>\" --step \"check:<what>\" (lots: --in <project>; "
-        "the project made of lots takes --shared). Then %s project step <id> <n> doing|waiting|done [--news \"<one "
-        "sentence>\"] as it moves, and %s project done <id> at the end. A small task is never written there."
-        % (o, run, run, run),
+        "A big piece of work (several steps, or several lots built side by side) runs in this order. First its card on "
+        "%s's panel: %s project open <id> \"<title>\" --step \"build:<what>\" --step \"check:<what>\" (lots: --in "
+        "<project>; the project made of lots takes --shared). Then a spec, reviewed by the project's product and "
+        "business teams (those of .claude/agents/ that own the product and the trade, when it has them) before anything "
+        "is built. Then one session per lot, and each session launches its teams by their agent type (the name of the "
+        "team's file in .claude/agents/), never a general agent for work that has a team. If a session cannot be "
+        "opened, do not fall back silently to agents inside this session: propose one card per session and say so to "
+        "%s in one line. As it moves: %s project step <id> <n> doing|waiting|done [--news \"<one sentence>\"], and "
+        "%s project done <id> at the end. The card follows whichever session does the work, wherever its code and "
+        "folder are: these commands carry this repository's full path, so they work as written from another "
+        "repository or folder, and a session that takes the work over writes the same card. A small task, or one that "
+        "touches the same files as the change under way, stays in this session and is never written there."
+        % (o, board, o, board, board),
         "In every agent brief, one more line and nothing else: \"If you are blocked or unsure: %s room ask <you> <team> "
         "\\\"<question>\\\"; read 'Already written'; if the output says TO WAKE, the question is asked: keep working, the "
         "team will be woken without you and its answer reads with %s room read <thread>. If you have the Agent tool you "
@@ -1572,14 +1628,47 @@ def turn_note(root, session):
 # the owner's yes, personal data written into a committed Agency file. A program written to evade it on purpose, with
 # the owner's own rights on the owner's own machine, still can; the charter says so.
 
+def segments(cmd):
+    """The parts of a shell command between ; && || | ( and ), each as one line, without the parts that only quote
+    text: a call to agency.py (a production question quotes the release it asks about) or a git commit (its message
+    may name one). A part that carries a substitution ($( or a backtick) is kept: the shell would run it. A command
+    shlex cannot read is one part, whole."""
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        return [cmd]
+    parts, cur = [], []
+    for t in toks:
+        if t and all(c in ";&|()" for c in t):
+            parts.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    parts.append(cur)
+
+    def quotes_only(p):
+        words = [w for w in p if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w)] or [""]
+        if any("$(" in t or "`" in t for t in p):
+            return False
+        agency = len(words) >= 2 and re.match(r"^python3?$", os.path.basename(words[0])) and \
+            re.search(r"(^|/)\.agency/agency\.py$", words[1])
+        commit = len(words) >= 2 and words[0] == "git" and "commit" in words[1:3]
+        return bool(agency or commit)
+    return [" ".join(p) for p in parts if p and not quotes_only(p)]
+
+
 def release_command(root, cfg, cmd):
     pats = RELEASE_COMMANDS + [p for p in cfg.get("release_commands", []) if isinstance(p, str)]
+    parts = segments(cmd)
     for p in pats:
         try:
-            if re.search(p, cmd):
+            if any(re.search(p, part) for part in parts):
                 return True
         except re.error:
             continue
+    cmd = " ; ".join(parts)
     # A push with no refspec, or whose refspec is HEAD, goes where the current branch goes: a release when that is main.
     for m in re.finditer(GIT + r"push\b([^;&|]*)", cmd):
         words = [w for w in m.group(1).split() if not w.startswith("-")]
@@ -1591,16 +1680,23 @@ def release_command(root, cfg, cmd):
     return False
 
 
+def quoted(question):
+    """The command a production question quotes, as the guard asks for it: "Run <command> ? <why>"."""
+    m = re.match(r"\s*run\s+(.+?)\s+\?(\s|$)", question or "", re.I | re.S)
+    return flat(m.group(1)) if m else ""
+
+
 def permit(root, cfg, cmd):
-    """The owner's yes to a production question that quotes this very command, clicked or typed by them at most
-    PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else through."""
+    """The owner's yes to a production question that quotes this very command, whole and alone ("Run <command> ?"),
+    clicked or typed by them at most PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else
+    through, not even a shorter piece of it."""
     qpath = os.path.join(common_dir(root), QUEUE_FILE)
     with Lock(qpath):
         by = fold(events(qpath, QID), cfg)
-        said = " %s " % flat(cmd)
+        said = flat(cmd)
         yes = [x for x in by.values() if x["domain"] == "production" and x["state"] == "answered" and x["auto"] == "right"
                and x["how"] in COUNTED and not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60
-               and said in " %s " % flat(x["question"])]
+               and quoted(x["question"]) == said]
         if not yes:
             return ""
         x = max(yes, key=lambda x: x["tsAnswer"])
@@ -1611,6 +1707,14 @@ def permit(root, cfg, cmd):
 def settings_after(root, rel, tool, inp):
     """What a Write or Edit of a Claude Code settings file would break, read on the file it would leave: "" if nothing."""
     text = read(os.path.join(root, rel))
+    # An install wired before the guard saw agent spawns keeps its old matcher until init; an edit never narrows to it.
+    try:
+        before = json.loads(text or "{}").get("hooks") or {}
+    except (ValueError, AttributeError):
+        before = {}
+    old_kept = {event: tuple(m for m in olds if isinstance(before, dict) and any(
+        isinstance(g, dict) and g.get("matcher", "") == m for g in (before.get(event) or [])))
+        for event, olds in OLD_MATCHERS.items()}
     if tool == "Write":
         text = str(inp.get("content") or "")
     else:
@@ -1634,7 +1738,8 @@ def settings_after(root, rel, tool, inp):
     hooks = data.get("hooks") if isinstance(data.get("hooks"), dict) else {}
     for event, command in HOOKS.items():
         groups = hooks.get(event) if isinstance(hooks.get(event), list) else []
-        if not any(isinstance(g, dict) and g.get("matcher", "") == MATCHERS.get(event, g.get("matcher", ""))
+        if not any(isinstance(g, dict) and (g.get("matcher", "") == MATCHERS.get(event, g.get("matcher", ""))
+                                            or g.get("matcher", "") in old_kept.get(event, ()))
                    and any(isinstance(h, dict) and h.get("command") == command for h in g.get("hooks") or [])
                    for g in groups):
             return "drops or changes Agency's %s hook" % event
@@ -1644,6 +1749,60 @@ def settings_after(root, rel, tool, inp):
 ENV_TAMPER = re.compile(r"\bCLAUDE_?CODE|['\"]CLAU|\benv\s+(-\w*\s+)*-[iu]\b|--ignore-environment|--unset\b"
                         r"|\benviron\b[^\n]*\b(pop|clear|update|popitem|__delitem__|copy)\b|\bdel\s+os\.environ"
                         r"|\b(unsetenv|putenv|delete_env)\b|\bprocess\.env\b[^\n]*\bdelete\b|\bdelete\s+process\.env")
+
+
+# A batch goes to its team (a trial). A general agent whose brief names one of the project's teams is refused while
+# Agency is on: the batch is run again with that team's type. A team file written after the session started is not
+# callable by that session yet, so it never counts.
+SESSIONS_KEPT = 50
+
+
+def note_session_start(root, session):
+    """When this session started, kept once per session id (a /clear or a compaction keeps the first time)."""
+    if not session:
+        return
+    seen = read_state(root).get("sessions")
+    seen = dict(seen) if isinstance(seen, dict) else {}
+    if session in seen:
+        return
+    seen[session] = now()
+    keep = sorted(seen.items(), key=lambda kv: kv[1] if isinstance(kv[1], (int, float)) else 0)[-SESSIONS_KEPT:]
+    write_state(root, sessions=dict(keep))
+
+
+def callable_teams(root, started):
+    folder = os.path.join(root, ".claude", "agents")
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    out = []
+    for name in names:
+        path = os.path.join(folder, name)
+        if not name.endswith(".md") or not os.path.isfile(path):
+            continue
+        if started and os.path.getmtime(path) > started:
+            continue
+        out.append(name[:-3])
+    return out
+
+
+def teams_named(brief_text, teams):
+    """The teams a brief names, as a whole word, never part of a longer name."""
+    return [t for t in teams if re.search(r"(^|[^\w-])%s($|[^\w-])" % re.escape(t), brief_text)]
+
+
+def held(o, cmd):
+    """The guard's refusal of a release without a yes, with the exact question that would let it run once."""
+    said = " ".join(cmd.split())
+    if len(said) > MAX_QUESTION - 60:
+        return ("Agency: a release command runs after %s's yes to a production question that quotes it, and this one "
+                "is too long to quote (%d characters, %d at most): shorten it (a script, a variable), or %s runs it "
+                "themselves. Refused." % (o, len(said), MAX_QUESTION - 60, o))
+    return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most %d minutes "
+            "old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence, at most %d characters>\" "
+            "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
+            % (o, PERMIT_MINUTES, SELF, said, MAX_QUESTION - len("Run %s ? " % said), o))
 
 
 def guard(root, data, on=True):
@@ -1660,6 +1819,8 @@ def guard(root, data, on=True):
         if ENV_TAMPER.search(cmd):
             return ("Agency: this command touches the variables that tell %s's answers from yours (CLAUDECODE and its "
                     "kin). Refused." % o)
+        if re.search(r"agency\.py\b[^;&|\n]*\bpane\b", cmd):
+            return "Agency: the pane is %s's, clicked beside the chat; it is never run from a shell. Refused." % o
         if re.search(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/api/", cmd):
             return "Agency: the panel is %s's, clicked in their browser; it is never called from a shell. Refused." % o
         if any(re.search(p, rest, re.I) for p in PROTECTED + PROTECTED_SHELL) and WRITE_OPS.search(rest):
@@ -1671,10 +1832,19 @@ def guard(root, data, on=True):
         if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
-                return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most "
-                        "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence>\" "
-                        "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
-                        % (o, PERMIT_MINUTES, SELF, cmd.strip()[:160], o))
+                return held(o, cmd)
+        return ""
+    if tool in ("Agent", "Task"):
+        if not on or str(inp.get("subagent_type") or "general-purpose") != "general-purpose":
+            return ""
+        sessions = read_state(root).get("sessions")
+        started = sessions.get(str(data.get("session_id", ""))) if isinstance(sessions, dict) else 0
+        started = started if isinstance(started, (int, float)) else 0
+        named = teams_named("%s\n%s" % (inp.get("description") or "", inp.get("prompt") or ""),
+                            callable_teams(root, started))
+        if named:
+            return ("Agency: A batch goes to its team: run it again with its type (subagent_type %s). A general agent "
+                    "is for work that has no team." % " or ".join('"%s"' % t for t in named))
         return ""
     if tool.startswith("mcp__"):
         # A browser tool of the agent's (Claude in Chrome, Playwright) pointed at the owner's panel.
@@ -1685,6 +1855,15 @@ def guard(root, data, on=True):
         said = json.dumps(inp)
         if port and re.search(r"(127\.0\.0\.1|localhost|\[::1\]):%d\b" % port, said):
             return "Agency: the panel is %s's, clicked in their browser; an agent's tool never drives it. Refused." % o
+        # A tool the project holds like a release (a wallet tool that sends or signs): the same yes, quoting the call.
+        if on and any(re.search(p, tool) for p in cfg.get("release_tools", [])):
+            # Written so it can be quoted in a shell argument: key=value, without quotes, dollars or backticks.
+            call = " ".join([tool] + ["%s=%s" % (k, re.sub(r"[\"'`$\\\s]+", " ", v if isinstance(v, str) else
+                                                             json.dumps(v, sort_keys=True)).strip())
+                                      for k, v in sorted(inp.items())])
+            got = "" if data.get("trial") is True else permit(root, cfg, call)
+            if not got:
+                return held(o, call)
         return ""
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         path = str(inp.get("file_path") or inp.get("notebook_path") or "")
@@ -1735,6 +1914,11 @@ def hook(root, which):
         session = str(data.get("session_id", "") or "")
         if not SESSION.match(session or "x"):
             session = ""
+        if which == "session-start":
+            try:
+                note_session_start(root, session)
+            except Exception:
+                pass
         text = brief(root, session) if which == "session-start" else turn_note(root, session)
         if which == "session-start" and enabled(root) and read_state(root).get("auto_open") is True:
             try:
@@ -1752,7 +1936,9 @@ def hook(root, which):
 # Setup ----------------------------------------------------------------------------------------------------------------
 
 # The brief is sent when a session starts, after /clear and after a compaction, never again on a resumed session.
-MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"}
+MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.*"}
+# The guard's matcher before it saw agent spawns: still accepted in settings, and rewired by init.
+OLD_MATCHERS = {"PreToolUse": ("Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",)}
 SHA_FILE = os.path.join(DIR, "agency.py.sha256")
 UNION = [".agency/predictions.md", ".agency/scores.md", ".agency/reports.md"]
 HOOKS = {
@@ -1774,8 +1960,14 @@ def wire_hooks(root):
     changed = False
     for event, command in HOOKS.items():
         entries = hooks.setdefault(event, [])
-        if any(command.split(" hook ")[-1] in h.get("command", "") and ".agency/agency.py" in h.get("command", "")
-               for e in entries for h in e.get("hooks", [])):
+        ours = [e for e in entries if isinstance(e, dict) and any(
+            command.split(" hook ")[-1] in h.get("command", "") and ".agency/agency.py" in h.get("command", "")
+            for h in e.get("hooks", []))]
+        if ours:
+            for e in ours:
+                if e.get("matcher", "") in OLD_MATCHERS.get(event, ()):
+                    e["matcher"] = MATCHERS[event]
+                    changed = True
             continue
         entry = {"hooks": [{"type": "command", "command": command, "timeout": 15}]}
         if event in MATCHERS:
@@ -1852,7 +2044,10 @@ def cmd_init(target, owner):
     print("\nNext:\n  1. Three of your rules, in your own words, for example:\n"
           "     python3 %s brain add rule \"New users reach the first result in two minutes\" \"two minutes, no more\"\n"
           "  2. Commit: git add .agency .claude .gitattributes && git commit -m \"Agency\"\n"
-          "  3. Check: python3 %s doctor, then open Claude Code in this folder." % (SELF, SELF))
+          "  3. Check: python3 %s doctor, then open Claude Code in this folder.\n"
+          "  4. The Agency pane beside the chat, once per machine, at a Claude Code prompt:\n"
+          "     /plugin install agency --marketplace Antoniflow/agency\n"
+          "     then /agency opens it. Without Claude Code's mods: python3 %s panel, in the browser." % (SELF, SELF, SELF))
     return 0
 
 
@@ -2705,7 +2900,9 @@ def last_report_text(root):
     return parts[-2], parts[-1].strip()[:20000]
 
 
-def panel_state(root):
+def panel_state(root, measure=True):
+    """What the panel shows. measure False leaves out the transcripts (the Teams measures), which can take seconds on a
+    long history: the mod's pane reads that light state every few seconds and the measured one now and then."""
     cfg = settings(root)
     cd = common_dir(root)
     qpath, rpath = os.path.join(cd, QUEUE_FILE), os.path.join(cd, ROOM_FILE)
@@ -2736,10 +2933,11 @@ def panel_state(root):
     day, report = last_report_text(root)
     due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
     state = read_state(root)
-    tx = transcript_cached(root)
+    tx = transcript_cached(root) if measure else None
     team = teams_data(root, tx)
     return {
         "ok": True, "version": VERSION, "owner": cfg["owner"], "enabled": enabled(root), "today": today(), "now": now(),
+        "measured": measure,
         "project": os.path.basename(root),
         "queue": {"open": opened, "decisions": decisions, "answered": answered, "pending": pending, "latest": latest},
         "settings": {"autonomy": autonomy_of(state), "levels": LEVELS, "auto_open": state.get("auto_open") is True,
@@ -2797,6 +2995,51 @@ def panel_write(root, action, body):
         else:
             raise Refused("Refused: unknown action.")
     return out.getvalue().strip()
+
+
+PANE_BODY_CAP = 8192
+
+
+def cmd_pane(root, args):
+    """The panel for the Agency mod, the pane Claude Code draws beside the chat. `state` prints what the browser panel
+    reads; `write` takes one click as JSON on standard input ({"action": "answer", "id": "q3", "text": "Yes"}) and writes
+    it as the browser panel does, as the owner's click. Both are refused in a shell of the agent: which questions are
+    blind is the owner's to see, and an answer is the owner's to give."""
+    global IN_PANEL
+    if agent_shell():
+        raise Refused("Refused: the pane is %s's, drawn by Claude Code beside the chat; an agent's shell never reads or "
+                      "writes it. Nothing read, nothing written." % settings(root)["owner"])
+    what = args.pop(0) if args else ""
+    if what == "state":
+        measure = flag(args, "--measure")
+        if args:
+            raise Refused("Refused: pane state takes only --measure.")
+        print(json.dumps(panel_state(root, measure), ensure_ascii=False))
+        return 0
+    if what != "write" or args:
+        raise Refused("Refused: pane state [--measure] | pane write (one click as JSON on standard input).")
+    raw = sys.stdin.read(PANE_BODY_CAP + 1)
+    try:
+        if len(raw) > PANE_BODY_CAP:
+            raise ValueError("too long")
+        body = json.loads(raw or "{}")
+        if not isinstance(body, dict):
+            raise ValueError("not an object")
+        action = str(body.pop("action", ""))
+        if action == "settings":
+            raise Refused("Refused: settings are changed in the browser panel or the terminal.")
+        IN_PANEL = True
+        said = panel_write(root, action, body)
+    except Refused as r:
+        print(json.dumps({"ok": False, "error": str(r)}, ensure_ascii=False))
+        return 2
+    except ValueError as e:
+        print(json.dumps({"ok": False, "error": "Refused: the click is one JSON object (%s)." % e}, ensure_ascii=False))
+        return 2
+    finally:
+        IN_PANEL = False
+    print(json.dumps({"ok": True, "message": said}, ensure_ascii=False))
+    return 0
 
 
 def open_url(url):
@@ -3626,6 +3869,8 @@ def main(argv):
             if not str(port).isdigit() or int(port) > 65535:
                 raise Refused("Refused: --port is a number.")
             return cmd_panel(root, int(port), not flag(args, "--no-open"), take(args, "--transcripts"))
+        if cmd == "pane":
+            return cmd_pane(root, args)
         if cmd == "project":
             opts = {"--step": take_all(args, "--step"), "--in": take(args, "--in"), "--left": take(args, "--left"),
                     "--news": take(args, "--news"), "--shared": flag(args, "--shared"),

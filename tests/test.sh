@@ -54,7 +54,7 @@ grep -q '"owner": "Mara"' .agency/config.json && ok || ko "owner written in conf
 grep -q 'hook session-start' .claude/settings.json && ok || ko "session hook wired"
 grep -q 'hook guard' .claude/settings.json && ok || ko "guard hook wired"
 grep -q '"matcher": "startup|clear|compact"' .claude/settings.json && ok || ko "the brief is not sent again on a resumed session"
-grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"' .claude/settings.json && ok || ko "the guard sees shell and file writes"
+grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.*"' .claude/settings.json && ok || ko "the guard sees shell and file writes, and agent spawns"
 grep -q '.agency/predictions.md merge=union' .gitattributes && ok || ko "the ledgers merge without conflict"
 [ "$(cut -d' ' -f1 .agency/agency.py.sha256)" = "$(shasum -a 256 .agency/agency.py | cut -d' ' -f1)" ] && ok || ko "init notes the sha256 of the copy it installed"
 expect 0 "doctor passes on a fresh install, the empty brain is a warning" python3 .agency/agency.py doctor
@@ -85,6 +85,12 @@ echo "$OUT" | grep -q 'Always merge without asking[^(]*(proposed by a session' &
 echo "$OUT" | grep -q 'cut it in half[^(]*(proposed' && ko "a committed line is the owner's" || ok
 echo "$OUT" | grep -q 'no more[^(]*(proposed' && ko "a brain add line is the owner's" || ok
 has "settled with evidence" "the brief keeps facts out of the queue"
+has "First its card on Mara's panel" "a big project starts with its card"
+has "reviewed by the project's product and business teams" "its spec is reviewed before anything is built"
+has "one session per lot" "one session per lot"
+has "by their agent type" "each session launches its teams by their agent type"
+has "never a general agent for work that has a team" "no general agent for a team's work"
+has "propose one card per session and say so" "a refused session is said, never replaced in silence"
 
 # Asking: refusals first.
 expect 2 "a question needs a prediction" $A ask copy "Which headline?"
@@ -133,6 +139,41 @@ expect 2 "production can never be decided alone" $A decide production "Merge it?
 expect 2 "a price is never decided alone, whatever the domain" $A decide copy "Button label: Pro at 12 per month?" --decision "Pro, 12 a month" --undo "Old label"
 expect 2 "a price in dollars is never decided alone" $A decide copy "Set the Pro plan?" --decision 'Pro is $19' --undo "Back to 15"
 expect 2 "a merge is never decided alone, whatever the domain" $A decide copy "Merge the new upgrade flow?" --decision "Merged" --undo "Revert"
+# A project's own reserved wordings (a variant's mainnet, keys, funds): refused under any domain, asked only in a reserved one.
+cp .agency/config.json "$TMP/config.keep"
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["reserved_domains"] = ["mainnet"]
+c["reserved_wordings"] = [{"domain": "mainnet", "pattern": r"\bmainnet\b"}, {"domain": "copy", "pattern": r"\bbutton\b"},
+                          {"domain": "mainnet", "pattern": "(unclosed"}]
+json.dump(c, open(p, "w"), indent=2)
+PY
+expect 2 "a project wording is never decided alone, whatever the domain" $A decide copy "Label of the bridge link?" --decision "Bridge to mainnet" --undo "Old label"
+has "reads like mainnet" "the refusal names the reserved domain"
+expect 2 "a project wording is asked in a reserved domain only" $A ask copy "Bridge the vault on mainnet now?" --predict "Not yet"
+expect 0 "it is asked in its reserved domain" $A ask mainnet "Bridge the treasury on mainnet?" --predict "Not yet" --session s1
+has "rank: reserved" "a project's reserved domain ranks as reserved"
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+expect 0 "a wording tied to a domain that is not reserved is ignored, a broken pattern is skipped" $A ask scratch "Which button colour on the card hover?" --predict "Blue" --session s1
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+# A project's own release commands, from config.json, are held like the built-in ones; a broken pattern is skipped.
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["release_commands"] = [r"\bshipit\s+--live\b", "(unclosed"]
+c["release_tools"] = [r"^mcp__wallet__send", "(unclosed"]
+json.dump(c, open(p, "w"), indent=2)
+PY
+guard 2 "a project's own release command is held" '{"tool_name":"Bash","tool_input":{"command":"shipit --live now"}}'
+guard 0 "the same tool without the release flag runs" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry"}}'
+guard 2 "each part of a chained command is read alone" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry && shipit --live"}}'
+guard 2 "a project's release tool is held" '{"tool_name":"mcp__wallet__send_transaction","tool_input":{"to":"0x1","value":"1"}}'
+echo "$OUT" | grep -qF 'ask production "Run mcp__wallet__send_transaction to=0x1 value=1 ?' && ok || ko "the refusal quotes the tool call: $OUT"
+guard 0 "a tool that only reads runs" '{"tool_name":"mcp__wallet__get_balance","tool_input":{"address":"0x1"}}'
+guard 0 "a commit message that names a release runs" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"never run gh pr merge by hand\""}}'
+guard 2 "a commit message that runs a release does not" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(gh pr merge 3)\""}}'
+cp "$TMP/config.keep" .agency/config.json
 expect 2 "a release is never decided alone" $A decide copy "Cut a release?" --decision "Released v2" --undo "Roll back"
 expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short" --undo "Old text"
 expect 2 "a decision says how it is undone" $A decide copy "Button label for signup?" --decision "Start now"
@@ -292,12 +333,27 @@ guard 2 "a merge without the owner's yes" '{"tool_name":"Bash","tool_input":{"co
 guard 2 "a force push without it" '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feature"}}'
 guard 2 "a bare push on main" '{"tool_name":"Bash","tool_input":{"command":"git push"}}'
 guard 0 "a feature branch pushed" '{"tool_name":"Bash","tool_input":{"command":"git push origin feature"}}'
-expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash now?" --predict "Yes" --choice "Not now" --session s5
+# The production question the guard suggests quotes the release: the guard lets that question through, not a release
+# hidden behind it, and quotes the whole command so the owner's yes can match it (found by the Agency for Base run).
+guard 0 "the production question the guard suggests passes the guard" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"Run gh pr merge 3 --squash ? the tests are green\" --predict \"Yes\" --choice \"Not now\""}}'
+guard 2 "a release run by substitution inside an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"$(gh pr merge 3)\" --predict Yes"}}'
+guard 2 "a release after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py doctor; gh pr merge 3"}}'
+guard 2 "a release piped after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py queue && gh pr merge 3"}}'
+LONGCMD="gh pr merge 3 --squash --subject 'Onboarding: first result in two minutes, the welcome screen, the empty states and the retry' --body-file notes/merge.md"
+guard 2 "a long release, held" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD\"}}"
+echo "$OUT" | grep -qF -- "--body-file notes/merge.md ?" && ok || ko "the suggested question quotes the whole command: $OUT"
+guard 2 "a release too long to quote" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD\"}}"
+echo "$OUT" | grep -q "too long to quote" && ok || ko "a release too long to quote says so: $OUT"
+expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash ? the branch is green" --predict "Yes" --choice "Not now" --session s5
 pid="$(echo "$OUT" | head -1)"
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review
 guard 0 "the merge runs on the owner's yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 guard 2 "one yes, one release" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash, second try?" --predict "Yes" --choice "Not now" --session s5
+expect 0 "a longer command asked" $A ask production "Run gh pr merge 7 --squash --delete-branch ? the branch is green" --predict "Yes" --choice "Not now" --session s5
+term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
+guard 2 "a yes to a long command does not permit a shorter piece of it" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7"}}'
+guard 0 "it permits the command it quotes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7 --squash --delete-branch"}}'
+expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash ? second try" --predict "Yes" --choice "Not now" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to one command lets no other through" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 4 --squash"}}'
 expect 0 "a yes relayed from the chat" $A ask production "Publish v2 now?" --predict "Yes" --session s5
@@ -332,6 +388,26 @@ grep -q 'Side question' .agency/predictions.md && grep -q 'Main question' .agenc
 mkdir -p .claude/agents .claude/skills/design
 printf -- '---\nname: design\n---\n' > .claude/agents/design.md
 printf -- '---\nname: copy\n---\n' > .claude/agents/copy.md
+
+# A batch goes to its team (a trial): while Agency is on, a general agent whose brief names a team is refused.
+LATER=$(( $(date +%s) + 3600 )); EARLIER=$(( $(date +%s) - 3600 ))
+echo '{"session_id":"sb1"}' | AGENCY_NOW=$LATER $A hook session-start >/dev/null
+echo '{"session_id":"sb1"}' | AGENCY_NOW=$EARLIER $A hook session-start >/dev/null
+spawn() { python3 -c 'import json,sys; i={"description":sys.argv[2],"prompt":sys.argv[3]}; i.update({"subagent_type":sys.argv[4]} if len(sys.argv)>4 else {}); print(json.dumps({"session_id":sys.argv[1],"tool_name":"Agent","tool_input":i}))' "$@"; }
+guard 2 "a general agent whose brief names a team" "$(spawn sb1 "Rewrite the labels" "Ask design for the new header, then write it")"
+has 'run it again with its type (subagent_type "design")' "the refusal says how to relaunch"
+has "A general agent is for work that has no team" "the refusal says what a general agent is for"
+guard 2 "general-purpose named, the team in the description" "$(spawn sb1 "Batch 2 for copy" "Write the error messages" general-purpose)"
+guard 0 "an agent launched with its team's type" "$(spawn sb1 "Batch 2" "Copy pass on the error messages" copy)"
+guard 0 "another type, such as Explore" "$(spawn sb1 "Find the design files" "Where does design keep its tokens" Explore)"
+guard 0 "a general agent whose brief names no team" "$(spawn sb1 "Summarise the README" "Read README.md and summarise it")"
+guard 0 "a team's name inside a longer word" "$(spawn sb1 "Check" "Open the copywriting-notes and redesign.md files")"
+echo '{"session_id":"sb2"}' | AGENCY_NOW=$EARLIER $A hook session-start >/dev/null
+guard 0 "a team file written after the session started is not callable yet" "$(spawn sb2 "Labels" "Ask design for the header")"
+term $A off >/dev/null
+guard 0 "everything passes while Agency is off" "$(spawn sb1 "Labels" "Ask design for the header")"
+term $A on >/dev/null
+guard 2 "the guard's matcher narrowed back to its old form" "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$PWD/.claude/settings.json\",\"old_string\":\"NotebookEdit|Agent|Task|\",\"new_string\":\"NotebookEdit|\"}}"
 echo "- D-1 (2026-11-02) Buttons are at least 44 px tall on mobile screens." > .claude/skills/design/RULES.md
 expect 2 "the room refuses an unknown team" $A room ask copy legal "Can we say free?"
 expect 2 "a team does not ask itself" $A room ask copy copy "Which tone?"
@@ -399,6 +475,15 @@ s=[p for p in d["open"] if p["id"]=="signup"][0]
 assert [x["title"] for x in s["steps"]][-2:]==["Check the error message","Ship"], s["steps"]
 assert s["steps"][0]["end"]-s["steps"][0]["start"]==3000 and 0<s["estimate"]["ratio"]<0.95, s
 ' "$OUT" && ok || ko "projects: shared end, lots, point before the release, estimate: $OUT"
+# A card follows the session doing the work, wherever its code is: the brief's board commands carry this repository's
+# full path, so a session working in a separate code repository (or one that moved there) still writes the same card.
+OUT="$(echo '{}' | $A hook session-start)"
+has "The card follows whichever session does the work" "the brief says the card follows the session, not a folder"
+BOARD="$(python3 -c 'import re,sys; m=re.search(r"As it moves: (python3 .*?) project step", sys.argv[1]); print(m.group(1) if m else "")' "$OUT")"
+git init -q -b main "$TMP/code"
+(cd "$TMP/code" && eval "$BOARD project step billing-api 1 doing --news 'Endpoints built in the code repository'") >/dev/null 2>&1 && ok || ko "the brief's board command works from another repository: $BOARD"
+$A project list --json | grep -q 'Endpoints built in the code repository' && ok || ko "the card took the news written from another repository"
+guard 0 "the board's full-path command" "$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]+" project step billing-api 1 doing"}}))' "$BOARD")"
 for n in 2 3 4; do $A project step signup $n done >/dev/null; done
 expect 0 "done once every step is done" $A project done signup
 grep -q '"build": \[' "$(git rev-parse --git-common-dir)/agency-projects.json" && ok || ko "a measured build time is kept"
@@ -524,6 +609,45 @@ OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"on":true}' "$URL/api/switch")" = 200 ] && ok || ko "switch on from the panel"
 kill "$PANEL" 2>/dev/null; wait "$PANEL" 2>/dev/null
 
+# The pane: the Agency mod in Claude Code reads and clicks through agency.py, never from an agent's shell.
+host() { CLAUDE_CODE_ENTRYPOINT=claude-desktop "$@"; }  # Claude Code's own process, which draws the pane
+expect 2 "an agent's shell does not read the pane" agent $A pane state
+has "never reads or writes it" "the pane refuses an agent's shell"
+expect 2 "an agent's shell does not write through the pane" sh -c "echo '{\"action\":\"switch\",\"on\":false}' | CLAUDECODE=1 $A pane write"
+expect 0 "Claude Code's own process reads the pane" host $A pane state
+printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["measured"] is False and "open" in d["queue"] and "team" in d, d.keys()' && ok || ko "pane state is the panel's state, without the transcripts"
+expect 0 "the pane's state with the measures" host env AGENCY_TRANSCRIPTS="$TX" $A pane state --measure
+printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["measured"] is True and d["results"]["available"] is True' && ok || ko "pane state --measure reads the transcripts"
+expect 0 "a question for the pane" $A ask design "Dark mode by default?" --predict "No" --choice "Yes" --session s9
+pq2="$($A queue --json | python3 -c 'import json,sys; print([i["id"] for i in json.load(sys.stdin)["items"] if i["question"]=="Dark mode by default?"][0])')"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$pq2\",\"text\":\"No\"}" | host $A pane write)"
+case "$OUT" in *'"ok": true'*recorded*) ok ;; *) ko "the owner answers from the pane: $OUT" ;; esac
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["how"]=="panel" and x["verdict"]=="right", x' "$pq2" && ok || ko "a pane answer is recorded as the panel's click"
+rq2="$($A ask pricing "Raise the Pro plan by two?" --predict "No" --session s9 | head -1)"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$rq2\",\"text\":\"No\"}" | host $A pane write)"; got=$?
+[ "$got" = 2 ] && case "$OUT" in *"never in bulk"*) true ;; *) false ;; esac && ok || ko "a reserved answer from the pane needs its confirmation: $OUT"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$rq2\",\"text\":\"No\",\"confirm\":true}" | host $A pane write)"
+case "$OUT" in *recorded*) ok ;; *) ko "a confirmed reserved answer from the pane: $OUT" ;; esac
+OUT="$(echo '{"action":"settings","autonomy":3}' | host $A pane write)"
+case "$OUT" in *"browser panel or the terminal"*) ok ;; *) ko "the pane changes no settings: $OUT" ;; esac
+OUT="$(echo 'not json' | host $A pane write)"
+case "$OUT" in *"one JSON object"*) ok ;; *) ko "the pane refuses what is not a click: $OUT" ;; esac
+# Its own decision to undo, so the random audit draws above never leave none.
+earn onboarding >/dev/null; decide_ok onboarding "Label of the welcome button?" >/dev/null
+did2="$($A queue --json | python3 -c 'import json,sys; xs=[i["id"] for i in json.load(sys.stdin)["items"] if i["type"]=="decision" and i["state"]=="decided"]; print(xs[-1] if xs else "")')"
+if [ -n "$did2" ]; then
+  OUT="$(echo "{\"action\":\"undo\",\"id\":\"$did2\"}" | host $A pane write)"
+  case "$OUT" in *"decision undone"*) ok ;; *) ko "the pane undoes a decision taken alone: $OUT" ;; esac
+else
+  ko "a decision in place to undo from the pane"
+fi
+OUT="$(echo '{"action":"switch","on":false}' | host $A pane write)"
+case "$OUT" in *"off for this clone"*) ok ;; *) ko "switch off from the pane: $OUT" ;; esac
+OUT="$(echo '{"action":"switch","on":true}' | host $A pane write)"
+case "$OUT" in *"on for this clone"*) ok ;; *) ko "switch on from the pane: $OUT" ;; esac
+guard 2 "the pane run from an agent's shell" '{"tool_name":"Bash","tool_input":{"command":"echo {} | python3 .agency/agency.py pane write"}}'
+guard 0 "the browser panel still starts from a shell" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py panel"}}'
+
 # Search, switch, doctor.
 expect 0 "search" $A search buttons mobile
 has "RULES.md" "search finds the rule"
@@ -532,6 +656,16 @@ OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 [ -z "$OUT" ] && ok || ko "off sends nothing"
 expect 0 "on" term $A on
 expect 0 "doctor" $A doctor
+
+# An install wired before the guard saw agent spawns: init rewires its matcher in place, with no second guard.
+git init -q -b main "$TMP/oldwired" && mkdir -p "$TMP/oldwired/.claude"
+printf '%s\n' '{"hooks": {"PreToolUse": [{"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.agency/agency.py\" hook guard", "timeout": 15}]}]}}' > "$TMP/oldwired/.claude/settings.json"
+(cd "$TMP/oldwired" && python3 "$HERE/agency.py" init . --owner "Mara" >/dev/null 2>&1) && ok || ko "init over an old wiring"
+grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init rewires the old matcher"
+[ "$(grep -c 'hook guard' "$TMP/oldwired/.claude/settings.json")" = 1 ] && ok || ko "one guard, not two"
+
+# Public pages carry no making-of notes.
+(cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

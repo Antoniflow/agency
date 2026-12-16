@@ -17,7 +17,7 @@ Agency is for the solo founder building a product with [Claude Code](https://doc
 3. **The chief of staff.** A team that does not know raises the thread to the chief of staff (the main session), who searches and answers with a source, or
 4. **You.** escalates it to your queue, with the answer it predicts. One click accepts it.
 
-A fictional example: five sessions need the label of a button you settled last week. The copy team finds your rule from last week and answers with its source. The question never reaches you.
+For example: five sessions need the label of a button you settled last week. The copy team finds your rule from last week and answers with its source. The question never reaches you.
 
 Every answer you give scores a prediction and is kept in a plain text ledger in git, where the next question's search finds it. Five right predictions in a row in one domain, two of them asked without the prediction on screen, and the agent decides there alone, with an undo and random audits (about one decision in five). Money, legal, pricing, releases and anything irreversible never unlock, and a guard outside the agent holds release commands until your yes. Agency is one Python file, standard library only, with no network call, and installs into any git repository in three commands.
 
@@ -45,13 +45,15 @@ python3 .agency/agency.py brain add rule "New users reach a first result in two 
 git add .agency .claude .gitattributes && git commit -m "Agency"
 ```
 
+To see Agency in a pane beside the chat, install the mod once per machine: [the mod](#the-mod).
+
 `init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
-To see it work, with a fictional founder, in a throwaway repository: `bash ~/.agency/examples/minimal/demo.sh`.
+To watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
 
 ## Data and network
 
-Agency makes no network call. It has no telemetry and no server, and runs only `git` on your machine. The panel listens on 127.0.0.1. What it reads and writes:
+Agency makes no network call. It has no telemetry and no server, and runs only `git` on your machine. The panel listens on 127.0.0.1; the mod runs `agency.py` on your machine and makes no network call either. What it reads and writes:
 
 - **Committed with your product** (`.agency/*.md`): the brain; one line per scored prediction, with the question, the predicted answer and your answer in full (`predictions.md`); behaviour scores that quote your words (`scores.md`); the chief of staff's reports (`reports.md`); bets (`bets.md`). On a public repository, all of it is public.
 - **Kept out of git** (in the git common folder): the queue with your answers, the room, projects, settings and the on/off switch.
@@ -60,20 +62,32 @@ Agency makes no network call. It has no telemetry and no server, and runs only `
 
 The queue refuses common secrets (API keys, private keys, database URLs) and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs (checked with their checksum, so a product code is not one) and card numbers (checked with Luhn). The guard refuses the same shapes written into a committed `.agency/*.md` file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so a health or finance product should keep patient and customer data out of questions.
 
-## The panel
+## The mod
+
+The panel is the founder's view of Agency, in four places: In progress, To decide, Teams, Learning. It sits in a pane beside the chat, inside your own Claude Code, as a mod. Install it once per machine, at the prompt of a Claude Code session in a terminal:
+
+```
+/plugin install agency --marketplace Antoniflow/agency
+```
+
+Answer `y` to add the marketplace, then pick the user scope. From a shell, the same: `claude plugin install agency --marketplace Antoniflow/agency`. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `Antoniflow/agency`, then Add plugin. The repository is private, so the install works for people who can read it on GitHub and whose machine already holds a git credential for github.com (an SSH key, or `gh auth login` then `gh auth setup-git`). The install line works on Claude Code 2.1.275 or later.
+
+In a project where Agency is installed, the pane opens when a session starts, `/agency` opens it again, and the status line says how many questions wait for you. The pane's title names the project: "Agency · Agency Mode" for a repository in a folder named `agency-mode`, the same from every work copy (git worktree) of it. In a project without Agency, `/agency` says how to install it. The pane reads Agency through `agency.py pane state`, the data the browser panel reads, and each click goes through `agency.py pane write`, recorded as a panel click. Both refuse a shell that Claude Code starts for an agent, a subagent or a hook, so no agent reads which questions are blind or answers in your name. The autonomy level and the other settings are changed in the browser panel or the terminal. The mod keeps no data of its own: what the pane shows lives in the repository's Agency files, and the pane holds only what it is showing during the session.
+
+The same four places, with more detail, open in your browser. Use it where your Claude Code does not run mods, or to look from a browser:
 
 ```sh
 python3 .agency/agency.py panel
 ```
 
-The panel is the founder's view of Agency in the browser. It reads the same files as the command line, refreshes every few seconds and has four tabs:
+The browser panel reads the same files as the command line, refreshes every few seconds and has four tabs:
 
-- **In progress**: each big project as a card (bar, time left, moving or waiting on you, its lots and their steps, then the steps paid once for all: merge, full check, real-user test, ship), and what finished lately. Sessions feed it with `agency.py project open | step | point | done`; a small task is never written there.
+- **In progress**: each big project as a card (bar, time left, moving or waiting on you, its lots and their steps, then the steps paid once for all: merge, full check, real-user test, ship), and what finished lately. Sessions feed it with `agency.py project open | step | point | done`; a small task is never written there. A card follows whichever session does the work, wherever its code and folder are: the brief gives these commands with the full path of the repository that holds Agency, so a session working in a separate code repository, or one that moved there, writes the same card. Nothing is inferred from branches or transcripts; a card moves when a session writes it, and turns silent after two hours without news. The session brief sets the order of a big project: its card first, then a spec reviewed by the project's product and business teams before anything is built, then one session per lot, each launching its teams by their agent type, never a general agent for work that has a team. When a session cannot be opened, the session proposes one card per session and says so in one line, instead of running the lots as agents inside itself.
 - **To decide**: the open questions (one click accepts the prediction, a reserved question asks for its own confirmation, a blind question hides the prediction, "follow the recommendations" for the rest, recorded as bulk clicks that never extend a streak, or your own words), what was decided for you (with Undo), what you answered and whether the prediction was right.
 - **Teams**: Team (the agents of `.claude/agents/`, grouped by a `group:` line, active or at rest, missions in 14 days), Health (a log or a rules file over its cap, an agent at rest; safe to fix or needs you), Results (first-try success and messages per request over 14 days against the 14 before, cost per first-try success priced at public API list prices, which is not what a subscription costs, where the resource went by team; read from this repository's Claude Code transcripts, and when there are none the screen says what it will measure instead of a number), Settings (autonomy 1 See, 2 Propose, 3 Automatic upkeep, which never merges; open the panel at session start).
 - **Learning**: the system at a glance and the predictions by domain, Notes (to review, to reinforce, under observation), Room, Bets (`agency.py bet add`, a new idea written before it is tried, with how we will know and how we undo it), the chief of staff's Report, Brain, Guardrails.
 
-Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1). Its link carries a token that works once: the page trades it for a session key kept in the tab, so a copied link opens nothing, and another website open in the same browser can neither read the panel nor write to it. Started from a shell that Claude Code runs, the panel opens in your browser and prints no link, so an agent never holds it. To see it on a fictional week, with nothing of yours in it and fictional transcripts for the measures: `bash ~/.agency/examples/minimal/panel-demo.sh`.
+Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1). Its link carries a token that works once: the page trades it for a session key kept in the tab, so a copied link opens nothing, and another website open in the same browser can neither read the panel nor write to it. Started from a shell that Claude Code runs, the panel opens in your browser and prints no link, so an agent never holds it. To try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`.
 
 ## How a question travels
 
@@ -105,7 +119,7 @@ The sections below cover the seven parts of Agency:
 
 ## A brain in the founder's words
 
-Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [fictional example](examples/minimal/brain.md):
+Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [example](examples/minimal/brain.md):
 
 ```
 - [rule] (2026-12-02) A new user sends a first invoice in under two minutes. "two minutes, from sign-up to a sent invoice"
@@ -123,7 +137,7 @@ The core (`.agency/brain.md`) holds what is true for all work and is sent by the
 - 2026-12-03 | copy | Label of the signup button? | predicted: Start now | actual: "Start now" | right | panel | q12
 ```
 
-The seventh field says where the answer came from: `panel` (one click), `terminal` (typed by you), `bulk` (the follow-all button), `chat` (relayed by the session), `script` (typed from a shell with no terminal, or from any shell Claude Code started) or `judged` (free words judged by the session), with `blind` or `audit` added when they apply. The last field is the question's id in the queue. The ledger is the readable record; the gate reads the queue, where each answer carries the channel it really came through, so a line typed into the ledger by hand earns nothing. About one question in five is asked **blind**, drawn at random when it is asked: the panel and `review` hide the prediction and show the choices in a fixed order, so those answers say how good the brain is, not how often you accept a default. Which open questions are blind is shown to the founder, never to the agent, and a blind question the agent withdraws counts as a miss, so withdrawing and asking again cannot redraw it.
+The seventh field says where the answer came from: `panel` (one click, in the pane or the browser panel), `terminal` (typed by you), `bulk` (the follow-all button), `chat` (relayed by the session), `script` (typed from a shell with no terminal, or from any shell Claude Code started) or `judged` (free words judged by the session), with `blind` or `audit` added when they apply. The last field is the question's id in the queue. The ledger is the readable record; the gate reads the queue, where each answer carries the channel it really came through, so a line typed into the ledger by hand earns nothing. About one question in five is asked **blind**, drawn at random when it is asked: the panel and `review` hide the prediction and show the choices in a fixed order, so those answers say how good the brain is, not how often you accept a default. Which open questions are blind is shown to the founder, never to the agent, and a blind question the agent withdraws counts as a miss, so withdrawing and asking again cannot redraw it.
 
 The queue also refuses what should never be written there: secrets, common personal data shapes, personal questions, and any merge or release question outside the reserved domain `production`.
 
@@ -154,7 +168,7 @@ Three caveats go with that table. A founder has several domains: with six, each 
 
 After a domain is earned, the audits keep checking. The wrong decisions applied before an audit catches one follow a geometric law with mean (1 - 1/5) / (1/5) = 4, whatever the agent's accuracy: in 10.7 % of earnings ten or more pass, in 1.2 % twenty or more. Per 100 decisions taken alone, that is 40 wrong ones at 50 % accuracy and 8 at 90 %. A revoked domain can be earned again, so over a long run the total has no bound; the numbers are per earning. Each of those decisions is shown to the founder with its undo, and an undo revokes the domain at once; the simulation leaves undos out.
 
-`money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
+`money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one, and may name wordings that are never decided alone under any domain, each tied to one of its reserved domains (`reserved_wordings`). In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
 
 ## One queue, many sessions
 
@@ -170,17 +184,18 @@ Agency changes no weights. At the end of a wave of work, after the release, the 
 
 ## A guard the agent does not run
 
-Anthropic's report on its own agent teams says: "Systems outside agents' control decide what agents can do" ([Wang, Favaro and Clark, 2026](https://www.anthropic.com/institute/scaling-agents)). Agency enforces its rules about answers and releases with a `PreToolUse` hook, which Claude Code runs before every Bash, Write and Edit call of the session and of its subagents, before its own permission check; an exit code of 2 blocks the call and hands the agent the reason ([hooks reference](https://code.claude.com/docs/en/hooks)). The guard refuses:
+Anthropic's report on its own agent teams says: "Systems outside agents' control decide what agents can do" ([Wang, Favaro and Clark, 2026](https://www.anthropic.com/institute/scaling-agents)). Agency enforces its rules about answers and releases with a `PreToolUse` hook, which Claude Code runs before every Bash, Write, Edit and Agent call of the session and of its subagents, before its own permission check; an exit code of 2 blocks the call and hands the agent the reason ([hooks reference](https://code.claude.com/docs/en/hooks)). The guard refuses:
 
 - a write to Agency's own state by any route but `agency.py`: the ledger, the queue and its lock, the room, the settings, the panel's file, `agency.py` and its checksum, whatever the case of the path, through a glob, from inside `.agency`, or through `git checkout` or `git restore`;
 - a write to the brain from a shell (`brain add` is the founder's route; a session proposes a line with an edit in a pull request, and until the founder merges it the brief sends it marked as a proposal, not in the founder's voice);
 - a change of `.claude/settings.json` that drops one of Agency's hooks or narrows its matcher, and `disableAllHooks` in any settings file, read on the file the change would leave;
 - a command or a written file that touches `CLAUDECODE` and the other variables Claude Code sets in the shells it starts, or clears the environment, since those variables are how an answer typed by the agent is told from one typed by the founder;
-- a call to the panel from a shell, or from an MCP tool such as a browser the agent drives;
+- a call to the panel or the pane from a shell, or to the panel from an MCP tool such as a browser the agent drives;
+- as a trial, while Agency is on: a general agent (`general-purpose`, or no type) whose description or prompt names one of the project's teams (a file of `.claude/agents/`, as a whole word). The refusal says to run the batch again with that team's type; a typed agent, any other type, a brief that names no team, and a team file written after the session started all pass;
 - personal data written into a committed `.agency/*.md` file;
 - a release command (`gh pr merge`, `gh api` merges, a force push, a push to the main branch by name, refspec or `HEAD`, a pushed tag, `npm publish`, `vercel --prod` and their kin; a project adds its own in `.agency/config.json`) unless the founder said yes, from their own channel, in the last 60 minutes, to a `production` question that quotes that very command. Each yes permits that command once.
 
-The founder's own acts (`brain add`, `off`, `settings`, `review`, `init` over an install) need a terminal or the panel: the agent's Bash tool has none. The panel opens through the system's own opener, never `$BROWSER`, so the single-use link never passes through a program the agent chose. `doctor` tries the guard on calls it must refuse and calls it must let through. When the guard fails internally, it refuses a call that names a release or Agency's own files and lets any other through, so a bug in Agency does not stop ordinary work. The test suite runs the guard on the payloads Claude Code documents, in 48 cases; it has not been observed blocking a call inside a live Claude Code session.
+The founder's own acts (`brain add`, `off`, `settings`, `review`, `init` over an install) need a terminal or the panel: the agent's Bash tool has none. The panel opens through the system's own opener, never `$BROWSER`, so the single-use link never passes through a program the agent chose. `doctor` tries the guard on calls it must refuse and calls it must let through. When the guard fails internally, it refuses a call that names a release or Agency's own files and lets any other through, so a bug in Agency does not stop ordinary work. The test suite runs the guard on the payloads Claude Code documents, in 60 cases; it has not been observed blocking a call inside a live Claude Code session.
 
 The guard matches what an agent types; it is not a sandbox. It runs with the founder's rights, so a program written on purpose to get around it can: it can run a script it wrote to a temporary folder, or rename a command through a variable. For releases, the branch protection of your git host is the stronger lock, and Agency is meant to sit in front of it, not to replace it.
 
@@ -214,15 +229,22 @@ Agency is meant to be forked. A fork that declares itself is listed next to the 
 
 Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+A variant can also live in this repository with its own installer. The first is [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
+
 ## Repository
 
 | Path | What it is |
 | --- | --- |
 | [`agency.py`](agency.py) | The whole framework: setup, queue, ledgers, room, scores, search, hooks |
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
-| [`examples/minimal/`](examples/minimal) | A fictional founder's brain, a scripted tour and the panel on a fictional week |
+| [`examples/minimal/`](examples/minimal) | An example founder's brain, a guided tour and the panel on a sample week |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (273 checks) |
+| [`mod/`](mod) | The Agency mod: the four places in a pane beside the chat, read and clicked through `agency.py pane`; its tests run with `claude plugin test mod` |
+| [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Makes this repository the marketplace the mod installs from |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` (344 checks) |
+| [`tools/ship.sh`](tools/ship.sh) | The only way the launch page goes online: the checks, then a preview, or production from the pushed main (`--prod`) |
+| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room |
+| [`variants/base/`](variants/base) | Agency for Base, an independent variant for founders building on Base, with its own installer |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
 | [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |

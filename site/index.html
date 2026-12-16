@@ -15,36 +15,100 @@
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="#">Agency</a></li></ul>
-    <ul class="mid"><li><a href="#solution">How It Works</a></li><li><a href="#tour">The Panel</a></li><li><a href="#variants">Variants</a></li><li><a href="science.html">Science</a></li></ul>
+    <ul class="mid"><li><a href="#solution">How It Works</a></li><li><a href="#tour">The Mod</a></li><li><a href="#variants">Variants</a></li><li><a href="base.html">Agency for Base</a></li><li><a href="science.html">Research</a></li></ul>
     <ul><li><a class="solid" href="#install">Install</a></li></ul>
   </nav>
-  <div class="ann" role="note"><div class="tb"><span>Dec 16, 2026</span><span>Agency.Draft</span></div><div class="pn">A framework for Claude Code, in a private repository. Access is given person by person.</div></div>
+  <div class="ann" role="note"><div class="tb"><span>Dec 16, 2026</span><span>Agency.Draft</span></div><div class="pn">A mod for Claude Code, in a private repository. Access is given person by person.</div></div>
   <p class="leader"><span>Introducing Agency</span><span>For solo founders on Claude Code</span></p>
   <div class="crop"><h1>Your Agents Find the Answer Before They Ask You</h1></div>
-  <p class="sub">Questions you already answered stop reaching you. The rest climb a ladder (what is written, the team that knows, a chief of staff) and reach you last: one page in your browser, a suggested answer on each, one click.</p>
-  <div class="ctas"><a class="cta" href="#install">Install</a><a class="cta" href="#film">Watch the Film</a></div>
+  <p class="sub">Questions you already answered stop reaching you. The rest climb a ladder (what is written, the team that knows, a chief of staff) and reach you last: a pane beside your chat in Claude Code, a suggested answer on each, one click.</p>
+  <div class="ctas"><a class="cta" href="#install">Install</a><a class="cta" href="#demos">See It Work</a></div>
 </div>
 </header>
 
 <main>
-<figure class="film wide" id="film">
+<!-- The launch film, under the hero. -->
+<div class="film-slot film wide" id="film">
   <div class="win">
-    <div class="tb"><span>agency.film</span><span>51 s, with sound</span></div>
-    <video class="flat only-wide" controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency in 51 seconds">
+    <div class="tb"><span>Agency</span></div>
+    <video class="flat only-wide" controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency">
       <source src="media/agency.mp4" type="video/mp4">
-      <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English" default>
     </video>
-    <video class="tall only-tall" controls preload="none" playsinline width="1080" height="1920" poster="media/agency-vertical-poster.jpg" aria-label="Agency in 51 seconds, upright">
+    <video class="tall only-tall" controls preload="none" playsinline width="1080" height="1920" poster="media/agency-vertical-poster.jpg" aria-label="Agency">
       <source src="media/agency-vertical.mp4" type="video/mp4">
-      <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English" default>
     </video>
   </div>
-  <figcaption>Agency in 51 seconds, with sound and captions. Every line on screen is real output of agency.py, from one scripted run in a demo repository with a fictional founder.</figcaption>
-</figure>
+</div>
+<section class="demos wide" id="demos" aria-labelledby="demos-h">
+<h2 class="sr" id="demos-h">See It Work</h2>
+<!-- demos:start -->
+<div class="demo-tabs" role="tablist" aria-label="Choose a demo"><button role="tab" id="demo-tab-ladder" aria-controls="demo-ladder" aria-selected="true" tabindex="0"><span class="n">01</span>Ask Each Other</button><button role="tab" id="demo-tab-queue" aria-controls="demo-queue" aria-selected="false" tabindex="-1"><span class="n">02</span>One Queue</button><button role="tab" id="demo-tab-autonomy" aria-controls="demo-autonomy" aria-selected="false" tabindex="-1"><span class="n">03</span>Earned Autonomy</button><button role="tab" id="demo-tab-guard" aria-controls="demo-guard" aria-selected="false" tabindex="-1"><span class="n">04</span>Release Guard</button></div>
+<div class="demo-panel" role="tabpanel" id="demo-ladder" aria-labelledby="demo-tab-ladder">
+  <div class="demo-card" data-demo="ladder">
+    <div class="tb"><span>Fig 1</span><span>Your Agents Ask Each Other First</span></div>
+    <div class="demo-pane">
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Watch where the agent's question goes</p><p class="demo-readout" data-readout>The question never reached you</p></div>
+    </div>
+    <div class="demo-ctl">
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.2063"></i><i style="--m:0.3810"></i><i style="--m:0.5714"></i><i style="--m:0.7460"></i></span><span class="demo-step" data-step>5 / 5</span>
+    </div>
+  </div>
+  <p class="demo-alt sr">An agent writing the e-mail for a failed payment needs its exact wording. Instead of asking you, it checks with Agency. Your own rules say nothing about it, so Agency asks your writing team, which answers with the line and the rule it comes from. The agent uses it, and nothing waits for you in the Agency pane.</p>
+</div>
+<div class="demo-panel" role="tabpanel" id="demo-queue" aria-labelledby="demo-tab-queue" hidden>
+  <div class="demo-card" data-demo="queue">
+    <div class="tb"><span>Fig 2</span><span>One Queue, One Click</span></div>
+    <div class="demo-pane">
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Every question arrives with its predicted answer</p><p class="demo-readout" data-readout>The agent gets your answer and carries on</p></div>
+    </div>
+    <div class="demo-ctl">
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1406"></i><i style="--m:0.2969"></i><i style="--m:0.5469"></i></span><span class="demo-step" data-step>4 / 4</span>
+    </div>
+  </div>
+  <p class="demo-alt sr">The Agency pane holds two questions from your agents. The first one holds up an agent: keep spreadsheet rows that have no client e-mail? Its first button is the answer Agency predicts: yes, ask for it before the first invoice. One click answers it, and the prediction is marked right. The agent receives the answer and carries on with the import. The pricing question stays for you.</p>
+</div>
+<div class="demo-panel" role="tabpanel" id="demo-autonomy" aria-labelledby="demo-tab-autonomy" hidden>
+  <div class="demo-card" data-demo="autonomy">
+    <div class="tb"><span>Fig 3</span><span>Autonomy Is Earned, Domain by Domain</span></div>
+    <div class="demo-pane">
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Five right in a row, two of them blind</p><p class="demo-readout" data-readout>Money, legal, pricing and production never unlock</p></div>
+    </div>
+    <div class="demo-ctl">
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1528"></i><i style="--m:0.3472"></i><i style="--m:0.5972"></i><i style="--m:0.7639"></i></span><span class="demo-step" data-step>5 / 5</span>
+    </div>
+  </div>
+  <p class="demo-alt sr">The Learning view of the Agency pane lists each domain with how often Agency predicted your answer and its current run. Two of your design answers match its predictions; for the second you answered without seeing its guess. Design reaches five right in a row and switches to decides alone, with about one choice in five still sent back to you at random. The agent then makes a design choice alone and says so. Money, legal, pricing and production stay with you, whatever their record.</p>
+</div>
+<div class="demo-panel" role="tabpanel" id="demo-guard" aria-labelledby="demo-tab-guard" hidden>
+  <div class="demo-card" data-demo="guard">
+    <div class="tb"><span>Fig 4</span><span>Releases Wait for Your Yes</span></div>
+    <div class="demo-pane">
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Watch an agent try to put your code live</p><p class="demo-readout" data-readout>Your yes lets this one release run, within the hour</p></div>
+    </div>
+    <div class="demo-ctl">
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1690"></i><i style="--m:0.3239"></i><i style="--m:0.4930"></i><i style="--m:0.6901"></i></span><span class="demo-step" data-step>5 / 5</span>
+    </div>
+  </div>
+  <p class="demo-alt sr">An agent finishes a feature and tries to release it to your customers. Agency holds it: a release needs your yes. The question appears in the Agency pane, for you alone. A click on Yes asks you to confirm, and a click on Confirm: Yes answers it. The agent receives your yes and releases, once, within the hour; the next release will need a new yes.</p>
+</div>
+<!-- demos:end -->
+<script src="demos/host.js" defer></script>
+</section>
 <section class="ba wide" aria-labelledby="problem">
   <div class="ba-head">
   <h2 id="problem" data-k="Problem">Your Agents Work Blind</h2>
   <p class="lead">Models do not get the right expert context. It already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.</p>
+  <p class="note trend">Others see the same direction: Anthropic on <a href="https://www.anthropic.com/institute/scaling-agents">running agent teams inside its own company</a>, and a16z on <a href="https://www.a16z.news/p/big-ideas-2027-part-1">applications that learn from each failure and success</a>.</p>
   </div>
   <div class="ba-grid">
     <figure class="ba-side">
@@ -71,13 +135,12 @@
       <figcaption>The copy team's rule answers it, with its source. The question never reaches you.</figcaption>
     </figure>
   </div>
-  <p class="note center">Real output of agency.py in a demo repository. Mara and her billing product are fictional.</p>
 </section>
 
 <section class="ladder-sec wide" aria-labelledby="solution">
 <div>
 <h2 id="solution" data-k="Ladder">The Knowledge Ladder</h2>
-<p class="lead">Before a question reaches you, it climbs four rungs. It stops at the first one that knows. Choose a rung to see where a question stops, and the real output there.</p>
+<p class="lead">Before a question reaches you, it climbs four rungs. It stops at the first one that knows. Choose a rung to see where a question stops, and what Agency answers there.</p>
 </div>
 <figure class="ladder" id="ladder">
   <div class="ladder-body" data-stop="1">
@@ -109,13 +172,12 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
   waiting for Mara in the queue (q1).</code></pre>
     </div>
   </div>
-  <figcaption>Real output of agency.py at each rung, in a demo repository. Covered by <code>tests/test.sh</code>: a written answer comes back before any team is woken, an answer without a source is refused, a raise, an escalation to the queue.</figcaption>
 </figure>
 </section>
 
 <div class="col learn">
 <h2 id="learning" data-k="Learning">Then It Learns How You Decide</h2>
-<p class="lead">Each question carries a prediction: the answer the agent bets you will give. Your answer scores it, one line in a ledger, a plain text file in git. In each domain, a kind of decision such as copy or pricing, that record decides when the agent may stop asking.</p>
+<p class="lead">Each question carries a prediction: the answer the agent bets you will give. Your answer scores it, one line in a ledger, a plain text file in git. In each domain, a kind of decision such as copy or pricing, that record decides when the agent may stop asking. When you correct it, the chief of staff proposes a dated rule for the brain, in your own words.</p>
 <div class="learn-grid">
   <figure class="diag">
     <svg class="dg" viewBox="0 0 400 372" role="img" aria-label="State diagram: a domain starts in Asking. Five right predictions in a row move it to Earned, where the agent decides alone. A wrong answer or an undo sends it back to Asking. Reserved domains stay in Asking.">
@@ -147,7 +209,7 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
   </figure>
   <figure class="streaks">
     <table>
-      <caption class="sr">Predictions by domain, one fictional week</caption>
+      <caption class="sr">Predictions by domain</caption>
       <thead><tr><th scope="col">Domain</th><th scope="col">Right</th><th scope="col">Streak</th><th scope="col">State</th></tr></thead>
       <tbody>
       <tr class="earned"><th scope="row">copy</th><td>6 of 6</td><td><span class="pips" role="img" aria-label="decides alone"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>decides alone</td></tr>
@@ -157,15 +219,15 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
       <tr class="res"><th scope="row">production</th><td>2 of 2</td><td><span class="pips" role="img" aria-label="reserved to you"><i></i><i></i><i></i><i></i><i></i></span></td><td>reserved to you</td></tr>
       </tbody>
     </table>
-    <figcaption><b>Figure 2.</b> Predictions by domain, from the Learning tab, on a fictional week. Money, legal, pricing, releases and anything irreversible never unlock; a guard outside the agent holds release commands until your yes.</figcaption>
+    <figcaption><b>Figure 2.</b> Predictions by domain, from the Learning tab. Money, legal, pricing, releases and anything irreversible never unlock; a guard outside the agent holds release commands until your yes.</figcaption>
   </figure>
 </div>
 </div>
 
 <section id="tour" class="wide band" aria-labelledby="tour-h">
   <div class="col tour-intro" style="padding:0">
-    <h2 id="tour-h" data-k="Tour">The Panel, Screen by Screen</h2>
-    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. One screen from each, on a fictional week. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Mara, Fernbill and every name and number on these screens are made up. Each says what it does for you, then the research it stands on.</p>
+    <h2 id="tour-h" data-k="Tour">The Mod, Screen by Screen</h2>
+    <p>Agency is a mod for Claude Code: a pane beside your chat, in your own Claude Code. It has four places: what is in progress, what waits for you, your teams, and what the system learns. One screen from each. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Each says what it does for you, then the research it stands on.</p>
   </div>
 
   <!-- A. In progress -->
@@ -204,7 +266,7 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
           <div class="cap">✓ Reminder before an invoice is due · 2 h ago<br>✓ Duplicate an invoice in one click · 1 d ago</div>
         </div>
       </div>
-      <p class="shotcap">Tab 1, In progress. Fictional data.</p>
+      <p class="shotcap">Tab 1, In progress.</p>
     </div>
     <div class="txt">
       <p class="num">Tab 1 · In progress · What is moving right now</p>
@@ -253,7 +315,7 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
           </div>
         </div>
       </div>
-      <p class="shotcap">Tab 2, To decide. Fictional data.</p>
+      <p class="shotcap">Tab 2, To decide.</p>
     </div>
     <div class="txt">
       <p class="num">Tab 2 · To decide · Every question is a bet</p>
@@ -301,7 +363,7 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
           </div>
         </div>
       </div>
-      <p class="shotcap">Tab 3, Teams: the roster. Fictional data.</p>
+      <p class="shotcap">Tab 3, Teams: the roster.</p>
     </div>
     <div class="txt">
       <p class="num">Tab 3 · Teams · Your company of agents</p>
@@ -342,7 +404,7 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
           </div>
         </div>
       </div>
-      <p class="shotcap">Tab 4, Learning: the overview. Fictional data.</p>
+      <p class="shotcap">Tab 4, Learning: the overview.</p>
     </div>
     <div class="txt">
       <p class="num">Tab 4 · Learning · Earning a domain</p>
@@ -355,20 +417,23 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
     </div>
   </article>
   <p class="more col" style="padding:0"><a class="cta" href="tour.html">See All 13 Screens</a> <span>Health, results, the dial, upkeep, the room, bets, the chief of staff's pass, the brain and the guardrails, each with the research behind it.</span></p>
-  <p class="shotcap col" style="padding:0">These are pictures of the panel, not live controls. The panel ships with Agency: <code>python3 .agency/agency.py panel</code> opens it in your browser, on your machine only. To try the same screens on a smaller fictional week, with its own numbers: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
+  <p class="shotcap col" style="padding:0">Install the mod once per machine: <code>/plugin install agency --marketplace Antoniflow/agency</code> in Claude Code, then <code>/agency</code> opens it beside your chat. The same screens also open in your browser: <code>python3 .agency/agency.py panel</code>. To try it on a sample week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
 </section>
 
 <section class="band lime" aria-labelledby="install"><div class="col">
-<h2 id="install" data-k="Install">Install It in Three Commands</h2>
+<h2 id="install" data-k="Install">Install It in Four Commands</h2>
 <pre tabindex="0"><code><span class="c"># 1. Get Agency</span>
 gh repo clone Antoniflow/agency ~/.agency
 
 <span class="c"># 2. Install it into your product's git repository</span>
 cd your-product &amp;&amp; python3 ~/.agency/agency.py init --owner "Your name"
 
-<span class="c"># 3. Check it, then use Claude Code as usual</span>
-python3 .agency/agency.py doctor &amp;&amp; claude</code></pre>
-<p>One Python file, standard library only, no network call; the panel runs on 127.0.0.1 only. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. <strong>The repository is private:</strong> these commands work for people who have been given access.</p>
+<span class="c"># 3. Check it</span>
+python3 .agency/agency.py doctor
+
+<span class="c"># 4. Add the mod to Claude Code, once per machine, then /agency opens it</span>
+claude plugin install agency --marketplace Antoniflow/agency</code></pre>
+<p>One Python file, standard library only, no network call; the mod and the browser panel run on your machine only. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. <strong>The repository is private:</strong> these commands work for people who have been given access.</p>
 <details class="research install-more">
 <summary class="h">What It Installs, Your First Rules, Everyday Commands, Data and Network</summary>
 <pre><code><span class="c"># Write three of your rules, in your own words, one command each</span>
@@ -380,19 +445,19 @@ git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"</code><
 <pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
 python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
 
-<span class="c"># You empty the queue in one go, in your browser (or in the terminal: review)</span>
+<span class="c"># You empty the queue in one go: in the mod beside your chat, in your browser, or in the terminal</span>
 python3 .agency/agency.py panel
 
 <span class="c"># Where the agent stands, domain by domain</span>
 python3 .agency/agency.py domains</code></pre>
-<p>A short scripted tour with the fictional founder, in a throwaway repository: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
+<p>Watch it run, start to finish: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
 
 <h3 id="data">Data and network</h3>
 <p>Agency makes no network call: no telemetry, no server, only <code>git</code> on your machine.</p>
 <ul class="plain">
   <li><strong>Committed with your product</strong> (<code>.agency/*.md</code>): the brain; one line per scored prediction, with the question, the prediction and your answer in full; behaviour scores that quote your words; the chief of staff's reports; bets. On a public repository, all of it is public.</li>
   <li><strong>Kept out of git</strong>: the queue with your answers, the room, projects, settings and the switch.</li>
-  <li><strong>Read, never copied</strong>: the panel's Results read this repository's Claude Code transcripts in <code>~/.claude/projects</code>, on your machine.</li>
+  <li><strong>Read, never copied</strong>: the Results screen reads this repository's Claude Code transcripts in <code>~/.claude/projects</code>, on your machine.</li>
   <li><strong>Sent to the model</strong>: the brain, the chief of staff's instructions and each answer, added to Claude Code sessions by the hooks, like the rest of a session.</li>
 </ul>
 <p>The queue refuses common secrets and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs and card numbers, both checked with their checksum so a product code does not trip them. The guard refuses the same shapes written into a committed Agency file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so keep customer data out of questions.</p>
@@ -410,26 +475,27 @@ python3 .agency/agency.py domains</code></pre>
   <li><b>Declare it</b> in <code>variant.json</code>: its name, what it changes, whether it keeps the guardrails.</li>
   <li><b>Tag it</b> <code>agency-variant</code>. Once a week, the base finds it and lists it here.</li>
 </ol>
+<p>The first variant lives in this repository: <a href="base.html">Agency for Base</a>, ten teams for founders building on Base, with mainnet, keys, funds, upgrades and tokens kept with the founder. It is independent, not made or endorsed by Base or Coinbase.</p>
 <div id="variants-list" class="variants" aria-live="polite"></div>
 <p class="note">Listed once a week from GitHub by <code>tools/variants.py</code>. What a variant writes about itself is shown as plain text; being listed is not an endorsement. How to contribute, to a variant or to the base: <code>CONTRIBUTING.md</code>.</p>
 </section>
 
 <section class="band dark sci-teaser" aria-labelledby="science"><div class="col">
-  <h2 id="science" data-k="Science">The Science</h2>
-  <p class="lead">Every question an agent asks you is a prediction, scored against your answer. The working paper sets out the gate (five right in a row, two of them blind, a Wilson lower bound of at least 0.5), the random audits, the guard, what one real deployment measured, its limits and its references.</p>
+  <h2 id="science" data-k="Research">The Research Behind Agency</h2>
+  <p class="lead">Every question an agent asks you is a prediction, scored against your answer. The research page explains why each part of Agency exists and what backs it: the gate (five right in a row, two of them blind, a Wilson lower bound of at least 0.5), the random audits, the guard, what one real deployment measured, and where the evidence stops.</p>
   <ul class="plain facts">
     <li><b>96 of 133</b> predictions outside releases matched the founder's answer (72.2 %), one founder, three weeks.</li>
     <li><b>4.9 %</b> of simulated agents right only half the time earn a domain within 54 answers.</li>
-    <li><b>273</b> automated tests in the repository cover the gate, the room and the guard.</li>
+    <li><b>300</b> automated tests in the repository cover the gate, the room and the guard.</li>
   </ul>
-  <p><a class="cta" href="science.html">Read the Paper</a></p>
+  <p><a class="cta" href="science.html">Read the Research</a></p>
 </div></section>
 
 </main>
 
 <footer><div class="in">
   <p class="big">Agency</p>
-  <p>Agency is a framework for Claude Code, in a private repository; access is given person by person. Mara and Fernbill are fictional, and so is every name and number on the screens; the measured numbers are labelled as such and come from real ledgers. No real person's rules are published here.</p>
+  <p>Agency is a mod for Claude Code, in a private repository; access is given person by person.</p>
   <p class="note">Set in Inter Tight, JetBrains Mono and VT323, under the SIL Open Font License. Design guide in the repository: design/DESIGN.md.</p>
 </div></footer>
 
@@ -485,7 +551,7 @@ python3 .agency/agency.py domains</code></pre>
 })();
 </script>
 <script>
-// The knowledge ladder: choosing a rung sends the question down, one rung at a time, and shows the real output there.
+// The knowledge ladder: choosing a rung sends the question down, one rung at a time, and shows what Agency answers there.
 (function () {
   var fig = document.getElementById("ladder"); if (!fig) return;
   var body = fig.querySelector(".ladder-body"), where = fig.querySelector(".where");

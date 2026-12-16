@@ -1,29 +1,35 @@
 # The Agency film
 
-The 51-second launch film on the project page, built with [Remotion](https://www.remotion.dev) in the Agency design system (`../design/DESIGN.md`). Two cuts from one source: `Agency` (1920 by 1080) and `AgencyVertical` (1080 by 1920, for phones, nothing meant to be read under 48 px).
+The 46-second launch film under the hero of the project page, built with [Remotion](https://www.remotion.dev) in the Agency design system (`../design/DESIGN.md`). Two cuts from one source: `Agency` (1920 by 1080) and `AgencyVertical` (1080 by 1920, for phones).
 
-It follows the knowledge ladder (already written, the team that knows, the chief of staff, you), then the learning (scored answers, an earned domain with its undo, a random audit that takes it back, reserved topics and the guard), and ends on the name, the promise and the install. Every line in its windows is a real command run with `agency.py` in a throwaway git repository (a project called `invoices`, owner "the founder", teams `copy`, `design` and `support`) or that command's real output, verbatim and in the order it ran; scene 2 shows `SEARCH_SOURCES` and scene 8 the first four lines of `agency.py`. Where an output is longer than the screen, whole lines or sentences are left out and a dashed line in the window says so.
+It opens on the founder's problem (agent questions piling up, each waiting for an answer), then plays the four product demos of `../site/demos` (the agents ask each other first, one queue with one click, autonomy earned domain by domain, releases wait for your yes) and ends on a six-second card: the name, the promise, what it is, how access is given.
 
-- `src/takes.ts`: the narration, one take cut at its pauses into one piece per scene, with the word timings of the generation.
-- `src/timeline.ts`: each scene starts 3 frames before its piece of voice and ends on the next half beat of the music (100 bpm), so no pause between two lines passes 0.8 s; the end card holds 3 s. `vtt()` writes the captions, one cue per phrase, never two at once.
-- `src/scenes.tsx`, `src/ui.tsx`: the scenes and their parts (one blue ground, ink for the guard, a key phrase per scene, a four-item list that says where the story is (the knowledge ladder, then the learning, then the facts), a terminal window whose scrollback runs from scene to scene; nothing is set in the bottom 15 % of the frame, where a player's controls sit), drawn from `../design/tokens.ts`. Hard cuts; lines arrive whole on the word that names them.
-- `public/fonts/`, `public/textures/`: copies of `../design/fonts` and `../design/textures` (Inter Tight, JetBrains Mono and VT323 under the SIL Open Font License; dithered textures from `../design/dither.py`).
+- `tools/capture.mjs`: films a demo of `site/demos/stage.html` frame by frame, headless, from `file://`. The film plays each demo faster than the page does (ladder 1.7 times, queue 2, autonomy 1.6 from its first second, guard 1.9); the film sets each scene's title in its own words, where the demo sets its own. Frames go to `public/frames/` (not committed; rebuild them with the commands below).
+- `src/timeline.ts`: the cuts (on the music's beat) and `vtt()`, the captions, one cue per phrase, never two at once.
+- `src/takes.ts`: the narration, one take cut at its pauses, with the second of the film where each piece starts and its word timings.
+- `src/scenes.tsx`: the opening, a product scene and the end card. A product scene fills the top 85 % of the wide frame and 81 % of the upright one; the rest is left to a player's controls.
+- `public/fonts/`: Inter Tight, JetBrains Mono and VT323, all under the SIL Open Font License.
 - `public/voice/`: the narration, synthesized with ElevenLabs (voice "Jon", model `eleven_v4`). It imitates no real person.
 - `public/music.wav`: written by `tools/music.py` from Apple Loops (the "07 Chillwave" set that ships with GarageBand, licensed for use in your own soundtracks), arranged on the film's cuts. It is not committed, and the loops are never redistributed: run the script on a Mac where GarageBand's loops are installed.
 
 ```sh
 npm install
+(cd ../site/demos && npm install && node build.mjs)
+for f in "w 1920 918" "v 1080 1560"; do set -- $f
+  node tools/capture.mjs ladder   $2 $3 public/frames/$1/ladder   17.6471 0 15.25 --bare
+  node tools/capture.mjs queue    $2 $3 public/frames/$1/queue    15      0 13.14 --bare
+  node tools/capture.mjs autonomy $2 $3 public/frames/$1/autonomy 18.75   1 19.19 --bare
+  node tools/capture.mjs guard    $2 $3 public/frames/$1/guard    15.7895 0 17.04 --bare
+done
 python3 tools/music.py public/music.wav
 npx tsc --noEmit --jsx react-jsx --strict --module esnext --moduleResolution bundler --target es2022 \
   --allowImportingTsExtensions --skipLibCheck --lib es2022,dom src/index.ts                          # typecheck
-npx remotion studio src/index.ts                                                                      # preview
-node tools/stills.mjs out/stills Agency 75 200 728 1330                                                  # check frames
+node tools/stills.mjs out/stills Agency 70 300 1300                                                     # check frames
 npx remotion render src/index.ts Agency out/agency_raw.mp4 --codec=h264 --crf=16
 npx remotion render src/index.ts AgencyVertical out/agency_vertical_raw.mp4 --codec=h264 --crf=16
 python3 tools/master.py out/agency_raw.mp4 ../site/media/agency.mp4                                   # -16 LUFS, two passes
 python3 tools/master.py out/agency_vertical_raw.mp4 ../site/media/agency-vertical.mp4
 node --experimental-strip-types -e "import('./src/timeline.ts').then(t=>process.stdout.write(t.vtt()))" > ../site/media/agency.vtt
-ffmpeg -i ../site/media/agency.mp4 -vf "fps=1,scale=480:-1,tile=6x9" -frames:v 1 out/sheet.png       # watch it, one frame a second
 ```
 
-The music sits about 12 dB under the voice and rises to the voice's level in the gaps. The page serves the mastered cuts (`site/media/agency.mp4`, `agency-vertical.mp4`), their captions as a WebVTT track (`site/media/agency.vtt`, not burned in) and a poster for each (`agency-poster.jpg`, `agency-vertical-poster.jpg`), taken at 24.27 s, the ladder at its last step.
+The music sits about 12 dB under the voice and rises in the gaps. The page serves the mastered cuts, their captions as a WebVTT track (not burned in) and a poster for each (`agency-poster.jpg`, `agency-vertical-poster.jpg`), taken in the queue scene.
