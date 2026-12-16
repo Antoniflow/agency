@@ -106,6 +106,12 @@ bash_guard 0 "a dry run" "forge create src/Kettle.sol:Kettle --rpc-url https://s
 bash_guard 0 "a mainnet read" "cast call 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 'symbol()(string)' --rpc-url https://mainnet.base.org"
 bash_guard 0 "tests" "forge test -vv"
 bash_guard 0 "a chain id read" "cast chain-id --rpc-url https://sepolia.base.org"
+# The way out the guard gives: the production question quoting the mainnet deploy passes, the deploy stays held.
+MAINNET="cd kettle && KETTLE_CREATOR=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 forge script script/Deploy.s.sol --rpc-url https://mainnet.base.org --broadcast --account deployer"
+bash_guard 2 "the mainnet deploy, held" "$MAINNET"
+echo "$OUT" | grep -qF -- "--account deployer ? <why, one sentence, at most" && ok || ko "the refusal quotes the whole mainnet command: $OUT"
+bash_guard 0 "the production question it suggests passes" "python3 .agency/agency.py ask production \"Run $MAINNET ? Sepolia deploy is green\" --predict \"Yes\" --choice \"Not now\""
+bash_guard 2 "a mainnet deploy hidden in that question by substitution" "python3 .agency/agency.py ask production \"\$($MAINNET)\" --predict Yes"
 
 # The room: a question already answered in a team's rules comes back as "Already written"; one that is not wakes the team.
 expect 0 "a written answer comes back first" $A room ask contracts security "Which signer may an agent use for a Sepolia deploy, a private key or a keystore?"

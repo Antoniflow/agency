@@ -320,6 +320,17 @@ guard 2 "a merge without the owner's yes" '{"tool_name":"Bash","tool_input":{"co
 guard 2 "a force push without it" '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feature"}}'
 guard 2 "a bare push on main" '{"tool_name":"Bash","tool_input":{"command":"git push"}}'
 guard 0 "a feature branch pushed" '{"tool_name":"Bash","tool_input":{"command":"git push origin feature"}}'
+# The production question the guard suggests quotes the release: the guard lets that question through, not a release
+# hidden behind it, and quotes the whole command so the owner's yes can match it (found by the Agency for Base run).
+guard 0 "the production question the guard suggests passes the guard" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"Run gh pr merge 3 --squash ? the tests are green\" --predict \"Yes\" --choice \"Not now\""}}'
+guard 2 "a release run by substitution inside an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"$(gh pr merge 3)\" --predict Yes"}}'
+guard 2 "a release after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py doctor; gh pr merge 3"}}'
+guard 2 "a release piped after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py queue && gh pr merge 3"}}'
+LONGCMD="gh pr merge 3 --squash --subject 'Onboarding: first result in two minutes, the welcome screen, the empty states and the retry' --body-file notes/merge.md"
+guard 2 "a long release, held" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD\"}}"
+echo "$OUT" | grep -qF -- "--body-file notes/merge.md ?" && ok || ko "the suggested question quotes the whole command: $OUT"
+guard 2 "a release too long to quote" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD\"}}"
+echo "$OUT" | grep -q "too long to quote" && ok || ko "a release too long to quote says so: $OUT"
 expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash now?" --predict "Yes" --choice "Not now" --session s5
 pid="$(echo "$OUT" | head -1)"
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review

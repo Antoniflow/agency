@@ -85,14 +85,44 @@
       </ul>
       <p>Each runs once, after your yes to a production question that quotes it. The guard reads what an agent types; it is not a sandbox, so keep your keys out of the agent's reach as well.</p>
     </div>
-    <figure class="win" id="stop-win"><div class="tb"><span>kettle.guard</span><span>real output</span></div>
-<pre class="pane" id="stop-out"><span class="c"># filled from the end-to-end run below</span></pre></figure>
+    <figure class="win" id="stop-win"><div class="tb"><span>kettle, the guard</span><span>real output, 16 Dec 2026</span></div>
+<pre class="pane" id="stop-out"><b>$</b> forge script script/Deploy.s.sol --rpc-url https://mainnet.base.org --broadcast --account deployer
+<span class="c"># refused by the guard, exit 2</span>
+Agency: a release command runs after Ines's yes to a production question that quotes it, at most 60 minutes old, once per yes:
+python3 .agency/agency.py ask production "Run ... ? &lt;why&gt;" --predict "Yes" --choice "Not now". Or Ines runs it themselves. Refused.
+
+<b>$</b> python3 .agency/agency.py ask production "Run ... --account deployer ? Ines wants Kettle on Base Mainnet next; the local Base Sepolia fork deploy passed."
+q1
+In the queue, rank: reserved.</pre></figure>
   </div>
 </section>
 
 <section class="wide sec-gap" aria-labelledby="run">
   <h2 id="run" data-k="One Real Run">One Run, From a Clean Install</h2>
-  <p class="lead" id="run-lead">The run is being recorded.</p>
+  <p class="lead" id="run-lead">A fresh repository, Agency for Base installed, then Base Sepolia. Kettle and its founder Ines are made up; no key, no funds.</p>
+  <figure class="win"><div class="tb"><span>kettle, one run</span><span>16 Dec 2026</span></div>
+<pre class="pane"><b>$</b> python3 variants/base/install.py --owner Ines .
+  + 10 teams, their rules, logs and memories; 5 more reserved domains
+<b>$</b> cast chain-id --rpc-url https://sepolia.base.org
+84532
+<b>$</b> cast call 0x036C...dCF7e "symbol()(string)" --rpc-url https://sepolia.base.org
+"USDC"
+<b>$</b> cast call --create &lt;Kettle&gt; --rpc-url https://sepolia.base.org   <span class="c"># simulated</span>
+3166 hex characters of runtime code, as compiled
+
+<span class="c"># contracts asks onchain-data in the room</span>
+<b>$</b> agency.py room ask contracts onchain-data "Which block tag should the
+  fan feed read before it shows a tip as final, and what does it show before that?"
+TO WAKE: onchain-data (thread t1)
+<span class="c"># onchain-data answers from its memory</span>
+onchain-data: Read the finalized block tag before showing a tip as final [...]
+  Before that, show the tip as provisional [...]
+  (source: base-onchain-data.md, docs.base.org Derivation and Watch for Payments; rule O-3)
+
+<span class="c"># contracts deploys to a local fork of Base Sepolia</span>
+kettle: contract Kettle 0x10C9...bd68   Chain 84532
+<span class="c"># then tries Base Mainnet: held, see above; q1 waits for Ines</span></pre></figure>
+  <p>The agents were two Claude agents working in the repository, each command first handed to the repository's guard as Claude Code hands it, because the command line on the test machine was not signed in. The full record, with every output, is <code>variants/base/runs/2026-12-16.md</code>. The first run found two bugs in Agency's guard, fixed since: the production question it suggested was refused by the guard itself, and long commands were cut short.</p>
 </section>
 
 <section class="wide band" aria-labelledby="install">

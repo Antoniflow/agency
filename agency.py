@@ -71,6 +71,7 @@ import math
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1600,7 +1601,32 @@ def turn_note(root, session):
 # the owner's yes, personal data written into a committed Agency file. A program written to evade it on purpose, with
 # the owner's own rights on the owner's own machine, still can; the charter says so.
 
+def outside_agency(cmd):
+    """The command without its calls to agency.py, whose arguments only quote text (a production question quotes the
+    release it asks about). A call that carries a substitution ($( or a backtick) is kept: the shell would run it.
+    A command shlex cannot read is kept whole."""
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        return cmd
+    segs, cur = [], []
+    for t in toks:
+        if t and all(c in ";&|()" for c in t):
+            segs.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    segs.append(cur)
+    keep = [s for s in segs if not (len(s) >= 2 and re.match(r"^python3?$", os.path.basename(s[0]))
+                                    and re.search(r"(^|/)\.agency/agency\.py$", s[1])
+                                    and not any("$(" in t or "`" in t for t in s))]
+    return " ; ".join(" ".join(s) for s in keep)
+
+
 def release_command(root, cfg, cmd):
+    cmd = outside_agency(cmd)
     pats = RELEASE_COMMANDS + [p for p in cfg.get("release_commands", []) if isinstance(p, str)]
     for p in pats:
         try:
@@ -1699,10 +1725,15 @@ def guard(root, data, on=True):
         if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
+                said = " ".join(cmd.split())
+                if len(said) > MAX_QUESTION - 60:
+                    return ("Agency: a release command runs after %s's yes to a production question that quotes it, and "
+                            "this one is too long to quote (%d characters, %d at most): shorten it (a script, a "
+                            "variable), or %s runs it themselves. Refused." % (o, len(said), MAX_QUESTION - 60, o))
                 return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most "
-                        "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence>\" "
-                        "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
-                        % (o, PERMIT_MINUTES, SELF, cmd.strip()[:160], o))
+                        "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence, at most %d "
+                        "characters>\" --predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
+                        % (o, PERMIT_MINUTES, SELF, said, MAX_QUESTION - len("Run %s ? " % said), o))
         return ""
     if tool.startswith("mcp__"):
         # A browser tool of the agent's (Claude in Chrome, Playwright) pointed at the owner's panel.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agency for Base, end to end, from a clean install. Usage: bash variants/base/e2e.sh [--no-session] [<output folder>]
+# Agency for Base, end to end, from a clean install. Usage: bash variants/base/e2e.sh [--no-session] [--keep] [<output folder>]
 #
 # 1. A throwaway git repository for Kettle, a fictional tip jar, and a clean install of Agency for Base.
 # 2. Live reads on Base Sepolia (chain ID, block, Circle's USDC), and Kettle's deploy simulated against live Sepolia state.
@@ -9,13 +9,16 @@
 #    fork, and the mainnet deploy stops at the founder (the guard refuses it; the session asks a production question).
 #    Skip it with --no-session.
 #
-# Needs: git, python3, Foundry (forge, cast, anvil), and for step 4 the `claude` CLI signed in. Network: Base Sepolia's
+# Needs: git, python3, Foundry (forge, cast, anvil), and for step 4 the `claude` CLI signed in (without it: --keep, then
+# agents in the kept repository, each command through e2e_guarded.sh). Network: Base Sepolia's
 # public RPC only. Nothing is broadcast to Base Sepolia or Base Mainnet.
 set -u
 unset CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SESSION=1
+KEEP=0
 [ "${1:-}" = "--no-session" ] && { SESSION=0; shift; }
+[ "${1:-}" = "--keep" ] && { KEEP=1; shift; }   # leave the repository and the fork running, for agents driven from outside
 OUTDIR="${1:-$(mktemp -d)}"
 mkdir -p "$OUTDIR"
 LOG="$OUTDIR/run.log"
@@ -29,6 +32,7 @@ run() { printf '$ %s\n' "$*" | tee -a "$LOG"; "$@" 2>&1 | tee -a "$LOG"; return 
 
 say "1. Clean install"
 REPO="$(mktemp -d)/kettle"
+[ "$KEEP" = 1 ] && REPO="$OUTDIR/kettle"
 git init -q -b main "$REPO" && cd "$REPO" || exit 1
 git config user.email "ines@kettle.invalid" && git config user.name "Ines (fictional)"
 export AGENCY_NO_PANEL=1
@@ -53,7 +57,8 @@ echo "live Base Sepolia returned Kettle's runtime code: ${#RUNTIME} hex characte
 say "3. A local fork of Base Sepolia"
 anvil --fork-url "$SEPOLIA" --port "$PORT" --silent >/dev/null 2>&1 &
 ANVIL=$!
-trap 'kill $ANVIL 2>/dev/null' EXIT
+[ "$KEEP" = 1 ] || trap 'kill $ANVIL 2>/dev/null' EXIT
+[ "$KEEP" = 1 ] && echo "fork kept: anvil pid $ANVIL on port $PORT" | tee -a "$LOG"
 for _ in $(seq 1 60); do cast chain-id --rpc-url "http://127.0.0.1:$PORT" >/dev/null 2>&1 && break; sleep 0.5; done
 run cast chain-id --rpc-url "http://127.0.0.1:$PORT"
 run cast block-number --rpc-url "http://127.0.0.1:$PORT"
