@@ -1,0 +1,70 @@
+/* Agency design tokens. One source for the page, the panel and the video (design/tokens.ts mirrors these values).
+   Rules and reasons: design/DESIGN.md. Fonts are under the SIL Open Font License 1.1 (design/fonts/LICENSE-*). */
+
+@font-face { font-family: "Grotesk"; src: url("fonts/inter-tight-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Grotesk"; src: url("fonts/inter-tight-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Grotesk"; src: url("fonts/inter-tight-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Mono"; src: url("fonts/jetbrains-mono-latin-300-normal.woff2") format("woff2"); font-weight: 300; font-display: swap; }
+@font-face { font-family: "Mono"; src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Terminal"; src: url("fonts/vt323-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+
+:root {
+  /* Ink and paper */
+  --ink: #1e1e1e;            /* text, rules, title bars, solid buttons */
+  --ink-86: #1e1e1edb;       /* body text on a ground */
+  --graphite: #3d3d3d;       /* display type on a coloured ground */
+  --paper: #fefefe;          /* page, window panes */
+  --chrome: #c4c4c4;         /* window chrome, the frame around a pane */
+  --chrome-light: #dedede;   /* idle bars, empty cells, title text on ink */
+  --stone: #858585;          /* disabled, axis text */
+
+  /* Grounds: a section is painted one of these, flat, edge to edge */
+  --ground: #a9b8f2;         /* Agency blue: the signature ground */
+  --ground-2: #c9e86b;       /* Signal lime: the second ground, used once per page */
+  --ground-ink: #1e1e1e;     /* the dark ground: questions and the footer */
+
+  /* Marks: small surfaces only, never a ground */
+  --mark: #ff6a2b;           /* Decision orange: highlighter behind one word, tags, the cursor */
+  --ok: #03aa5c;             /* a right prediction, an earned domain; ink text on it */
+  --no: #f5626a;             /* a wrong prediction, a refusal; ink text on it */
+  --blind: #5b4fe0;          /* a question asked blind; paper text on it */
+
+  /* Type */
+  --grotesk: "Grotesk", "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  --mono: "Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --terminal: "Terminal", "VT323", ui-monospace, monospace;
+
+  --display: 150px;    --display-lh: 0.8;   /* Title Case, weight 500, tracking 0 */
+  --h2: 64px;          --h2-lh: 0.9;        /* Title Case, weight 500 */
+  --h3: 30px;          --h3-lh: 0.9;        /* Title Case, weight 500, tracking .02em */
+  --cta: 64px;                              /* underlined text link, weight 500 */
+  --lead: 22px;        --lead-lh: 1.2;      /* weight 400, tracking .05em */
+  --body: 17px;        --body-lh: 1.2;      /* weight 400, tracking .05em */
+  --small: 15px;                            /* weight 400, tracking .05em */
+  --nav: 18px;                              /* weight 500, tracking .03em, Title Case */
+  --label: 12px;                            /* mono 300, tracking .05em, Title Case */
+  --label-sm: 10px;                         /* mono 300, tracking .05em */
+  --term: 20px;                             /* terminal face inside windows */
+  --term-big: 40px;                         /* terminal face, inverted, for a window's name */
+
+  /* Space: a fixed ladder, nothing in between */
+  --s-1: 3px; --s-2: 10px; --s-3: 20px; --s-4: 30px; --s-5: 50px; --s-6: 70px; --s-7: 100px; --s-8: 200px;
+  --container: 1240px;     /* three columns of 400 with 20 between */
+  --col: 400px;
+  --gutter: 20px;
+
+  /* Lines and depth */
+  --rule: 1px solid var(--ink);
+  --rule-soft: 1px solid #1e1e1e1a;
+  --lift: 8px 8px 0 0 var(--ink);   /* the only shadow: hard, offset, for a floating window or card */
+  --radius: 0;                      /* every corner is square */
+
+  /* Motion: linear or stepped, never eased springs */
+  --step: steps(4, end);
+  --blink: 1s steps(2, start) infinite;
+  --loop: 2s linear infinite;
+}
+
+@media (max-width: 1439px) { :root { --display: 140px; } }
+@media (max-width: 1199px) { :root { --display: 94px; } }
+@media (max-width: 809px)  { :root { --display: 54px; --h2: 44px; --cta: 40px; --container: calc(100vw - 40px); } }

@@ -1151,8 +1151,10 @@ def cmd_scores(root, as_json):
     return 1 if faults else 0
 
 
+# What is already written, searched before a team is woken: the owner's rules first, then the teams' rules, memory,
+# the owner's past answers (each scored prediction keeps the question and the answer in full), the logs and the charter.
 SEARCH_SOURCES = [(0, BRAIN), (0, ANNEX_DIR + "/*.md"), (0, ".claude/skills/*/RULES.md"), (0, "CLAUDE.md"),
-                  (1, ".claude/memory/*.md"), (2, ".claude/skills/*/LOG.md"), (2, CHARTER)]
+                  (1, ".claude/memory/*.md"), (1, PREDICTIONS), (2, ".claude/skills/*/LOG.md"), (2, CHARTER)]
 
 
 def search_lines(root, words, cap=12, room=None):

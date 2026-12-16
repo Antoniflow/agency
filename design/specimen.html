@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency design system: specimen</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="agency.css">
+<style>
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--gutter); }
+  .sw { border: var(--rule); background: var(--paper); }
+  .sw .chip { height: 90px; border-bottom: var(--rule); }
+  .sw p { margin: 0; padding: 8px 10px; }
+  .scale > div { display: grid; grid-template-columns: 220px 1fr; gap: var(--s-3); align-items: baseline; padding: var(--s-3) 0; border-top: var(--rule); }
+  @media (max-width: 809px) { .scale > div { grid-template-columns: 1fr; gap: var(--s-2); } }
+  .space { display: flex; align-items: flex-end; gap: var(--s-3); flex-wrap: wrap; }
+  .space div { background: var(--ink); }
+  .desk { position: relative; height: 520px; }
+  .desk .win { position: absolute; }
+  @media (max-width: 809px) { .desk { height: auto; display: grid; gap: var(--s-3); } .desk .win { position: static; width: auto !important; } }
+  .field { background: var(--ground) url("textures/field-0.png") center / cover no-repeat; }
+</style>
+</head>
+<body>
+
+<header class="sky band" style="padding-bottom: var(--s-8)">
+  <span class="vstring" title="SHA-256 of agency.py">2be416473be2df219c626579f3e1cb7e6db7262a70573acbc25a6afd803c41a6</span>
+  <div class="container">
+    <nav class="nav" aria-label="Specimen">
+      <ul><li><a href="#">Agency</a></li></ul>
+      <ul><li><a href="#colour">Colour</a></li><li><a href="#type">Type</a></li><li><a href="#parts">Parts</a></li><li><a href="#machine">Machine</a></li></ul>
+      <ul><li><a class="solid" href="DESIGN.md">Read The Guide</a></li></ul>
+    </nav>
+    <div style="display:flex;justify-content:center;margin-top:var(--s-6)">
+      <div class="win" style="width:340px">
+        <div class="bar"><span>Dec 16, 2026 · Agency.News</span><span>■</span></div>
+        <div class="pane" style="text-align:center"><p class="body" style="margin:0 auto">The design system is written down. Every rule has a reason.</p><p class="small" style="margin:8px 0 0"><a href="DESIGN.md">Read the guide</a></p></div>
+      </div>
+    </div>
+    <div style="max-width:1004px;margin:var(--s-6) auto 0">
+      <p class="leader"><span>Introducing Agency</span><span>A chief of staff for your agents</span></p>
+      <div class="crop" style="margin-top:var(--s-3)"><h1 class="display" style="text-align:center">Agents That Learn How You Decide</h1></div>
+      <div class="ctas" style="margin-top:var(--s-6)"><a class="cta" href="#">Install Agency</a><a class="cta" href="#">Read The Paper</a></div>
+    </div>
+  </div>
+</header>
+
+<section class="band g-blue" id="colour" aria-labelledby="c-h">
+  <div class="container">
+    <p class="label" style="padding:var(--s-2) 0">01 Agency.Colour</p>
+    <div class="crop" style="margin:var(--s-5) 0"><h2 class="h2 on-ground" id="c-h" style="color:var(--graphite)">Ink On A Flat Ground</h2></div>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:var(--ink)"></div><p class="label">Ink <span style="text-transform:none">#1e1e1e</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--paper)"></div><p class="label">Paper <span style="text-transform:none">#fefefe</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--ground)"></div><p class="label">Agency blue <span style="text-transform:none">#a9b8f2</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--ground-2)"></div><p class="label">Signal lime <span style="text-transform:none">#c9e86b</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--chrome)"></div><p class="label">Chrome <span style="text-transform:none">#c4c4c4</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--mark)"></div><p class="label">Decision orange <span style="text-transform:none">#ff6a2b</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--ok)"></div><p class="label">Right <span style="text-transform:none">#03aa5c</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--no)"></div><p class="label">Wrong <span style="text-transform:none">#f5626a</span></p></div>
+      <div class="sw"><div class="chip" style="background:var(--blind)"></div><p class="label">Blind <span style="text-transform:none">#5b4fe0</span></p></div>
+    </div>
+    <p class="proof">*Contrast measured with the WCAG 2 formula: ink on paper 16.53, ink on blue 8.59, ink on lime 12.10, ink on orange 5.83, paper on violet 5.72.</p>
+  </div>
+</section>
+
+<section class="band g-paper" id="type" aria-labelledby="t-h">
+  <div class="container">
+    <p class="label" style="padding:var(--s-2) 0">02 Agency.Type</p>
+    <div class="crop" style="margin:var(--s-5) 0"><h2 class="h2" id="t-h">Two Voices</h2></div>
+    <div class="scale">
+      <div><p class="label">Display · Grotesk 500 · 150 / 0.8</p><p class="display">Decide Once</p></div>
+      <div><p class="label">Headline · 64 / 0.9</p><p class="h2">Your Rules, In Your Words</p></div>
+      <div><p class="label">Subhead · 30 / 0.9</p><p class="h3">One Queue For Your Calls</p></div>
+      <div><p class="label">Lead · 22 / 1.2 · .05em</p><p class="lead">Each question an agent files carries the answer it predicts, and your answer scores that prediction.</p></div>
+      <div><p class="label">Body · 17 / 1.2 · .05em</p><p class="body">Once the agent has been right five times in a row in one domain, with at least two of those answers asked blind, it stops asking there. It still sends you about one decision in five to check.</p></div>
+      <div><p class="label">Label · Mono 300 · 12</p><p class="label">Streak 5 · Blind 2 · Audit 1 In 5</p></div>
+      <div><p class="label">Terminal · VT323 · 20 and 40</p><div><span class="term">agency.queue</span>&nbsp;&nbsp;<span class="win" style="border:0;background:none"><span class="name">Q21</span></span></div></div>
+      <div><p class="label">Highlighter</p><p class="h2">Releases Never <span class="hl">Unlock</span>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band g-lime" id="parts" aria-labelledby="p-h">
+  <div class="container">
+    <p class="label" style="padding:var(--s-2) 0">03 Agency.Parts</p>
+    <div class="crop" style="margin:var(--s-5) 0"><h2 class="h2" id="p-h" style="color:var(--graphite)">Square, Flat, Exact</h2></div>
+    <div class="grid" style="margin-bottom:var(--s-7)">
+      <div class="lcard"><p class="label">One Queue</p><p class="body">Every question an agent cannot settle waits in one list, with the answer it expects from you.</p></div>
+      <div class="lcard"><p class="label">Earned Domains</p><p class="body">Five right in a row, two of them blind, and the agent decides that kind of call alone.</p></div>
+      <div class="lcard"><p class="label">A Guard</p><p class="body">A check outside the agent blocks a release command without your yes.</p></div>
+    </div>
+    <div class="grid two">
+      <div class="card">
+        <div class="bar"><span>Agency.Queue</span><span>Can wait</span></div>
+        <div class="in">
+          <div style="display:flex;justify-content:space-between;align-items:center"><p class="h3">Empty State</p><span class="tag mark">q21 · design</span></div>
+          <hr class="rule">
+          <p class="body">Empty state with no client yet: a sample invoice or a blank form?</p>
+          <div style="display:flex;gap:var(--s-2);margin-top:var(--s-3);flex-wrap:wrap"><button class="btn solid">A Sample Invoice</button><button class="btn quiet" style="border:1px solid var(--ink)">A Blank Form</button><a class="btn" href="#" style="padding-left:0">Other answer</a></div>
+          <p class="proof">*Fictional demo data. The first button is the recommended answer.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="bar"><span>Agency.Decided</span><span>Undo</span></div>
+        <div class="in">
+          <div style="display:flex;justify-content:space-between;align-items:center"><p class="h3">Decided For You</p><span class="tag ok">copy · earned</span></div>
+          <hr class="rule">
+          <ul class="sq"><li>Label of the cancel link: Cancel</li><li>Streak 5 of 5, two asked blind</li><li>Undo any time from the panel</li></ul>
+          <div style="display:flex;gap:var(--s-2);margin-top:var(--s-3);flex-wrap:wrap"><span class="tag ok">right</span><span class="tag no">wrong</span><span class="tag blind">blind</span><span class="tag">neutral</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band field" id="machine" aria-labelledby="m-h">
+  <div class="container">
+    <p class="label" style="padding:var(--s-2) 0">04 Agency.Machine</p>
+    <div class="crop" style="margin:var(--s-5) 0"><h2 class="h2" id="m-h" style="color:var(--graphite)">A 1-Bit Computer</h2></div>
+    <div class="desk">
+      <div class="win lift" style="left:0;top:20px;width:460px">
+        <div class="bar"><span>agency.streak</span><span>copy</span></div>
+        <div class="pane">
+          <span class="name">STREAK</span>
+          <div class="rows" style="margin-top:var(--s-2)">
+            <div class="r"><span class="nm">copy</span><div class="meter"><i style="width:100%"></i></div><span class="v">5 / 5</span></div>
+            <div class="r"><span class="nm">design</span><div class="meter"><i style="width:60%"></i></div><span class="v">3 / 5</span></div>
+            <div class="r"><span class="nm">pricing</span><div class="meter"><i style="width:0%"></i></div><span class="v">locked</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="win" style="left:520px;top:0;width:300px">
+        <div class="bar"><span>agency.clock</span><span>■</span></div>
+        <div class="pane"><span class="term" style="font-size:28px">Wed Dec 16 2026</span><p class="label" style="margin-top:6px">Next audit in 4 decisions</p></div>
+      </div>
+      <div class="win lift" style="left:380px;top:220px;width:620px">
+        <div class="bar"><span>agency.guard</span><span>release</span></div>
+        <div class="shell" style="margin:3px;white-space:pre-wrap"><span class="p">$</span> gh pr merge 42 --squash
+Agency: a release command runs after Mara's yes to a production question that quotes it. Refused.
+<span class="p">$</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+    <p class="proof">*Fictional demo data. Guard message abridged from agency.py.</p>
+  </div>
+</section>
+
+<section class="band g-ink" aria-labelledby="f-h">
+  <div class="container">
+    <div class="crop" style="margin:var(--s-5) auto;max-width:820px;text-align:center"><h2 class="h2" id="f-h">We Give Answers</h2></div>
+    <div class="faq">
+      <details open><summary>What does Agency install?</summary><div>One Python file from the standard library, and a folder of plain text in your repository.</div></details>
+      <details><summary>Can an agent ever change a price?</summary><div>No. Money, legal, pricing and releases never unlock.</div></details>
+      <details><summary>How is a domain earned?</summary><div>Five right predictions in a row, two of them asked blind, and a statistical bound above one half.</div></details>
+    </div>
+    <footer class="foot"><p class="display" style="font-size:clamp(54px,12vw,150px);color:var(--paper)">Agency</p><div class="links" style="margin-top:var(--s-3)"><span>MIT licence</span><a href="DESIGN.md">Design guide</a><span>Fonts under the SIL Open Font License</span></div></footer>
+  </div>
+</section>
+
+</body>
+</html>

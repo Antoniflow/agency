@@ -1,66 +1,46 @@
-"""Writes the background music of the Agency video: a slow pad and a soft bell, synthesized here.
-
-No sample and no third-party recording is used, so the music has no licence other than this
-repository's. Run: python3 tools/music.py 116 public/music.wav  (seconds, output). Needs numpy.
-"""
-import sys
-import wave
-
-import numpy as np
-
-RATE = 44100
-SECONDS = float(sys.argv[1]) if len(sys.argv) > 1 else 116
-OUT = sys.argv[2] if len(sys.argv) > 2 else "public/music.wav"
-BAR = 8.0  # seconds per chord
-
-# D major 9, B minor 9, G major 7 (add 9), A sus 4: MIDI notes
-CHORDS = [[50, 57, 61, 64, 66], [47, 54, 57, 61, 62], [43, 50, 54, 57, 62], [45, 52, 55, 59, 64]]
-BELLS = [[74, 73, 69], [73, 71, 66], [71, 69, 66], [69, 71, 64]]
-
-
-def hz(m):
-    return 440.0 * 2 ** ((m - 69) / 12)
-
-
-t = np.arange(int(SECONDS * RATE)) / RATE
-out = np.zeros_like(t)
-
-# Pad: each chord fades in over 3 s and out over 3 s, overlapping the next one.
-for i in range(int(SECONDS // BAR) + 1):
-    chord = CHORDS[i % len(CHORDS)]
-    start, end = i * BAR, i * BAR + BAR + 3.0
-    m = (t >= start) & (t < end)
-    if not m.any():
-        continue
-    tt = t[m] - start
-    env = np.minimum(1, tt / 3.0) * np.minimum(1, np.maximum(0, (end - start - tt) / 3.0))
-    voice = np.zeros_like(tt)
-    for n in chord:
-        f = hz(n)
-        for detune in (-0.12, 0.12):
-            ph = 2 * np.pi * (f + detune) * tt
-            voice += np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
-    out[m] += voice * env * 0.022
-
-# Bell: three soft notes per chord, on beats 0, 3 and 5 of the bar (seconds).
-for i in range(int(SECONDS // BAR) + 1):
-    for k, at in enumerate((0.5, 3.2, 5.6)):
-        start = i * BAR + at
-        if start >= SECONDS - 4:
-            continue
-        f = hz(BELLS[i % len(BELLS)][k])
-        m = (t >= start) & (t < start + 4.0)
-        tt = t[m] - start
-        env = (1 - np.exp(-tt * 60)) * np.exp(-tt * 1.4)
-        out[m] += (np.sin(2 * np.pi * f * tt) + 0.25 * np.sin(2 * np.pi * 2.01 * f * tt)) * env * 0.05
-
-# Fade the whole piece in over 2 s and out over 5 s, then normalise to a quiet peak.
-out *= np.minimum(1, t / 2.0) * np.minimum(1, (SECONDS - t) / 5.0)
-out = out / np.max(np.abs(out)) * 0.5
-stereo = np.stack([out, np.roll(out, int(0.011 * RATE))], axis=1)
-with wave.open(OUT, "wb") as w:
-    w.setnchannels(2)
-    w.setsampwidth(2)
-    w.setframerate(RATE)
-    w.writeframes((stereo * 32767).astype("<i2").tobytes())
-print("wrote", OUT, SECONDS, "s")
+# Builds an original soundtrack from Apple Loops (GarageBand content, royalty-free for your own video soundtracks).
+# 100 bpm, E. One bar = 2.4 s. The arrangement follows the video's sections (bars). No drums: pad, bells, bass and a
+# synth line carry the cuts, the calm register of a research lab rather than a club.
+import numpy as np, subprocess, sys
+SR=48000; BAR=2.4; NB=22
+A="/Library/Audio/Apple Loops/Apple/07 Chillwave/"
+def load(name):
+    raw=subprocess.run(['ffmpeg','-v','error','-i',A+name+'.caf','-f','f32le','-ac','2','-ar',str(SR),'-'],capture_output=True).stdout
+    return np.frombuffer(raw,dtype=np.float32).reshape(-1,2).copy()
+L={k:load(v) for k,v in {
+ 'pad':'Ghost Harmonics Synth','bass':'Chill Melody Bass 01','bass2':'Chill Melody Bass 02',
+ 'syn':'Chill Melody Synth 01','syn2':'Chill Melody Synth 02','bell':'Cosmic Bell Layers 01','bell2':'Cosmic Bell Layers 02',
+ 'gtr':'Chill Melody Guitar Chords'}.items()}
+total=int((NB*BAR+3.0)*SR)
+mix=np.zeros((total,2),np.float32)
+def place(k,b0,b1,gain=1.0,fin=0.0,fout=0.0):
+    x=L[k]; n=len(x); s0=int(b0*BAR*SR); s1=int(b1*BAR*SR)
+    # every loop is phase-locked to one grid anchored on the drop (bar 5), so layers that enter later stay on the
+    # same chord as the ones already playing
+    ph=(s0-int(5*BAR*SR))%n
+    seg=np.tile(x,(int(np.ceil((s1-s0+ph)/n))+1,1))[ph:ph+s1-s0]*gain
+    env=np.ones(len(seg),np.float32)
+    if fin: m=int(fin*SR); env[:m]=np.linspace(0,1,m)**2
+    if fout: m=int(fout*SR); env[-m:]=np.linspace(1,0,m)**2
+    mix[s0:s1]+=seg*env[:,None]
+# the film's cuts, in bars (src/timeline.ts): S2 3, S3 5.625, S4 7.75, S5 10.25, S6 13.125, S7 15.5, S8 18.75,
+# end card 20 to 21.25. Layers enter on the cut that opens their section.
+place('pad',0,13.125,0.85,fin=0.6)
+place('bell2',0,3,0.45,fin=0.4,fout=0.1)          # the opening question, over pad and bells
+place('bass',3,13.125,0.75)                       # the promise lands with the bass
+place('syn',3,13.125,0.6,fin=0.2)
+place('bell',10.25,13.125,0.35,fin=0.6)           # the learning: one more layer
+place('pad',13.125,15.5,0.9)                      # audit: breakdown
+place('bass2',13.125,15.5,0.6)
+place('bass',15.5,18.75,0.75)                     # guard: full again
+place('syn2',15.5,18.75,0.6)
+place('bell',15.5,18.75,0.45)
+place('pad',15.5,20,0.8)
+place('bass2',18.75,20,0.6)                    # one file: lighter
+place('gtr',18.75,20,0.4)
+place('bell2',20,22,0.6,fout=2.0)              # end card, rings out
+place('pad',20,22,0.9,fout=2.5)
+peak=np.abs(mix).max(); mix=mix/peak*0.89
+out=sys.argv[1]
+subprocess.run(['ffmpeg','-v','error','-y','-f','f32le','-ac','2','-ar',str(SR),'-i','-','-c:a','pcm_s16le',out],input=mix.astype(np.float32).tobytes())
+print(out, round(len(mix)/SR,1),'s')

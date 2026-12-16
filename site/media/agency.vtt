@@ -1,82 +1,64 @@
 WEBVTT
 
-00:00:01.000 --> 00:00:05.200
-You build your product alone, with a team of agents.
+00:00:00.100 --> 00:00:03.600
+Your agent is about to ask you something you settled last week.
 
-00:00:05.750 --> 00:00:08.800
-They ask you everything, or they guess.
+00:00:03.700 --> 00:00:07.267
+Agency finds your answer first, down to the line.
 
-00:00:10.300 --> 00:00:13.100
-Their questions pile up across sessions.
+00:00:07.600 --> 00:00:10.200
+Your agents find the answer before they ask you:
 
-00:00:13.600 --> 00:00:16.650
-And what they learn about how you decide
+00:00:10.200 --> 00:00:12.367
+in your rules, your past answers,
 
-00:00:16.980 --> 00:00:19.600
-is lost when the session ends.
+00:00:12.367 --> 00:00:13.767
+every team's notes.
 
-00:00:21.033 --> 00:00:24.733
-Agency puts every question in one queue,
+00:00:13.900 --> 00:00:14.733
+Nothing written?
 
-00:00:25.373 --> 00:00:27.033
-blocking ones first.
+00:00:14.733 --> 00:00:16.400
+It wakes the team that knows,
 
-00:00:27.413 --> 00:00:30.883
-Each comes with the answer the agent predicts.
+00:00:16.400 --> 00:00:18.700
+and that team must cite its source.
 
-00:00:31.433 --> 00:00:33.433
-About one in five is asked blind,
+00:00:19.000 --> 00:00:19.867
+Still unknown?
 
-00:00:33.913 --> 00:00:37.333
-so the guess cannot anchor you.
+00:00:19.867 --> 00:00:22.833
+The chief of staff searches, then puts it in your queue,
 
-00:00:38.733 --> 00:00:43.333
-Each answer scores a prediction, domain by domain.
+00:00:22.833 --> 00:00:24.767
+with the answer it predicts.
 
-00:00:43.773 --> 00:00:46.653
-Five right in a row, two of them blind,
+00:00:25.033 --> 00:00:27.400
+Every answer you give scores a prediction.
 
-00:00:46.693 --> 00:00:49.973
-and a lower bound of at least one half:
+00:00:27.400 --> 00:00:30.633
+Five right in a row, and the agent decides that domain alone,
 
-00:00:50.413 --> 00:00:53.733
-the agent may decide that domain alone.
+00:00:30.633 --> 00:00:31.800
+with an undo.
 
-00:00:54.933 --> 00:01:00.363
-About one decision in five still comes back to you as an audit.
+00:00:31.933 --> 00:00:34.733
+Random audits check about one decision in five.
 
-00:01:00.963 --> 00:01:04.493
-One wrong answer, and the domain is asked again.
+00:00:34.733 --> 00:00:37.500
+One miss, and the domain comes back to you.
 
-00:01:05.900 --> 00:01:09.600
-Money, legal, pricing and releases stay yours;
+00:00:37.667 --> 00:00:41.000
+Money, legal, pricing and releases never unlock.
 
-00:01:09.950 --> 00:01:11.850
-no streak unlocks them.
+00:00:41.000 --> 00:00:45.100
+A guard outside the agent holds release commands until your yes.
 
-00:01:12.310 --> 00:01:16.900
-A hook outside the agent's control refuses forged answers,
+00:00:45.100 --> 00:00:48.200
+One Python file, made for Claude Code.
 
-00:01:17.250 --> 00:01:19.800
-and any release without your yes.
+00:00:48.200 --> 00:00:49.933
+Three commands to install.
 
-00:01:21.000 --> 00:01:23.200
-The panel shows what changed:
-
-00:01:23.760 --> 00:01:28.030
-first try success, and the cost of each success.
-
-00:01:29.533 --> 00:01:34.323
-Agency is one Python file with no dependencies.
-
-00:01:34.683 --> 00:01:39.933
-It runs on your machine, and keeps everything in your repository.
-
-00:01:41.100 --> 00:01:45.730
-Every number on the page comes with its source and its sample.
-
-00:01:46.270 --> 00:01:47.080
+00:00:49.933 --> 00:00:51.033
 Agency.
-
-00:01:47.530 --> 00:01:51.700
-Build alone, with agents that learn how you decide.

@@ -1,6 +1,6 @@
 # Measurement
 
-What Agency measures, how, the counts observed so far, and what they cannot show.
+What Agency measures, how, the counts observed, and what they cannot show.
 
 ## The quantity
 
@@ -16,9 +16,9 @@ For every question an agent asks the founder, the agent writes its predicted ans
 
 **Baselines** (`stats`): on questions answered by a click among offered answers, the accuracy of a uniform guess among them and of always giving each domain's most frequent answer, next to the agent's (a founder who says yes to almost everything makes the majority baseline high, and the agent has to beat that one, not chance); in the domains that can be earned, accuracy on blind questions against accuracy with the prediction shown; and questions and decisions per ISO week.
 
-## Observations so far
+## Observations
 
-Source: the prediction ledgers and the decision queue of two private deployments, both software products built by one founder with Claude Code, read on 16 December 2026. The ledgers are not public. Counts only; no question text is reproduced here. The deployments ran an earlier, French-language version of this framework, under an earlier rule: five right in a row on any channel, no blind questions, no audits, no channel recorded.
+Source: the prediction ledgers and the decision queue of two private deployments, both software products built by one founder with Claude Code, read on 16 December 2026. The ledgers are not public. Counts only; no question text is reproduced here. In these deployments answers did not record their channel, no question was asked blind and no decision was audited.
 
 ### Deployment 1 (24 November to 15 December 2026)
 
@@ -30,7 +30,7 @@ Source: the prediction ledgers and the decision queue of two private deployments
 | of which reserved domains (money, legal, pricing, irreversible, one organisational) | 79 | 53 | 67.1 % |
 | of which other domains (product, design, growth, method, support, accounts) | 54 | 43 | 79.6 % |
 
-"Right" means the prediction matched the answer recorded. That version did not record whether an answer was a click, a bulk click or free words judged by the session, so an unknown share of those matches were judged by the agent itself. The difference between reserved and other domains is not significant at these sample sizes (Fisher exact test, two-sided p = 0.12).
+"Right" means the prediction matched the answer recorded. The ledger does not say whether an answer was a click, a bulk click or free words judged by the session, so an unknown share of those matches were judged by the agent itself. The difference between reserved and other domains is not significant at these sample sizes (Fisher exact test, two-sided p = 0.12).
 
 Excluding release questions, by ISO week:
 
@@ -51,13 +51,13 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 
 1. **Selection.** The agent chooses what to ask. The rate went from 57 % to 87 % while the mix of domains asked also changed; the change of mix alone could move that rate. Over the same weeks the agent learned which questions are worth asking and the founder learned the queue. These effects are not separated, so the rise is not evidence that the brain improved.
 2. **Self-judging.** 115 of 307 answers in deployment 1 were free text, scored by the session that asked. Those verdicts are the weakest in the ledger.
-3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; in these deployments it cannot be told apart from individual clicks. From this version on, every verdict records its channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a terminal no Claude Code process started extends a streak, and about one question in five is asked blind.
-4. **No baseline.** These deployments had no period without Agency, no chance baseline and no blind questions. This version reports chance, each domain's majority answer, and blind against shown within the domains that can be earned, in `stats`; a period without Agency and a comparison with an agent that predicts without a brain are still to run.
+3. **Bulk acceptance.** The panel's "follow the recommendations" button accepts several predictions with one click; in these deployments it cannot be told apart from individual clicks. Agency records every verdict's channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a terminal no Claude Code process started extends a streak, and about one question in five is asked blind.
+4. **No baseline.** These deployments had no period without Agency, no chance baseline and no blind questions. `stats` reports chance, each domain's majority answer, and blind against shown within the domains that can be earned; a period without Agency and a comparison with an agent that predicts without a brain are still to run.
 5. **Small samples.** Weekly counts are between 6 and 61 judgements; per-domain counts between 1 and 32.
 
 ## What we will measure next
 
-- **Held-out replay.** Freeze a set of past questions with their real answers; ask each new version of the brain to predict them without seeing the answer. Accuracy on the frozen set measures the brain, not the choice of questions.
+- **Held-out replay.** Freeze a set of past questions with their real answers; ask the brain, as it grows, to predict them without seeing the answer. Accuracy on the frozen set measures the brain, not the choice of questions.
 - **Blind second judge.** A second model scores every free-text answer without seeing the prediction; we report its agreement with the asking session's verdict.
-- **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, before and after Agency is switched on.
-- **Calibration of autonomy.** For each earned domain, the share of audited decisions the founder changes, and the share of decisions taken alone that the founder later undoes. The audits are built; the first numbers will come from use.
+- **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, with Agency switched on and with it switched off.
+- **Calibration of autonomy.** For each earned domain, the share of audited decisions the founder changes, and the share of decisions taken alone that the founder later undoes. The audits collect this; there are no numbers from use yet.

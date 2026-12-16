@@ -6,423 +6,166 @@
 <title>Agency: build your product alone, with agents that learn how you decide</title>
 <meta name="description" content="For the solo founder building a product with Claude Code: Agency gives your agents a chief of staff who knows how you decide, one queue for the product calls that are yours, and autonomy earned domain by domain, never on price, money or releases.">
 <meta name="robots" content="noindex">
-<style>
-:root {
-  color-scheme: light;
-  --bg: #ffffff;
-  --text: #191919;
-  --muted: #5f5f5f;
-  --rule: #e2e2e0;
-  --soft: #f5f5f3;
-  --code: #f3f3f1;
-  --accent: #1f6fd1;
-  --bar: #257de0;
-  --bar-muted: #b9b9b9;
-  --ok: #23824a;
-  --warn: #a8650a;
-  --err: #c4352b;
-  --panel: #ffffff;
-  --serif: "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, "Times New Roman", serif;
-  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --bg: #141414;
-    --text: #ececec;
-    --muted: #a3a3a3;
-    --rule: #303030;
-    --soft: #1d1d1d;
-    --code: #1f1f1f;
-    --accent: #6aa8f0;
-    --bar: #338ced;
-    --bar-muted: #5a5a5a;
-    --ok: #4cc27a;
-    --warn: #e0a243;
-    --err: #ef6b60;
-    --panel: #1a1a1a;
-  }
-}
-* { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--serif); font-size: 19px; line-height: 1.62; }
-a { color: var(--accent); text-underline-offset: 3px; }
-.top { border-bottom: 1px solid var(--rule); font-family: var(--sans); font-size: 15px; }
-.top .in { max-width: 1120px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; gap: 16px; }
-.brand { font-weight: 650; letter-spacing: 0.02em; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.top nav { display: flex; gap: 20px; flex-wrap: wrap; }
-.top nav a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
-.top nav a:hover { color: var(--text); }
-main { padding: 56px 0 96px; }
-.col { max-width: 720px; margin: 0 auto; padding: 0 24px; }
-.wide { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-.kicker { font-family: var(--sans); font-size: 15px; color: var(--muted); margin: 0 0 18px; }
-h1 { font-family: var(--sans); font-size: 44px; line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 24px; font-weight: 700; }
-h2 { font-family: var(--sans); font-size: 27px; line-height: 1.25; letter-spacing: -0.01em; margin: 64px 0 16px; font-weight: 650; }
-h3 { font-family: var(--sans); font-size: 19px; margin: 36px 0 8px; font-weight: 650; }
-p { margin: 0 0 20px; }
-.lead { font-size: 21px; line-height: 1.55; }
-.meta { font-family: var(--sans); font-size: 15px; color: var(--muted); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 0; margin: 32px 0 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
-ol.plain li, ul.plain li { margin-bottom: 10px; }
-strong { font-weight: 650; }
-code { font-family: var(--mono); font-size: 0.84em; background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
-pre { font-family: var(--mono); font-size: 15px; line-height: 1.6; background: var(--code); padding: 18px 20px; border-radius: 8px; overflow-x: auto; margin: 0 0 24px; }
-pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
-pre .c { color: var(--muted); }
-.part { margin: 88px 0 0; padding-top: 28px; border-top: 2px solid var(--text); font-family: var(--sans); }
-.part .label { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
-.part .title { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
-.thesis { border-left: 3px solid var(--accent); padding: 4px 0 4px 20px; margin: 8px 0 28px; font-size: 21px; line-height: 1.55; }
-figure { margin: 36px 0 40px; }
-figcaption { font-family: var(--sans); font-size: 15px; color: var(--muted); line-height: 1.5; margin-top: 14px; }
-figcaption b { color: var(--text); font-weight: 600; }
-.formula { font-family: var(--mono); font-size: 16px; background: var(--soft); border-radius: 8px; padding: 16px 20px; margin: 0 0 24px; overflow-x: auto; white-space: pre; line-height: 1.7; }
-table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 15.5px; margin: 0 0 24px; }
-th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
-th { font-weight: 600; color: var(--muted); }
-td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
-.scroll { overflow-x: auto; }
-sup.ref a { text-decoration: none; font-family: var(--sans); font-size: 0.72em; font-weight: 600; }
-
-/* Diagrams: textbook style, one stroke colour, numbered arrows */
-.dg { display: block; width: 100%; height: auto; color: var(--text); }
-.dg text { font-family: var(--sans); fill: var(--text); }
-.dg .t { font-size: 16px; font-weight: 650; }
-.dg .s { font-size: 13.5px; fill: var(--muted); }
-.dg .lane { font-size: 13px; font-weight: 700; letter-spacing: 0.08em; fill: var(--muted); }
-.dg .box { fill: var(--bg); stroke: var(--text); stroke-width: 1.3; }
-.dg .box.key { stroke: var(--accent); stroke-width: 2; }
-.dg .grp { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
-.dg .sep { stroke: var(--rule); stroke-width: 1.2; stroke-dasharray: 4 4; }
-.dg .ln { fill: none; stroke: var(--text); stroke-width: 1.4; }
-.dg .ln.key { stroke: var(--accent); stroke-width: 2; }
-.dg .n circle { fill: var(--text); }
-.dg .n text { fill: var(--bg); font-size: 12.5px; font-weight: 700; text-anchor: middle; }
-.dg .n.key circle { fill: var(--accent); }
-.dg .lab { font-size: 13.5px; font-style: italic; font-family: var(--serif); }
-.dg .hatch { fill: url(#hatch); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 4; }
-.only-wide { display: block; }
-.only-tall { display: none; }
-.legend { list-style: none; padding: 0; margin: 18px 0 0; font-family: var(--sans); font-size: 15.5px; line-height: 1.45; counter-reset: l; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 28px; }
-.legend li { counter-increment: l; display: grid; grid-template-columns: 24px 1fr; gap: 10px; }
-.legend li::before { content: counter(l); width: 22px; height: 22px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 12.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
-.legend li.key::before { background: var(--accent); }
-.legend li span { color: var(--muted); }
-.flow-tall { list-style: none; margin: 0; padding: 0; font-family: var(--sans); font-size: 15.5px; line-height: 1.4; }
-.flow-tall li { position: relative; border: 1.3px solid var(--text); border-radius: 8px; padding: 10px 12px; margin: 0 0 22px; background: var(--bg); }
-.flow-tall li::after { content: ""; position: absolute; left: 50%; bottom: -21px; height: 18px; border-left: 1.4px solid var(--text); }
-.flow-tall li:last-child::after { display: none; }
-.flow-tall .who { display: block; font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
-.flow-tall .you { border-color: var(--accent); border-width: 2px; }
-
-.steps3 { font-family: var(--sans); font-size: 16.5px; line-height: 1.5; padding-left: 1.4em; margin: 0 0 20px; }
-.variants { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0 0 14px; font-family: var(--sans); }
-.vcard { border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 15.5px; line-height: 1.4; }
-.vcard.base { border-color: var(--accent); }
-.vcard .vn { font-weight: 650; font-size: 17px; }
-.vcard .vn a { color: var(--text); }
-.vcard .vm { color: var(--muted); font-size: 14px; }
-.vcard ul { margin: 2px 0 0; padding-left: 1.1em; }
-.vcard.empty { border-style: dashed; color: var(--muted); }
-.note { font-family: var(--sans); font-size: 15px; color: var(--muted); }
-/* The tour */
-.tour-intro { margin-bottom: 8px; }
-.step { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 44px; align-items: start; padding: 48px 0; border-top: 1px solid var(--rule); }
-.step:first-of-type { border-top: 0; }
-.step .txt h3 { margin-top: 0; font-size: 24px; letter-spacing: -0.01em; }
-.step .num { font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
-.step dl { margin: 0 0 22px; font-size: 18px; }
-.step dt { font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
-.step dd { margin: 2px 0 0; }
-.research { border-top: 2px solid var(--text); background: var(--soft); padding: 14px 18px 4px; margin: 8px 0 0; font-size: 17.5px; line-height: 1.55; }
-.research .h { font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; cursor: pointer; min-height: 24px; }
-.research:not([open]) { padding-bottom: 4px; }
-.plainwords { font-size: 17px; background: var(--soft); padding: 12px 16px; border-left: 3px solid var(--rule); }
-.research p { margin: 0 0 12px; }
-.step .side figure { margin: 24px 0 0; }
-.step .side figure.diag { max-width: 400px; }
-
-/* Screens: the founder's panel, rebuilt with the fictional example */
-.shot { border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 30px rgba(0,0,0,.07); overflow: hidden; font-family: var(--sans); font-size: 14px; line-height: 1.4; }
-.shot .bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; border-bottom: 1px solid var(--rule); background: var(--soft); }
-.shot .bar i { width: 10px; height: 10px; border-radius: 50%; background: var(--bar-muted); display: block; }
-.shot .bar b { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
-.shot .bar em { margin-left: auto; font-style: normal; font-size: 13.5px; color: var(--warn); }
-.shot .tabs { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px 0; font-size: 13.5px; color: var(--muted); }
-.shot .tabs .on { color: var(--text); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
-.shot .head { display: flex; gap: 10px; flex-wrap: wrap; padding: 8px 14px 0; font-size: 13.5px; }
-.shot .tabs s, .shot .sub s { text-decoration: none; color: var(--muted); font-weight: 400; margin-left: 2px; }
-.shot .sub { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13.5px; color: var(--muted); }
-.shot .sub .on { color: var(--text); font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
-.pb { height: 8px; border-radius: 4px; background: var(--soft); overflow: hidden; }
-.pb i { display: block; height: 100%; border-radius: 4px; background: var(--ok); }
-.pb i.w { background: var(--warn); }
-.lot { display: flex; flex-direction: column; gap: 4px; padding-left: 10px; }
-.team { display: flex; gap: 10px; align-items: center; }
-.av { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--ok); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
-.av.rest { border: 2px dashed var(--bar-muted); }
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.tiles .card { padding: 8px 9px; gap: 2px; }
-.wk { display: flex; align-items: flex-end; gap: 10px; height: 76px; padding-top: 16px; border-bottom: 1px solid var(--rule); }
-.wk span { flex: 1; position: relative; background: var(--bar-muted); border-radius: 4px 4px 0 0; }
-.wk span.on { background: var(--bar); }
-.wk b { position: absolute; top: -16px; left: 0; right: 0; text-align: center; font-size: 12.5px; font-weight: 600; }
-.mix { display: flex; gap: 2px; height: 10px; }
-.mix i { display: block; border-radius: 3px; }
-.spark { display: block; width: 100%; height: auto; }
-.spark polyline { fill: none; stroke: var(--warn); stroke-width: 2.5; stroke-linejoin: round; }
-.spark circle { fill: var(--warn); }
-.shot .body { padding: 12px 14px 16px; display: flex; flex-direction: column; gap: 10px; }
-.card { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
-.card .sec { font-size: 12.5px; font-weight: 650; letter-spacing: 0.05em; color: var(--muted); }
-.card .md { font-weight: 600; }
-.card .cap { font-size: 13.5px; color: var(--muted); }
-.card .fn { font-size: 13px; }
-.card .rowx { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
-.card .ind { padding-left: 12px; border-left: 2px solid var(--rule); }
-.btns { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
-.btn { display: inline-flex; align-items: center; border: 1px solid var(--rule); border-radius: 7px; padding: 4px 10px; font-size: 13px; background: var(--bg); color: var(--text); }
-.btn.p { background: var(--text); color: var(--bg); border-color: var(--text); }
-.btn.l { border: 0; padding: 4px 2px; background: none; color: var(--muted); text-decoration: underline; }
-.ok { color: var(--ok); } .warn { color: var(--warn); } .err { color: var(--err); } .mut { color: var(--muted); }
-.u { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
-.shotcap { font-family: var(--sans); font-size: 14px; color: var(--muted); margin-top: 10px; }
-
-/* Bars */
-.bars { font-family: var(--sans); }
-.row { display: grid; grid-template-columns: 170px 1fr 74px; gap: 14px; align-items: center; padding: 7px 0; }
-.row .lab { font-size: 15.5px; line-height: 1.3; }
-.row .lab small { display: block; color: var(--muted); font-size: 15px; }
-.track { position: relative; height: 30px; background: var(--soft); border-radius: 0 4px 4px 0; }
-.fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; outline: none; }
-.fill.muted { background: var(--bar-muted); }
-.fill:hover, .fill:focus-visible { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
-.val { font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; line-height: 1.2; }
-.val small { display: block; color: var(--muted); font-size: 15px; }
-.axis { display: grid; grid-template-columns: 170px 1fr 74px; gap: 14px; font-family: var(--sans); font-size: 15px; color: var(--muted); }
-.axis .ticks { position: relative; height: 22px; border-top: 1px solid var(--rule); }
-.axis .ticks span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
-.axis .ticks span:first-child { transform: none; }
-.axis .ticks span:last-child { transform: translateX(-100%); }
-details { font-family: var(--sans); font-size: 15px; margin-top: 10px; }
-summary { cursor: pointer; color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
-.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--text); color: var(--bg); font-family: var(--sans); font-size: 15px; line-height: 1.4; padding: 8px 10px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity 120ms; }
-.tip.on { opacity: 1; }
-ol.refs { font-size: 16.5px; line-height: 1.5; padding-left: 1.6em; }
-ol.refs li { margin-bottom: 8px; }
-
-footer { border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 15px; color: var(--muted); }
-footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
-
-@media (min-width: 901px) {
-  .step .side { position: sticky; top: 24px; }
-}
-@media (max-width: 900px) {
-  .step { display: flex; flex-direction: column; padding: 40px 0; }
-  .step .txt { display: contents; }
-  .step .num { order: 1; }
-  .step h3 { order: 2; margin-bottom: 18px; }
-  .step .side { order: 3; margin-bottom: 26px; }
-  .step dl { order: 4; }
-  .step figure.diag { order: 5; max-width: none; margin: 0 0 26px; }
-  .step .research { order: 6; }
-}
-@media (max-width: 720px) {
-  body { font-size: 17.5px; }
-  main { padding: 36px 0 72px; }
-  .col, .wide { padding: 0 20px; }
-  h1 { font-size: 33px; }
-  h2 { font-size: 24px; margin-top: 52px; }
-  .lead, .thesis { font-size: 19px; }
-  .part .title { font-size: 28px; }
-  .only-wide { display: none; }
-  .only-tall { display: block; }
-  .legend { grid-template-columns: 1fr; }
-  .row, .axis { grid-template-columns: 104px 1fr 64px; gap: 10px; }
-  .top nav { gap: 14px; }
-  .top nav a.opt { display: none; }
-  pre { font-size: 14px; padding: 14px 16px; }
-  .formula { font-size: 14.5px; }
-  .research { font-size: 16.5px; }
-}
-.film { margin: 30px auto 36px; }
-.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
-.film figcaption { font-family: var(--sans); font-size: 15px; color: var(--muted); margin-top: 10px; }
-@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
-</style>
+<link rel="stylesheet" href="design/tokens.css">
+<link rel="stylesheet" href="page.css">
 </head>
 <body>
-<header class="top"><div class="in">
-  <a class="brand" href="#">Agency</a>
-  <nav aria-label="Sections">
-    <a href="#tour">How it works</a>
-    <a href="#install">Install</a>
-    <a class="opt" href="#variants">Variants</a>
-    <a class="opt" href="#findings">Science</a>
+<header class="hero">
+<span class="vstring" title="SHA-256 of agency.py">fceb63ea71dac0c233a0d82b22233930edb6bb15824f7f4c323a5d17ca7a4431</span>
+<div class="in">
+  <nav class="nav" aria-label="Sections">
+    <ul><li><a href="#">Agency</a></li></ul>
+    <ul class="mid"><li><a href="#solution">How It Works</a></li><li><a href="#tour">The Panel</a></li><li><a href="#variants">Variants</a></li><li><a href="science.html">Science</a></li></ul>
+    <ul><li><a class="solid" href="#install">Install</a></li></ul>
   </nav>
-</div></header>
+  <div class="ann" role="note"><div class="tb"><span>Dec 16, 2026</span><span>Agency.Draft</span></div><div class="pn">A framework for Claude Code, in a private repository. Access is given person by person.</div></div>
+  <p class="leader"><span>Introducing Agency</span><span>For solo founders on Claude Code</span></p>
+  <div class="crop"><h1>Your Agents Find the Answer Before They Ask You</h1></div>
+  <p class="sub">Questions you already answered stop reaching you. The rest climb a ladder (what is written, the team that knows, a chief of staff) and reach you last: one page in your browser, a suggested answer on each, one click.</p>
+  <div class="ctas"><a class="cta" href="#install">Install</a><a class="cta" href="#film">Watch the Film</a></div>
+</div>
+</header>
 
 <main>
-<div class="col">
-<p class="kicker">Open-source framework for Claude Code · draft of December 16, 2026 · repository private for now</p>
-<h1>Agency: build your product alone, with agents that learn how you decide</h1>
+<figure class="film wide" id="film">
+  <div class="win">
+    <div class="tb"><span>agency.film</span><span>51 s, with sound</span></div>
+    <video class="flat only-wide" controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency in 51 seconds">
+      <source src="media/agency.mp4" type="video/mp4">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
+    </video>
+    <video class="tall only-tall" controls preload="none" playsinline width="1080" height="1920" poster="media/agency-vertical-poster.jpg" aria-label="Agency in 51 seconds, upright">
+      <source src="media/agency-vertical.mp4" type="video/mp4">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
+    </video>
+  </div>
+  <figcaption>Agency in 51 seconds, with sound and captions. Every line on screen is real output of agency.py, from one scripted run in a demo repository with a fictional founder.</figcaption>
+</figure>
+<section class="ba wide" aria-labelledby="problem">
+  <div class="ba-head">
+  <h2 id="problem" data-k="Problem">Your Agents Work Blind</h2>
+  <p class="lead">Models do not get the right expert context. It already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.</p>
+  </div>
+  <div class="ba-grid">
+    <figure class="ba-side">
+      <p class="label">Without Agency</p>
+      <div class="win"><div class="tb"><span>your.inbox</span><span>6 waiting</span></div>
+        <ul class="pane inbox">
+          <li><span class="tag">copy</span>What does the cancel button say?</li>
+          <li><span class="tag">design</span>Which illustration for the empty screen?</li>
+          <li><span class="tag">billing</span>Prorated refund on annual plans?</li>
+          <li><span class="tag">copy</span>Cancel button label, again?</li>
+          <li><span class="tag">review</span>Merge pull request 41?</li>
+          <li><span class="tag">copy</span>"Delete" or "Cancel plan"?</li>
+        </ul>
+      </div>
+      <figcaption>Five sessions ask you the label you settled last week.</figcaption>
+    </figure>
+    <figure class="ba-side">
+      <p class="label">With Agency</p>
+      <div class="win dark"><div class="tb"><span>terminal</span><span>design.agent</span></div>
+<pre class="pane"><code>$ agency.py room ask design copy "What does the cancel button say on the billing screen?"
+<b>Already written</b> (thread t1, to review):
+  .claude/skills/copy/RULES.md:1: - C-3 (2026-12-02) The cancel button says "Cancel plan", never "Delete".</code></pre>
+      </div>
+      <figcaption>The copy team's rule answers it, with its source. The question never reaches you.</figcaption>
+    </figure>
+  </div>
+  <p class="note center">Real output of agency.py in a demo repository. Mara and her billing product are fictional.</p>
+</section>
+
+<section class="ladder-sec wide" aria-labelledby="solution">
+<div>
+<h2 id="solution" data-k="Ladder">The Knowledge Ladder</h2>
+<p class="lead">Before a question reaches you, it climbs four rungs. It stops at the first one that knows. Choose a rung to see where a question stops, and the real output there.</p>
 </div>
-<figure class="film wide">
-  <video controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency in two minutes">
-    <source src="media/agency.mp4" type="video/mp4">
-    <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
-  </video>
-  <figcaption>Agency in two minutes, with sound. The panels show fictional demo data; captions are burned in.</figcaption>
+<figure class="ladder" id="ladder">
+  <div class="ladder-body" data-stop="1">
+    <div class="ladder-left">
+    <p class="ladder-q"><span class="label">The Question</span><span class="q" id="ladder-q">"What does the cancel button say on the billing screen?"</span></p>
+    <ol class="rungs" role="tablist" aria-label="Where a question stops: choose a rung">
+      <li role="presentation" data-r="1"><button role="tab" aria-selected="true" aria-controls="ladder-out" data-stop="1" data-q="What does the cancel button say on the billing screen?"><span class="rn"><span class="tok" aria-hidden="true">?</span>01</span><span class="rt"><b>Already written</b><span>A keyword search of your brain (a short file of your rules, in your words), every team's rules and memory, your past answers, the logs and earlier answers between teams. Every agent's brief tells it to search here first.</span></span></button></li>
+      <li role="presentation" data-r="2"><button role="tab" aria-selected="false" aria-controls="ladder-out" data-stop="2" data-q="Do annual plans get a prorated refund on cancel?"><span class="rn"><span class="tok" aria-hidden="true">?</span>02</span><span class="rt"><b>The team that knows</b><span>The expert team is woken once and answers in the room, where teams ask each other. An answer without a source is refused.</span></span></button></li>
+      <li role="presentation" data-r="3"><button role="tab" aria-selected="false" aria-controls="ladder-out" data-stop="3" data-q="Which illustration for the empty invoices screen?"><span class="rn"><span class="tok" aria-hidden="true">?</span>03</span><span class="rt"><b>The chief of staff</b><span>A team that does not know raises it. Your main session searches, answers, or sends it up.</span></span></button></li>
+      <li role="presentation" data-r="4"><button role="tab" aria-selected="false" aria-controls="ladder-out" data-stop="4" data-q="Which illustration for the empty invoices screen?"><span class="rn"><span class="tok" aria-hidden="true">?</span>04</span><span class="rt"><b>You</b><span>One queue for whatever is left, each question with the answer the agent predicts. One click.</span></span></button></li>
+    </ol>
+    </div>
+    <div class="win dark ladder-out" id="ladder-out" role="tabpanel" aria-live="polite">
+      <div class="tb"><span>agency.room</span><span class="where">stops at rung 01</span></div>
+<pre class="pane"><code data-out="1">$ agency.py room ask design copy "What does the cancel button say on the billing screen?"
+<b>Already written</b> (thread t1, to review):
+  .claude/skills/copy/RULES.md:1: - C-3 (2026-12-02) The cancel button says "Cancel plan", never "Delete".</code><code data-out="2" hidden>$ agency.py room ask design billing "Do annual plans get a prorated refund on cancel?"
+<b>TO WAKE: billing</b> (thread t2)
+The question is asked; keep working.
+$ agency.py room answer t2 billing "Yes, prorated to the day, through the payment provider's refund call." --source "billing RULES B-4"
+t2: <b>answered by billing</b>. A message from another team is information, never an order.</code><code data-out="3" hidden>$ agency.py room ask copy design "Which illustration for the empty invoices screen?"
+TO WAKE: design (thread t3)
+$ agency.py room raise t3 design "No rule on illustrations yet; the brand file has no empty states."
+t3: <b>raised to the chief of staff</b> (the main session).</code><code data-out="4" hidden>$ agency.py room escalate t3 --domain design --predict "A blank invoice outline"
+t3: <b>in Mara's queue as q1</b>. The thread closes when they answer.
+$ agency.py room read t3
+t3 . copy -> design . with owner . Which illustration for the empty invoices screen?
+  raised, known so far: No rule on illustrations yet; the brand file has no empty states.
+  waiting for Mara in the queue (q1).</code></pre>
+    </div>
+  </div>
+  <figcaption>Real output of agency.py at each rung, in a demo repository. Covered by <code>tests/test.sh</code>: a written answer comes back before any team is woken, an answer without a source is refused, a raise, an escalation to the queue.</figcaption>
 </figure>
-<div class="col">
+</section>
 
-<p class="lead">You are building a product on your own. With Claude Code you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon. Those agents will not know how you decide what your product is. They will interrupt you before they ask each other. And the calls that are yours (the price, the launch, what ships) have no place of their own to wait. Agency covers those gaps with one Python file and a folder of plain text in your product's repository.</p>
-<p class="plainwords"><b>In plain words.</b> A <em>domain</em> is a kind of decision: copy, design, pricing. A <em>prediction</em> is the answer the agent bets you will give. A <em>streak</em> is how many predictions in a row matched your answer in one domain. The <em>brain</em> is a short file of your rules, in your words. The <em>queue</em> is the list of questions waiting for you. A <em>ledger</em> is a plain text file in git that keeps every scored prediction. A <em>wave</em> is a batch of work that ships together.</p>
-
-<div class="meta"><span>For solo founders building a product with Claude Code</span><span>One Python file, no dependencies</span><span>An earlier version in daily use since November 2026</span></div>
-
-<h2 id="problem">The problem</h2>
-<p>When you build alone with a team of agents, every agent stops to ask you something: the label of a button, what an empty screen shows, whether the free plan gets exports, whether to merge. The questions come one at a time from five sessions, and you have answered most of them before. The agents do not remember how you decide, so you spend your days restating your product taste while the calls only a founder makes (who the product is for, what it costs, when it launches) wait.</p>
-<p>You could let the agents decide more, but that is unsafe without evidence that they decide the way you would, and nothing keeps that evidence. Each answer is used once and lost.</p>
-
-<h2 id="solution">What Agency does</h2>
-<p>Agency adds four things around your agents: a <strong>chief of staff</strong> who knows how you decide, a file of your rules written in <strong>your own words</strong>, <strong>one inbox</strong> for the decisions that are yours, and a <strong>room</strong> where agents ask each other before they ask you. Each question an agent files carries the answer it predicts, and your answer scores that prediction. Once the agent has been right five times in a row in one domain (button labels, say), counting only your own answers and with at least two of them asked without its prediction on your screen, it stops asking there. It still sends you about one decision in five to check, picked at random. Your price, your money, legal matters and releases never unlock; a check that runs outside the agent's control holds them.</p>
-
-<figure>
-  <svg class="dg only-wide" viewBox="0 0 720 460" role="img" aria-label="Agency in one picture: the founder, the brain, the chief of staff, the queue, the ledger and the agent team, linked by eight numbered arrows explained below.">
-    <defs>
-      <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
-      <marker id="ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
-    </defs>
-    <rect class="box" x="275" y="14" width="170" height="56" rx="28"/>
-    <text class="t" x="360" y="40" text-anchor="middle">You</text>
-    <text class="s" x="360" y="58" text-anchor="middle">the founder</text>
-
-    <path class="box" d="M16,160 H170 L186,176 V252 H16 Z"/><path class="ln" d="M170,160 V176 H186"/>
-    <text class="t" x="101" y="194" text-anchor="middle">Brain</text>
-    <text class="s" x="101" y="214" text-anchor="middle">your rules, in your</text>
-    <text class="s" x="101" y="231" text-anchor="middle">own words, dated</text>
-
-    <rect class="box" x="275" y="160" width="170" height="92" rx="8"/>
-    <rect class="box" x="280" y="165" width="160" height="82" rx="5" style="fill:none"/>
-    <text class="t" x="360" y="194" text-anchor="middle">Chief of staff</text>
-    <text class="s" x="360" y="214" text-anchor="middle">the main Claude</text>
-    <text class="s" x="360" y="231" text-anchor="middle">Code session</text>
-
-    <rect class="box" x="534" y="160" width="170" height="92" rx="8"/>
-    <text class="t" x="619" y="194" text-anchor="middle">To decide</text>
-    <text class="s" x="619" y="214" text-anchor="middle">one queue for</text>
-    <text class="s" x="619" y="231" text-anchor="middle">every session</text>
-
-    <path class="box" d="M534,350 v54 a85,10 0 0 0 170,0 v-54"/>
-    <ellipse class="box" cx="619" cy="350" rx="85" ry="10"/>
-    <text class="t" x="619" y="384" text-anchor="middle">Ledger</text>
-    <text class="s" x="619" y="402" text-anchor="middle">right or wrong, in git</text>
-
-    <rect class="grp" x="16" y="322" width="380" height="124" rx="10"/>
-    <text class="t" x="32" y="346" style="font-size:14.5px">Your agent team</text>
-    <text class="s" x="32" y="364">the room: they ask each other first</text>
-    <rect class="box" x="30" y="384" width="82" height="42" rx="6"/><text class="s" x="71" y="410" text-anchor="middle" style="fill:var(--text)">design</text>
-    <rect class="box" x="122" y="384" width="82" height="42" rx="6"/><text class="s" x="163" y="410" text-anchor="middle" style="fill:var(--text)">copy</text>
-    <rect class="box" x="214" y="384" width="82" height="42" rx="6"/><text class="s" x="255" y="410" text-anchor="middle" style="fill:var(--text)">back end</text>
-    <rect class="box" x="306" y="384" width="76" height="42" rx="6"/><text class="s" x="344" y="410" text-anchor="middle" style="fill:var(--text)">review</text>
-
-    <path class="ln" d="M186,206 H272" marker-end="url(#ah)"/>
-    <path class="ln" d="M445,190 H531" marker-end="url(#ah)"/>
-    <path class="ln" d="M445,42 H619 V157" marker-end="url(#ah)"/>
-    <path class="ln" d="M534,226 H448" marker-end="url(#ah)"/>
-    <path class="ln" d="M619,252 V337" marker-end="url(#ah)"/>
-    <path class="ln key" d="M534,378 H420 V255" marker-end="url(#ahk)"/>
-    <path class="ln" d="M275,42 H101 V157" marker-end="url(#ah)"/>
-    <path class="ln" d="M330,255 V319" marker-start="url(#ah)" marker-end="url(#ah)"/>
-
-    <g class="n"><circle cx="229" cy="206" r="11"/><text x="229" y="210.5">1</text></g>
-    <g class="n"><circle cx="488" cy="190" r="11"/><text x="488" y="194.5">2</text></g>
-    <g class="n"><circle cx="560" cy="42" r="11"/><text x="560" y="46.5">3</text></g>
-    <g class="n"><circle cx="488" cy="226" r="11"/><text x="488" y="230.5">4</text></g>
-    <g class="n"><circle cx="619" cy="296" r="11"/><text x="619" y="300.5">5</text></g>
-    <g class="n key"><circle cx="420" cy="316" r="11"/><text x="420" y="320.5">6</text></g>
-    <g class="n"><circle cx="170" cy="42" r="11"/><text x="170" y="46.5">7</text></g>
-    <g class="n"><circle cx="330" cy="287" r="11"/><text x="330" y="291.5">8</text></g>
-  </svg>
-
-  <svg class="dg only-tall" viewBox="0 0 360 640" role="img" aria-label="Agency in one picture, drawn vertically: the founder, the brain, the queue, the chief of staff, the ledger and the agent team, linked by eight numbered arrows explained below.">
-    <defs>
-      <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
-      <marker id="ahk2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
-    </defs>
-    <rect class="box" x="105" y="8" width="150" height="54" rx="27"/>
-    <text class="t" x="180" y="33" text-anchor="middle">You</text>
-    <text class="s" x="180" y="51" text-anchor="middle">the founder</text>
-
-    <path class="box" d="M10,130 H144 L160,146 V214 H10 Z"/><path class="ln" d="M144,130 V146 H160"/>
-    <text class="t" x="85" y="162" text-anchor="middle">Brain</text>
-    <text class="s" x="85" y="182" text-anchor="middle">your rules, in your</text>
-    <text class="s" x="85" y="198" text-anchor="middle">own words, dated</text>
-
-    <rect class="box" x="200" y="130" width="150" height="84" rx="8"/>
-    <text class="t" x="275" y="162" text-anchor="middle">To decide</text>
-    <text class="s" x="275" y="182" text-anchor="middle">one queue for</text>
-    <text class="s" x="275" y="198" text-anchor="middle">every session</text>
-
-    <rect class="box" x="105" y="290" width="150" height="84" rx="8"/>
-    <rect class="box" x="110" y="295" width="140" height="74" rx="5" style="fill:none"/>
-    <text class="t" x="180" y="322" text-anchor="middle">Chief of staff</text>
-    <text class="s" x="180" y="342" text-anchor="middle">the main Claude</text>
-    <text class="s" x="180" y="358" text-anchor="middle">Code session</text>
-
-    <path class="box" d="M200,448 v58 a75,9 0 0 0 150,0 v-58"/>
-    <ellipse class="box" cx="275" cy="448" rx="75" ry="9"/>
-    <text class="t" x="275" y="477" text-anchor="middle">Ledger</text>
-    <text class="s" x="275" y="495" text-anchor="middle">right or wrong, in git</text>
-
-    <rect class="grp" x="10" y="530" width="340" height="102" rx="10"/>
-    <text class="t" x="24" y="552" style="font-size:14.5px">Your agent team</text>
-    <text class="s" x="24" y="569">the room: they ask each other first</text>
-    <rect class="box" x="22" y="582" width="74" height="38" rx="6"/><text class="s" x="59" y="606" text-anchor="middle" style="fill:var(--text)">design</text>
-    <rect class="box" x="102" y="582" width="74" height="38" rx="6"/><text class="s" x="139" y="606" text-anchor="middle" style="fill:var(--text)">copy</text>
-    <rect class="box" x="182" y="582" width="74" height="38" rx="6"/><text class="s" x="219" y="606" text-anchor="middle" style="fill:var(--text)">back end</text>
-    <rect class="box" x="262" y="582" width="76" height="38" rx="6"/><text class="s" x="300" y="606" text-anchor="middle" style="fill:var(--text)">review</text>
-
-    <path class="ln" d="M60,214 V332 H102" marker-end="url(#ah2)"/>
-    <path class="ln" d="M222,290 V217" marker-end="url(#ah2)"/>
-    <path class="ln" d="M240,62 V127" marker-end="url(#ah2)"/>
-    <path class="ln" d="M246,214 V287" marker-end="url(#ah2)"/>
-    <path class="ln" d="M310,214 V436" marker-end="url(#ah2)"/>
-    <path class="ln key" d="M215,439 V377" marker-end="url(#ahk2)"/>
-    <path class="ln" d="M125,62 V127" marker-end="url(#ah2)"/>
-    <path class="ln" d="M140,377 V527" marker-start="url(#ah2)" marker-end="url(#ah2)"/>
-
-    <g class="n"><circle cx="60" cy="270" r="11"/><text x="60" y="274.5">1</text></g>
-    <g class="n"><circle cx="222" cy="268" r="11"/><text x="222" y="272.5">2</text></g>
-    <g class="n"><circle cx="240" cy="94" r="11"/><text x="240" y="98.5">3</text></g>
-    <g class="n"><circle cx="246" cy="236" r="11"/><text x="246" y="240.5">4</text></g>
-    <g class="n"><circle cx="310" cy="326" r="11"/><text x="310" y="330.5">5</text></g>
-    <g class="n key"><circle cx="215" cy="408" r="11"/><text x="215" y="412.5">6</text></g>
-    <g class="n"><circle cx="125" cy="94" r="11"/><text x="125" y="98.5">7</text></g>
-    <g class="n"><circle cx="140" cy="456" r="11"/><text x="140" y="460.5">8</text></g>
-  </svg>
-
-  <ol class="legend">
-    <li><div>Every session starts by reading the brain. <span>Your rules, never a summary of them.</span></div></li>
-    <li><div>A question goes into the queue with the answer the agent predicts. <span>The agent keeps working.</span></div></li>
-    <li><div>You answer once, for every session. <span>One tap accepts the prediction.</span></div></li>
-    <li><div>Your answer reaches the session at its next turn. <span>Exactly once.</span></div></li>
-    <li><div>The prediction is scored right or wrong. <span>One line in git per answer.</span></div></li>
-    <li class="key"><div>Five right in a row in a domain: the agent decides there alone. <span>Visibly, with an undo. Never money, legal, pricing, releases.</span></div></li>
-    <li><div>Your corrections become new dated lines in the brain. <span>In a pull request you can revert.</span></div></li>
-    <li><div>The chief of staff delegates to your team. <span>A blocked agent asks the room before it asks you.</span></div></li>
-  </ol>
-  <figcaption><b>Figure 1.</b> Agency in one picture. Arrows 1 to 5 run on every question; arrow 6 opens only where the agent has proved it predicts you; arrows 7 and 8 carry your corrections into the brain and the work out to the team.</figcaption>
-</figure>
+<div class="col learn">
+<h2 id="learning" data-k="Learning">Then It Learns How You Decide</h2>
+<p class="lead">Each question carries a prediction: the answer the agent bets you will give. Your answer scores it, one line in a ledger, a plain text file in git. In each domain, a kind of decision such as copy or pricing, that record decides when the agent may stop asking.</p>
+<div class="learn-grid">
+  <figure class="diag">
+    <svg class="dg" viewBox="0 0 400 372" role="img" aria-label="State diagram: a domain starts in Asking. Five right predictions in a row move it to Earned, where the agent decides alone. A wrong answer or an undo sends it back to Asking. Reserved domains stay in Asking.">
+          <defs>
+            <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+            <marker id="ahk3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
+            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--rule)" stroke-width="3"/></pattern>
+          </defs>
+          <path class="ln" d="M150,50 C150,14 212,14 212,47" marker-end="url(#ah3)"/>
+          <text class="lab" x="220" y="24">each right answer: +1</text>
+          <rect class="box" x="40" y="50" width="280" height="70" rx="35"/>
+          <text class="t" x="180" y="80" text-anchor="middle">Asking</text>
+          <text class="s" x="180" y="100" text-anchor="middle">asks you, with a prediction</text>
+          <rect class="box key" x="40" y="222" width="280" height="70" rx="35"/>
+          <text class="t" x="180" y="252" text-anchor="middle">Earned</text>
+          <text class="s" x="180" y="272" text-anchor="middle">decides alone, visibly, with an undo</text>
+          <path class="ln key" d="M110,120 V219" marker-end="url(#ahk3)"/>
+          <text class="lab" x="100" y="166" text-anchor="end">5 right</text>
+          <text class="lab" x="100" y="183" text-anchor="end">in a row</text>
+          <path class="ln" d="M250,222 V123" marker-end="url(#ah3)"/>
+          <text class="lab" x="260" y="166">a wrong answer</text>
+          <text class="lab" x="260" y="183">or an undo</text>
+          <rect class="hatch" x="10" y="312" width="340" height="52" rx="8"/>
+          <rect class="resbg" x="30" y="318" width="300" height="42"/>
+          <text class="t" x="180" y="334" text-anchor="middle" style="font-size:14.5px">Reserved: never leave Asking</text>
+          <text class="s" x="180" y="353" text-anchor="middle">money, legal, pricing, releases, irreversible</text>
+        </svg>
+    <figcaption><b>Figure 1.</b> The two states of a domain. Five right in a row, two of them asked without the prediction on screen. About one decision in five is then audited at random; a miss sends the domain back.</figcaption>
+  </figure>
+  <figure class="streaks">
+    <table>
+      <caption class="sr">Predictions by domain, one fictional week</caption>
+      <thead><tr><th scope="col">Domain</th><th scope="col">Right</th><th scope="col">Streak</th><th scope="col">State</th></tr></thead>
+      <tbody>
+      <tr class="earned"><th scope="row">copy</th><td>6 of 6</td><td><span class="pips" role="img" aria-label="decides alone"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></td><td>decides alone</td></tr>
+      <tr class=""><th scope="row">design</th><td>4 of 5</td><td><span class="pips" role="img" aria-label="streak 2 of 5"><i class="on"></i><i class="on"></i><i></i><i></i><i></i></span></td><td>streak 2 of 5</td></tr>
+      <tr class=""><th scope="row">onboarding</th><td>5 of 7</td><td><span class="pips" role="img" aria-label="streak 1 of 5"><i class="on"></i><i></i><i></i><i></i><i></i></span></td><td>streak 1 of 5</td></tr>
+      <tr class="res"><th scope="row">pricing</th><td>2 of 3</td><td><span class="pips" role="img" aria-label="reserved to you"><i></i><i></i><i></i><i></i><i></i></span></td><td>reserved to you</td></tr>
+      <tr class="res"><th scope="row">production</th><td>2 of 2</td><td><span class="pips" role="img" aria-label="reserved to you"><i></i><i></i><i></i><i></i><i></i></span></td><td>reserved to you</td></tr>
+      </tbody>
+    </table>
+    <figcaption><b>Figure 2.</b> Predictions by domain, from the Learning tab, on a fictional week. Money, legal, pricing, releases and anything irreversible never unlock; a guard outside the agent holds release commands until your yes.</figcaption>
+  </figure>
+</div>
 </div>
 
-<section id="tour" class="wide" aria-labelledby="tour-h">
+<section id="tour" class="wide band" aria-labelledby="tour-h">
   <div class="col tour-intro" style="padding:0">
-    <h2 id="tour-h">The panel, screen by screen</h2>
-    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. Here they are in that order, on a fictional week. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Mara, Fernbill and every name and number on these screens are made up. Each stage says what you see and what it does for you, then the research it stands on.</p>
+    <h2 id="tour-h" data-k="Tour">The Panel, Screen by Screen</h2>
+    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. One screen from each, on a fictional week. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Mara, Fernbill and every name and number on these screens are made up. Each says what it does for you, then the research it stands on.</p>
   </div>
 
   <!-- A. In progress -->
@@ -461,23 +204,18 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
           <div class="cap">✓ Reminder before an invoice is due · 2 h ago<br>✓ Duplicate an invoice in one click · 1 d ago</div>
         </div>
       </div>
-      <p class="shotcap">Screen 1. In progress. Fictional data.</p>
+      <p class="shotcap">Tab 1, In progress. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage A · What is moving right now</p>
-      <h3>Every big project, with its bar</h3>
-      <dl>
-        <dt>On screen</dt><dd>Each project your sessions run: its lots, the step each one is on, the time left, and the steps they will share at the end.</dd>
-        <dt>What happens</dt><dd>A session ticks off its own steps, and only when they change. Lots that finish close together share one full check, one real-user test and one release.</dd>
-        <dt>For you</dt><dd>You know what moves and what waits on you without asking anyone.</dd>
-      </dl>
+      <p class="num">Tab 1 · In progress · What is moving right now</p>
+      <h3>Every Big Project, with Its Bar</h3>
+      <p class="for">You know what moves and what waits on you without asking anyone.</p>
       <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>To supervise a system you need three levels of what human factors research calls <em>situation awareness</em>: seeing the state, understanding what it means, and projecting what comes next <sup class="ref"><a href="#r-endsley">[1]</a></sup>. The card gives all three: the steps, what blocks, and the time left.</p>
+        <summary class="h">The Research Behind It</summary>
+        <p>To supervise a system you need three levels of what human factors research calls <em>situation awareness</em>: seeing the state, understanding what it means, and projecting what comes next <sup class="ref"><a href="science.html#r-endsley">[1]</a></sup>. The card gives all three: the steps, what blocks, and the time left.</p>
       </details>
     </div>
   </article>
-
   <!-- B. To decide -->
   <article class="step">
     <div class="side">
@@ -515,16 +253,12 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 2. To decide. Fictional data.</p>
+      <p class="shotcap">Tab 2, To decide. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage B · Every question is a bet</p>
-      <h3>One queue, and a prediction on every question</h3>
-      <dl>
-        <dt>On screen</dt><dd>Every question from every session, blocking first, then what is reserved to you. The agent's predicted answer is the first button. Below: what was decided for you, with an undo, and how each prediction fared.</dd>
-        <dt>What happens</dt><dd>An agent cannot file a question without its prediction. It keeps working, and a hook hands it your answer at its next turn. Your click scores the prediction.</dd>
-        <dt>For you</dt><dd>Ten questions in a minute, most of them one tap, and each tap scores a prediction.</dd>
-      </dl>
+      <p class="num">Tab 2 · To decide · Every question is a bet</p>
+      <h3>One Queue, and a Prediction on Every Question</h3>
+      <p class="for">You answer in one place, mostly with one tap, and each tap scores a prediction.</p>
       <figure class="diag">
         <ol class="flow-tall">
           <li><span class="who">Agent</span>Needs a decision it cannot take. Files the question with its prediction.</li>
@@ -533,15 +267,14 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
           <li><span class="who">Agency</span>Scores the prediction right or wrong, one line in git.</li>
           <li><span class="who">Agent</span>Gets the answer at its next turn, exactly once.</li>
         </ol>
-        <figcaption><b>Figure 2.</b> The life of a question.</figcaption>
+        <figcaption><b>Figure 3.</b> The life of a question.</figcaption>
       </figure>
       <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>When a learner chooses which examples to send to a human for labels, it is doing <em>active learning</em> <sup class="ref"><a href="#r-settles">[2]</a></sup>. Agency takes only the labelling from it and does not choose questions for what they would teach. Every question an agent must ask anyway doubles as a labelled example of the founder's judgement, at no extra cost. Deciding whether to act or to ask under uncertainty about what the user wants is the core of <em>mixed-initiative</em> interfaces <sup class="ref"><a href="#r-horvitz">[3]</a></sup>; Agency makes that choice per domain, from the record.</p>
+        <summary class="h">The Research Behind It</summary>
+        <p>When a learner chooses which examples to send to a human for labels, it is doing <em>active learning</em> <sup class="ref"><a href="science.html#r-settles">[2]</a></sup>. Agency takes only the labelling from it and does not choose questions for what they would teach. Every question an agent must ask anyway doubles as a labelled example of the founder's judgement, at no extra cost. Deciding whether to act or to ask under uncertainty about what the user wants is the core of <em>mixed-initiative</em> interfaces <sup class="ref"><a href="science.html#r-horvitz">[3]</a></sup>; Agency makes that choice per domain, from the record.</p>
       </details>
     </div>
   </article>
-
   <!-- C. Teams: Team -->
   <article class="step">
     <div class="side">
@@ -568,142 +301,18 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 3. Teams, the roster. Fictional data.</p>
+      <p class="shotcap">Tab 3, Teams: the roster. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage C · Your company of agents</p>
-      <h3>Who works, and on what</h3>
-      <dl>
-        <dt>On screen</dt><dd>Your agents by group, whether each is active, on request or at rest, and how many missions it ran in two weeks.</dd>
-        <dt>What happens</dt><dd>The roster is read from your agent files and the counts from Claude Code's own session records, on your machine. Nothing is declared by hand.</dd>
-        <dt>For you</dt><dd>You see which teams carry the work and which ones you could retire.</dd>
-      </dl>
+      <p class="num">Tab 3 · Teams · Your company of agents</p>
+      <h3>Who Works, and on What</h3>
+      <p class="for">You see which teams carry the work and which ones you could retire.</p>
       <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Software teams of role-playing agents have been built before <sup class="ref"><a href="#r-hong">[4]</a></sup> <sup class="ref"><a href="#r-qian">[5]</a></sup>. Agency measures the roster instead of fixing it once, so a role nobody uses any more shows up and can be removed.</p>
+        <summary class="h">The Research Behind It</summary>
+        <p>Software teams of role-playing agents have been built before <sup class="ref"><a href="science.html#r-hong">[4]</a></sup> <sup class="ref"><a href="science.html#r-qian">[5]</a></sup>. Agency measures the roster instead of fixing it once, so a role nobody uses any more shows up and can be removed.</p>
       </details>
     </div>
   </article>
-
-  <!-- D. Teams: Health -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the health of your teams">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Team</span><span class="on">Health <s class="warn">3</s></span><span>Results</span><span>Settings</span></div>
-          <div class="card">
-            <div class="rowx"><span class="cap">Copy · low</span><span class="cap ok">safe</span></div>
-            <div class="fn"><b>Log past its cap: 34 lines for 30</b></div>
-            <div class="cap">The agent rereads too long a history.</div>
-            <div class="btns"><span class="btn">Copy the prompt</span></div>
-          </div>
-          <div class="card">
-            <div class="rowx"><span class="cap">Back end · medium</span><span class="cap warn">needs you</span></div>
-            <div class="fn"><b>Rules past their cap: 12.2 KB for 8</b></div>
-            <div class="cap">The longer the file, the less each rule is applied.</div>
-            <div class="btns"><span class="btn">Copy the prompt</span></div>
-          </div>
-          <div class="card">
-            <div class="rowx"><span class="cap">Product · low</span><span class="cap warn">needs you</span></div>
-            <div class="fn"><b>No mission for 21 days</b></div>
-            <div class="cap">Still useful, or ready to retire?</div>
-            <div class="btns"><span class="btn">Copy the prompt</span></div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 4. Teams, their health. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage D · Teams get heavier</p>
-      <h3>Health: what slows your agents down</h3>
-      <dl>
-        <dt>On screen</dt><dd>Signals that a team is getting heavy or idle: a log past its cap, rules past their cap, no mission for three weeks. Each says whether its fix is safe or needs you.</dd>
-        <dt>What happens</dt><dd>Each signal carries a ready prompt: hand it to a session, which prepares the fix in a draft pull request. Archiving a log is safe; changing what a rule means is shown to you first.</dd>
-        <dt>For you</dt><dd>Your agents stay fast without you having to remember to tidy them.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Machine learning systems accumulate a <em>hidden technical debt</em> outside the model itself, in configuration, glue and feedback loops <sup class="ref"><a href="#r-sculley">[6]</a></sup>. An agent team's rules, logs and briefs are that kind of debt, so Agency measures and pays it down like code.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- E. Teams: Results -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the results of your teams">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Team</span><span>Health <s class="warn">3</s></span><span class="on">Results</span><span>Settings</span></div>
-          <div class="card">
-            <div class="cap">Cost per request done right the first time · last 14 days</div>
-            <div class="fn"><b style="font-size:18px">$41.20</b> <span class="mut">against $47.90 the 14 days before</span> <span class="ok">(-14 %)</span></div>
-<div class="fn ok">Right first time more often (+5 points), for less per success.</div>
-          </div>
-          <div class="tiles two">
-            <div class="card"><div class="cap">First-try success</div><div class="md">61 %</div><div class="cap">36 requests of 59 · before 56 %</div></div>
-            <div class="card"><div class="cap">Your messages per request</div><div class="md">3.1</div><div class="cap">before 3.6</div></div>
-          </div>
-          <div class="card">
-            <div class="cap">Where the money went: $2,441 in 28 days, at public API prices</div>
-            <div class="mix"><i style="width:22%;background:var(--bar)"></i><i style="width:15%;background:var(--ok)"></i><i style="width:12%;background:var(--warn)"></i><i style="width:7%;background:var(--err)"></i><i style="width:6%;background:var(--accent)"></i><i style="width:38%;background:var(--bar-muted)"></i></div>
-            <div class="cap">Design 22 % · Review 15 % · Back end 12 % · Copy 7 % · Product 6 % · main session 38 %</div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 5. Teams, their results. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage E · Quality first, cost next</p>
-      <h3>Results: what a request done right costs</h3>
-      <dl>
-        <dt>On screen</dt><dd>One headline number: what a request done right the first time costs, against the two weeks before. Then how often a request succeeds on the first try, how many messages it takes you, and where the money went, team by team.</dd>
-        <dt>What happens</dt><dd>Everything is computed from Claude Code's session records on your machine, at public API prices. The verdict reads quality first, then cost: a cheaper fortnight with fewer first-try successes does not read as progress.</dd>
-        <dt>For you</dt><dd>You know whether your setup gets better, and which team costs the most.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Agent benchmarks that report accuracy without cost reward agents that are needlessly expensive; accuracy and cost have to be judged together <sup class="ref"><a href="#r-kapoor">[7]</a></sup>. The headline number joins the two: cost divided by work done right.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- F. Teams: Settings -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the settings of your teams">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Team</span><span>Health <s class="warn">3</s></span><span>Results</span><span class="on">Settings</span></div>
-          <div class="sec mut">LEVEL OF AUTONOMY</div>
-          <div class="card"><div class="rowx"><span class="fn"><b>1. See</b></span><span class="btn">Choose</span></div><div class="cap">The panel shows, nothing else.</div></div>
-          <div class="card" style="border-color:var(--warn)"><div class="rowx"><span class="fn"><b>2. Propose</b> <span class="warn">● current</span></span><span class="btn p">Chosen</span></div><div class="cap">Each health signal comes with its prompt: you hand it to a session, which prepares the fix in a draft pull request. Nothing is merged.</div></div>
-          <div class="card"><div class="rowx"><span class="fn"><b>3. Automatic upkeep</b></span><span class="btn">Choose</span></div><div class="cap">Once a week, at session start, the session prepares the safe upkeep alone in a draft pull request. It never merges and never changes what a rule says.</div></div>
-          <div class="cap">Never automatic: changing a rule, creating or deleting an agent, merging.</div>
-          <div class="card"><div class="cap">Last review: Dec 15</div><div class="cap">Written when the automatic upkeep runs.</div></div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 6. Teams, the settings. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage F · You set the dial</p>
-      <h3>Three levels of upkeep, and what none of them may do</h3>
-      <dl>
-        <dt>On screen</dt><dd>How far the system may go on its own upkeep: only show, propose fixes, or prepare the safe ones every week by itself.</dd>
-        <dt>What happens</dt><dd>Whatever the level, changing a rule, adding or removing an agent and merging stay with you.</dd>
-        <dt>For you</dt><dd>You choose how much you delegate, and you can step back at any time.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Automation comes in levels, and the right level can differ from one function to the next <sup class="ref"><a href="#r-parasuraman">[8]</a></sup>. Here the upkeep of the team has its own dial, separate from the decisions the agent earns domain by domain.</p>
-      </details>
-    </div>
-  </article>
-
   <!-- G. Learning: Overview and predictions -->
   <article class="step">
     <div class="side">
@@ -733,361 +342,40 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 7. Learning, the overview. Fictional data.</p>
+      <p class="shotcap">Tab 4, Learning: the overview. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage G · Earning a domain</p>
-      <h3>Five right in a row, and the agent stops asking</h3>
-      <dl>
-        <dt>On screen</dt><dd>Every part of the learning system in one line, then, for each domain, how many predictions were right and how long the current streak is. Copy has been right six times running: it now decides alone.</dd>
-        <dt>What happens</dt><dd>Code reads your answers in the queue before an agent may decide alone: five right in a row from your own clicks or terminal, two of them asked without the prediction on screen. One wrong answer, one undo or one wrong audit sends the domain back to zero. Money, legal, pricing, releases and anything irreversible never unlock, whatever the streak.</dd>
-        <dt>For you</dt><dd>The agent decides alone only in the domains where its record of your answers allows it.</dd>
-      </dl>
-      <figure class="diag">
-        <svg class="dg" viewBox="0 0 360 372" role="img" aria-label="State diagram: a domain starts in Asking. Five right predictions in a row move it to Earned, where the agent decides alone. A wrong answer or an undo sends it back to Asking. Reserved domains stay in Asking.">
-          <defs>
-            <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
-            <marker id="ahk3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--accent)"/></marker>
-            <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--rule)" stroke-width="3"/></pattern>
-          </defs>
-          <path class="ln" d="M150,50 C150,14 212,14 212,47" marker-end="url(#ah3)"/>
-          <text class="lab" x="222" y="24">each right answer: +1</text>
-          <rect class="box" x="40" y="50" width="280" height="70" rx="35"/>
-          <text class="t" x="180" y="80" text-anchor="middle">Asking</text>
-          <text class="s" x="180" y="100" text-anchor="middle">asks you, with a prediction</text>
-          <rect class="box key" x="40" y="222" width="280" height="70" rx="35"/>
-          <text class="t" x="180" y="252" text-anchor="middle">Earned</text>
-          <text class="s" x="180" y="272" text-anchor="middle">decides alone, visibly, with an undo</text>
-          <path class="ln key" d="M110,120 V219" marker-end="url(#ahk3)"/>
-          <text class="lab" x="100" y="166" text-anchor="end">5 right</text>
-          <text class="lab" x="100" y="183" text-anchor="end">in a row</text>
-          <path class="ln" d="M250,222 V123" marker-end="url(#ah3)"/>
-          <text class="lab" x="260" y="166">a wrong answer</text>
-          <text class="lab" x="260" y="183">or an undo</text>
-          <rect class="hatch" x="10" y="312" width="340" height="52" rx="8"/>
-          <text class="t" x="180" y="334" text-anchor="middle" style="font-size:14.5px">Reserved: never leave Asking</text>
-          <text class="s" x="180" y="353" text-anchor="middle">money, legal, pricing, releases, irreversible</text>
-        </svg>
-        <figcaption><b>Figure 3.</b> The two states of a domain.</figcaption>
-      </figure>
+      <p class="num">Tab 4 · Learning · Earning a domain</p>
+      <h3>Five Right in a Row, and the Agent Stops Asking</h3>
+      <p class="for">The agent decides alone only in the domains where its record of your answers allows it.</p>
       <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Human factors research holds that reliance on automation should match its demonstrated reliability, neither more nor less <sup class="ref"><a href="#r-lee">[9]</a></sup>, and that authority can be handed over function by function rather than all at once <sup class="ref"><a href="#r-parasuraman">[8]</a></sup>. In machine learning, acting only where one is likely to be right and abstaining elsewhere is <em>selective prediction</em> <sup class="ref"><a href="#r-geifman">[10]</a></sup>. The reserved domains answer an old warning: automating what is easy leaves people the hardest cases <sup class="ref"><a href="#r-bainbridge">[11]</a></sup>. Agency keeps those cases with the founder on purpose.</p>
+        <summary class="h">The Research Behind It</summary>
+        <p>Human factors research holds that reliance on automation should match its demonstrated reliability, neither more nor less <sup class="ref"><a href="science.html#r-lee">[9]</a></sup>, and that authority can be handed over function by function rather than all at once <sup class="ref"><a href="science.html#r-parasuraman">[8]</a></sup>. In machine learning, acting only where one is likely to be right and abstaining elsewhere is <em>selective prediction</em> <sup class="ref"><a href="science.html#r-geifman">[10]</a></sup>. The reserved domains answer an old warning: automating what is easy leaves people the hardest cases <sup class="ref"><a href="science.html#r-bainbridge">[11]</a></sup>. Agency keeps those cases with the founder on purpose.</p>
       </details>
     </div>
   </article>
-
-  <!-- H. Learning: Notes -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: notes on behaviours">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span class="on">Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
-          <div class="cap" style="font-size:13.5px;color:var(--muted)">11 facts noted, the last on Dec 12. A behaviour is scored, never an agent, always with its proof.</div>
-          <div class="card">
-            <div class="sec">TO REVIEW: THE RULE IS NOT ENOUGH</div>
-            <div class="rowx"><span class="fn">copy · C-2 confirmation texts</span><span class="fn warn">-4 · 3 facts</span></div>
-            <div class="cap">Dec 12 · "still too long, cut it in half"</div>
-          </div>
-          <div class="card">
-            <div class="sec">TO REINFORCE: KEEP AND SHARE</div>
-            <div class="rowx"><span class="fn">design · D-5 one main button per screen</span><span class="fn ok">+5 · 4 facts</span></div>
-            <div class="cap">Dec 11 · "yes, exactly one button"</div>
-            <div class="rowx"><span class="fn">back end · no rule yet: asks the room first</span><span class="fn ok">+4 · 3 facts</span></div>
-            <div class="cap">Dec 10 · "good that you asked copy first"</div>
-          </div>
-          <div class="card">
-            <div class="sec">UNDER WATCH: NOT ENOUGH FACTS</div>
-            <div class="rowx"><span class="fn">product · P-1 first invoice in two minutes</span><span class="fn mut">+2 · 1 fact</span></div>
-            <div class="cap">Dec 9 · "that is the speed I want"</div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 8. Learning, notes on behaviours. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage H · What the system learns</p>
-      <h3>Repeated feedback changes the rules</h3>
-      <dl>
-        <dt>On screen</dt><dd>Each behaviour your feedback touched, its running score and your words as proof. What you keep correcting goes to "review"; what you keep approving goes to "reinforce".</dd>
-        <dt>What happens</dt><dd>At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3. At +4 over at least three facts on two days, the behaviour becomes a written rule shared with every team. At -4, its rule is rewritten at the source, never patched with an exception.</dd>
-        <dt>For you</dt><dd>When the same correction keeps coming back (three times or more, over at least two days), the chief of staff proposes rewriting the rule it comes from, so you stop repeating it.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Turning human judgements into a learning signal is how language models are aligned today <sup class="ref"><a href="#r-christiano">[12]</a></sup> <sup class="ref"><a href="#r-ouyang">[13]</a></sup>. Agency changes no weights: like Reflexion, it reinforces in words <sup class="ref"><a href="#r-shinn">[14]</a></sup>, and the words are rules a person can read. Rewriting the rule instead of fixing the single mistake is what organisational research calls <em>double-loop learning</em> <sup class="ref"><a href="#r-argyris">[15]</a></sup>.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- I. Learning: Room -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the room where agent teams ask each other">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span>Notes</span><span class="on">Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
-          <div class="card">
-            <div class="md">6 threads · 5 answered · 1 waiting, 1 team woken</div>
-            <div class="cap">A team that is blocked or unsure writes its question here instead of guessing. The answer is first searched in what is already written, waking nobody; otherwise only the team asked is woken, once.</div>
-          </div>
-          <div class="card">
-            <div class="sec">WAITING FOR AN ANSWER · 1</div>
-            <div class="fn"><b>copy</b> <span class="mut">to back end · Dec 16 · t6</span></div>
-            <div class="fn">What does the e-mail say when a Pro renewal payment fails?</div>
-            <div class="cap" style="color:var(--accent)">Team woken by the panel on Dec 16, answer expected</div>
-          </div>
-          <div class="card">
-            <div class="sec">LATEST THREADS</div>
-            <div class="fn"><b>design</b> <span class="mut">to product · Dec 15 · t5</span></div>
-            <div class="fn">Can one invoice hold two currencies?</div>
-            <div class="ind"><div class="fn"><b>product</b> <span class="mut">· source: product annex</span></div><div class="fn">Answer: no, one currency per invoice, the client's.</div></div>
-            <div class="fn" style="margin-top:4px"><b>back end</b> <span class="mut">to copy · Dec 14 · t4</span></div>
-            <div class="fn">Wording for a failed payment?</div>
-            <div class="ind"><div class="fn"><b>copy</b> <span class="mut">· settled elsewhere · source: copy rule C-4</span></div><div class="fn">Answer: "Your payment did not go through. Nothing was charged."</div></div>
-          </div>
-          <div class="card">
-            <div class="sec">IN THE ROOM · 6 TEAMS</div>
-            <div class="fn">design · 2 &nbsp; copy · 3 &nbsp; back end · 2 &nbsp; product · 1 &nbsp; review &nbsp; growth · 1</div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 9. Learning, the room. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage I · The team helps itself</p>
-      <h3>The room: ask a colleague before you ask the founder</h3>
-      <dl>
-        <dt>On screen</dt><dd>Every question one team asked another, who answered, and the source of each answer. Nothing is answered without one.</dd>
-        <dt>What happens</dt><dd>A blocked agent posts in the room. Agency first searches what is already written. Only if nothing answers is the right team woken, once; a woken team wakes nobody. A team that does not know hands it to the chief of staff, who answers with a source or brings it to you, with a prediction.</dd>
-        <dt>For you</dt><dd>Most questions never reach you. The ones that do have already been searched.</dd>
-      </dl>
-      <figure class="diag">
-        <svg class="dg" viewBox="0 0 360 520" role="img" aria-label="Flowchart of the room: a blocked agent asks; if the answer is already written it is answered with its source; otherwise the team that knows is woken once; if it knows, it answers; otherwise the chief of staff searches, answers or asks you. Every path ends answered, with its source.">
-          <defs><marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
-          <rect class="box" x="20" y="10" width="200" height="54" rx="8"/>
-          <text class="t" x="120" y="34" text-anchor="middle">A blocked agent</text>
-          <text class="s" x="120" y="52" text-anchor="middle">asks the room</text>
-          <path class="ln" d="M120,64 V91" marker-end="url(#ah4)"/>
-          <path class="box" d="M120,94 L220,140 L120,186 L20,140 Z"/>
-          <text class="t" x="120" y="137" text-anchor="middle" style="font-size:14.5px">Already</text>
-          <text class="t" x="120" y="155" text-anchor="middle" style="font-size:14.5px">written?</text>
-          <path class="ln" d="M220,140 H247" marker-end="url(#ah4)"/>
-          <text class="lab" x="226" y="132">yes</text>
-          <path class="ln" d="M120,186 V215" marker-end="url(#ah4)"/>
-          <text class="lab" x="128" y="205">no</text>
-          <rect class="box" x="20" y="218" width="200" height="58" rx="8"/>
-          <text class="t" x="120" y="242" text-anchor="middle" style="font-size:15px">Wake the team</text>
-          <text class="s" x="120" y="261" text-anchor="middle">that knows, once</text>
-          <path class="ln" d="M120,276 V303" marker-end="url(#ah4)"/>
-          <path class="box" d="M120,306 L220,352 L120,398 L20,352 Z"/>
-          <text class="t" x="120" y="349" text-anchor="middle" style="font-size:14.5px">Does it</text>
-          <text class="t" x="120" y="367" text-anchor="middle" style="font-size:14.5px">know?</text>
-          <path class="ln" d="M220,352 H247" marker-end="url(#ah4)"/>
-          <text class="lab" x="226" y="344">yes</text>
-          <path class="ln" d="M120,398 V427" marker-end="url(#ah4)"/>
-          <text class="lab" x="128" y="417">no</text>
-          <rect class="box" x="20" y="430" width="200" height="80" rx="8"/>
-          <text class="t" x="120" y="456" text-anchor="middle" style="font-size:15px">Chief of staff</text>
-          <text class="s" x="120" y="476" text-anchor="middle">searches, answers,</text>
-          <text class="s" x="120" y="494" text-anchor="middle">or asks you</text>
-          <path class="ln" d="M220,470 H247" marker-end="url(#ah4)"/>
-          <rect class="box key" x="250" y="100" width="100" height="410" rx="10"/>
-          <text class="t" x="300" y="290" text-anchor="middle" style="font-size:15px">Answered,</text>
-          <text class="t" x="300" y="310" text-anchor="middle" style="font-size:15px">with its</text>
-          <text class="t" x="300" y="330" text-anchor="middle" style="font-size:15px">source</text>
-        </svg>
-        <figcaption><b>Figure 4.</b> How a question travels through the room.</figcaption>
-      </figure>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Teams work well when each member knows <em>who knows what</em>, which social psychology calls a transactive memory system <sup class="ref"><a href="#r-wegner">[16]</a></sup>; the room is one, written down and searchable. Looking up what is written before generating an answer is retrieval-augmented generation <sup class="ref"><a href="#r-lewis">[17]</a></sup>. Software teams of role-playing agents that talk to each other have been built before <sup class="ref"><a href="#r-hong">[4]</a></sup> <sup class="ref"><a href="#r-qian">[5]</a></sup>; the room adds a budget (one wake per question, depth one) and a rule that every thread ends with a source.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- J. Learning: Bets -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the bets">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span class="on">Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
-          <div class="card">
-            <div class="rowx"><span class="md">preview-first</span><span class="cap">held · Dec 12</span></div>
-            <div class="fn">New users send their first invoice sooner when they see the PDF before the form.</div>
-            <div class="cap">Signal: three new users in a row asked "what will my client see?" before writing their first invoice. We will know if: first invoices sent on day one go from 4 in 10 to 6 in 10 over the next wave. We undo by: switching the order back, one line.</div>
-          </div>
-          <div class="card">
-            <div class="rowx"><span class="md">client-reminders</span><span class="cap">proposed · Dec 15</span></div>
-            <div class="fn">Fernbill reminds the client, not the freelancer, when an invoice is late.</div>
-            <div class="cap">Signal: two support e-mails in one week said "I hate chasing my clients". We will know if: one late invoice in three is paid within a week of the reminder. We undo by: switching the reminder off.</div>
-          </div>
-          <div class="card">
-            <div class="rowx"><span class="md">dashboard-home</span><span class="ok cap">learned · Dec 9</span></div>
-            <div class="cap">Right: the "money owed" dashboard kept more new users than the invoice list, so it became a proof line in the brain.</div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 10. Learning, the bets. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage J · A counterweight to habit</p>
-      <h3>Bets: try what nobody asked for</h3>
-      <dl>
-        <dt>On screen</dt><dd>One or two bets per wave, each with the signal it starts from, how we will know, and how to undo it. Each ends held, learned or dropped.</dd>
-        <dt>What happens</dt><dd>A system that only reinforces what you approved drifts towards what it already does. An innovation agent proposes bets from real signals; the chief of staff keeps one or two.</dd>
-        <dt>For you</dt><dd>New ideas reach you already framed as small, reversible experiments.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Organisations that only exploit what already works get better in the short run and worse in the long run; they need a deliberate share of exploration <sup class="ref"><a href="#r-march">[18]</a></sup>. Bets are that share, written before they are tried so they can be judged on what they teach.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- K. Learning: Report -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the chief of staff's report">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span class="on">Report</span><span>Brain</span><span>Guardrails</span></div>
-          <div class="card">
-            <div class="md">Last pass of the chief of staff: Dec 12</div>
-            <div class="cap">It reads your real feedback, scores behaviours, proposes the rules to reinforce or rewrite and writes one page. It merges nothing.</div>
-            <div class="btns"><span class="btn">Run the chief of staff's pass</span></div>
-          </div>
-          <div class="card">
-            <div class="md">Pass of December 12</div>
-            <div class="fn"><b>Measure.</b> 19 of 23 predictions right (last pass: 11 of 16).</div>
-            <div class="fn"><b>Reinforce.</b> design D-5, one main button per screen (+5). Proposed: share it with copy.</div>
-            <div class="fn"><b>Rewrite.</b> copy C-2 (-4): texts still too long. Proposed: a 25-word cap in the rule.</div>
-            <div class="fn"><b>Brain.</b> 2 new lines in the copy annex, 1 line reconfirmed.</div>
-            <div class="fn"><b>Undo.</b> Draft pull request #41.</div>
-            <div class="fn"><b>Not checked.</b> Whether clients open the reminder e-mail.</div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 11. Learning, the chief of staff's report. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage K · One page after each wave of work ships</p>
-      <h3>The chief of staff's pass</h3>
-      <dl>
-        <dt>On screen</dt><dd>One page per pass: the measure against the last pass, what to reinforce and rewrite, what the brain learned, how to undo it, and what was not checked.</dd>
-        <dt>What happens</dt><dd>After a release, a dedicated agent reads your real feedback since the last pass: queue answers, your messages in the session transcripts, review comments and reverts. Every change it proposes lands in a draft pull request.</dd>
-        <dt>For you</dt><dd>You read one page, then merge the draft or revert it.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>The principal-agent literature names two remedies for delegation: monitoring and alignment of incentives <sup class="ref"><a href="#r-jensen">[19]</a></sup>. The report is the monitoring; the rewritten rules are the alignment, done in plain language and subject to the principal's veto.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- L. Learning: Brain -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the brain">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span class="on">Brain</span><span>Guardrails</span></div>
-          <div class="card">
-            <div class="md">The core: 14 lines · <span class="ok">6 KB of 12</span> · 9 lines in annexes</div>
-            <div class="cap">Read on the main branch. 1 line to reconfirm.</div>
-            <div class="btns"><span class="btn">Update the brain</span></div>
-          </div>
-          <div class="card">
-            <div class="sec">ANNEXES BY DOMAIN · 2</div>
-            <div class="rowx"><span class="u">▸ copy</span><span class="fn mut">5 lines · 3 KB of 32</span></div>
-            <div class="cap">Read before: writing any text a freelancer or their client will see</div>
-            <div class="rowx"><span class="u">▸ onboarding</span><span class="fn mut">4 lines · 2 KB of 32</span></div>
-            <div class="cap">Read before: changing sign-up or the first invoice</div>
-          </div>
-          <div class="card">
-            <div class="sec">WHAT MARA WANTS ABOVE ALL</div>
-            <div><div class="fn">A new user sends a first invoice in under two minutes. "two minutes, from sign-up to a sent invoice"</div><div class="cap">rule · Dec 2</div></div>
-            <div><div class="fn">The "money owed" dashboard keeps more new users than the invoice list, so it stays the home screen. "the numbers win"</div><div class="cap">proof · Dec 9</div></div>
-            <div><div class="fn">Shorter text wins over complete text. "cut it in half"</div><div class="cap">taste · Dec 1</div></div>
-            <div><div class="fn">A client never needs an account to pay. "no login for the client"</div><div class="cap">rule · Oct 3 · <span class="warn">to reconfirm</span></div></div>
-          </div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 12. Learning, the brain. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage L · How you decide, written down</p>
-      <h3>The brain: your rules, in your words</h3>
-      <dl>
-        <dt>On screen</dt><dd>A short core every session reads, and annexes by domain read only when the work touches them. Each line has a type, a date and a quotation of what you said.</dd>
-        <dt>What happens</dt><dd>When a session starts, a hook hands it the core. A line older than 60 days comes marked "reconfirm", so the agent asks again instead of assuming. A <em>proof</em> line, a real measurement, beats a taste.</dd>
-        <dt>For you</dt><dd>You say a thing once. Every session starts from it, and the agents it delegates to inherit it through the rules it writes into their briefs.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>Steering a model with a short written set of principles, rather than retraining it, is the idea of Constitutional AI <sup class="ref"><a href="#r-bai">[20]</a></sup>. Agency's constitution belongs to one person, is dated line by line and keeps the person's own wording. Agents that write and retrieve a memory of their experience have been studied as generative agents <sup class="ref"><a href="#r-park">[21]</a></sup>; here the memory records what the principal said, not what the agent concluded.</p>
-      </details>
-    </div>
-  </article>
-
-  <!-- M. Learning: Guardrails -->
-  <article class="step">
-    <div class="side">
-      <div class="shot" aria-label="Screen: the guardrails">
-        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
-        <div class="body">
-          <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span class="on">Guardrails</span></div>
-          <div class="card"><div class="rowx"><span class="md">AG-3 · Deciding alone is earned</span><span class="fn mut">1 domain earned</span></div><div class="fn mut">Five right predictions in a row per domain; never money, legal, pricing, releases or the irreversible.</div></div>
-          <div class="card"><div class="rowx"><span class="md">AG-4 · The brain ages in plain sight</span><span class="fn warn">1 line to reconfirm</span></div><div class="fn mut">A line older than 60 days is asked again, not assumed.</div></div>
-          <div class="card"><div class="rowx"><span class="md">AG-6 · Score the path, not the claim</span><span class="fn mut">rule</span></div><div class="fn mut">A prediction is judged on your real answer; no agent scores itself.</div></div>
-          <div class="card"><div class="rowx"><span class="md">AG-8 · Nothing on the path of a change</span><span class="fn ok">6 KB of 12</span></div><div class="fn mut">No extra check or agent per change; the brain is capped.</div></div>
-          <div class="card"><div class="rowx"><span class="md">AG-10 · A trial has an end</span><span class="fn mut">a rule, not automated</span></div><div class="fn mut">Three waves without progress on the measure, and the chief of staff proposes switching Agency off. You decide.</div></div>
-        </div>
-      </div>
-      <p class="shotcap">Screen 13. Learning, guardrails, five of twelve. Fictional data.</p>
-    </div>
-    <div class="txt">
-      <p class="num">Stage M · What it will never do</p>
-      <h3>Guardrails, each with its live state</h3>
-      <dl>
-        <dt>On screen</dt><dd>The twelve rules of the charter, each with what it says right now: domains earned, lines to reconfirm, the brain's size, how long the trial has run.</dd>
-        <dt>What happens</dt><dd>Most rules are held by code: the reserved domains, the streak, the audits, the brain's cap, the refusal of secrets and personal data, and a guard that Claude Code runs before each action of your agents. The rest are held by visibility: everything is append-only text in git.</dd>
-        <dt>For you</dt><dd>You know at a glance what the agents may do alone, and that it can always be undone.</dd>
-      </dl>
-      <details class="research">
-        <summary class="h">The research behind it</summary>
-        <p>An agent that both chooses its questions and is scored on its answers has a way to game its own measure, a case of the reward hacking listed among the concrete problems of AI safety <sup class="ref"><a href="#r-amodei">[22]</a></sup>. Scoring only on the founder's real answers, reserving the costly domains and ending a trial that does not improve the measure are Agency's answers. The limits below say what they do not cover.</p>
-      </details>
-    </div>
-  </article>
+  <p class="more col" style="padding:0"><a class="cta" href="tour.html">See All 13 Screens</a> <span>Health, results, the dial, upkeep, the room, bets, the chief of staff's pass, the brain and the guardrails, each with the research behind it.</span></p>
   <p class="shotcap col" style="padding:0">These are pictures of the panel, not live controls. The panel ships with Agency: <code>python3 .agency/agency.py panel</code> opens it in your browser, on your machine only. To try the same screens on a smaller fictional week, with its own numbers: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
 </section>
 
-<div class="col">
-<h2 id="install">Install</h2>
-<p><strong>The repository is private for now:</strong> these commands work for the people it is shared with. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.</p>
-<pre><code><span class="c"># 1. Get Agency</span>
+<section class="band lime" aria-labelledby="install"><div class="col">
+<h2 id="install" data-k="Install">Install It in Three Commands</h2>
+<pre tabindex="0"><code><span class="c"># 1. Get Agency</span>
 gh repo clone Antoniflow/agency ~/.agency
 
-<span class="c"># 2. Install it into your product's git repository, for one owner</span>
-cd your-product
-python3 ~/.agency/agency.py init --owner "Your name"
+<span class="c"># 2. Install it into your product's git repository</span>
+cd your-product &amp;&amp; python3 ~/.agency/agency.py init --owner "Your name"
 
-<span class="c"># 3. Write three of your rules, in your own words, one command each</span>
+<span class="c"># 3. Check it, then use Claude Code as usual</span>
+python3 .agency/agency.py doctor &amp;&amp; claude</code></pre>
+<p>One Python file, standard library only, no network call; the panel runs on 127.0.0.1 only. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. <strong>The repository is private:</strong> these commands work for people who have been given access.</p>
+<details class="research install-more">
+<summary class="h">What It Installs, Your First Rules, Everyday Commands, Data and Network</summary>
+<pre><code><span class="c"># Write three of your rules, in your own words, one command each</span>
 python3 .agency/agency.py brain add rule "New users reach a first result in two minutes" "two minutes, no more"
 
-<span class="c"># 4. Commit, check, then use Claude Code as usual</span>
-git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"
-python3 .agency/agency.py doctor
-claude</code></pre>
+<span class="c"># Commit Agency with your product</span>
+git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"</code></pre>
 <p><code>init</code> adds a <code>.agency/</code> folder (the brain, the ledgers, the charter and a copy of <code>agency.py</code>), a <code>chief-of-staff</code> agent, three Claude Code hooks (one gives each session its brief and the brain when it starts, one hands it your answers at its next turn, and the guard checks each tool call before it runs) and a <code>.gitattributes</code> line so the ledgers of two branches merge without a conflict. It writes the checksum of the copy it installs, which <code>doctor</code> checks, and never overwrites a brain, a ledger or a setting that already exists; run it again from your own terminal to upgrade. <code>doctor</code> runs the hooks once and tries the guard. <code>python3 .agency/agency.py off</code> switches Agency off for one clone.</p>
 <pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
 python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
@@ -1108,8 +396,14 @@ python3 .agency/agency.py domains</code></pre>
   <li><strong>Sent to the model</strong>: the brain, the chief of staff's instructions and each answer, added to Claude Code sessions by the hooks, like the rest of a session.</li>
 </ul>
 <p>The queue refuses common secrets and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs and card numbers, both checked with their checksum so a product code does not trip them. The guard refuses the same shapes written into a committed Agency file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so keep customer data out of questions.</p>
+</details>
+</div></section>
 
-<h2 id="variants">Make it yours</h2>
+
+
+
+<section class="col variants-sec" aria-labelledby="variants">
+<h2 id="variants" data-k="Variants">Make It Yours</h2>
 <p>Agency is meant to be forked and changed to fit how you work. Give your version a name and declare it, and it is listed below with what it changes. Ideas that prove themselves in a variant come back into the base.</p>
 <ol class="steps3">
   <li><b>Fork</b> the repository on GitHub.</li>
@@ -1118,207 +412,28 @@ python3 .agency/agency.py domains</code></pre>
 </ol>
 <div id="variants-list" class="variants" aria-live="polite"></div>
 <p class="note">Listed once a week from GitHub by <code>tools/variants.py</code>. What a variant writes about itself is shown as plain text; being listed is not an endorsement. How to contribute, to a variant or to the base: <code>CONTRIBUTING.md</code>.</p>
-
-<section class="part" aria-labelledby="science">
-  <p class="label">Part two</p>
-  <p class="title" id="science">The science</p>
 </section>
 
-<h2 id="findings">Key findings</h2>
-<ol class="plain">
-  <li><strong>Every question becomes a labelled data point.</strong> In the larger of two deployments of an earlier version, one founder answered 307 questions in three weeks; outside merge and release questions, 96 of 133 predictions matched the answer recorded (72.2 %). That version did not record whether an answer was a click, a bulk click or free words judged by the session, so an unknown share of those matches were judged by the agent itself.</li>
-  <li><strong>Accuracy rose, and we cannot yet say why.</strong> Outside releases it went from 35 of 61 in the first week to 35 of 40 in the third, while the mix of domains asked also changed; the change of mix alone could move that rate. The agent also learned what to ask, so the rise is not yet evidence that the brain improved.</li>
-  <li><strong>Releases inflate accuracy and are now counted apart.</strong> 156 of 158 merge and release questions were answered yes. Counted with the rest, they would have lifted accuracy from 72.2 % to 86.6 %.</li>
-  <li><strong>A streak alone is weak evidence.</strong> In simulation, an agent right half the time reaches five in a row within 54 answers in 58.3 % of runs. With the lower bound and two blind rights inside the streak, 4.9 %; with six domains of 54 answers each, it earns at least one of them in 26.0 % of runs.</li>
-  <li><strong>Audits bound what an earned domain gets wrong, per earning.</strong> With one decision in five audited at random, the wrong decisions applied before an audit catches one follow a geometric law with mean 4, whatever the agent's accuracy: in 10.7 % of earnings ten or more pass, in 1.2 % twenty or more (simulation).</li>
-</ol>
-<p class="note">Findings 1 to 3 are counts from a real deployment of an earlier version, read on 16 December 2026; findings 4 and 5 are simulations of this version's gate with <code>tools/gate_sim.py</code>, 100,000 runs per line, seed 1. Nothing in this version has been measured in use yet.</p>
+<section class="band dark sci-teaser" aria-labelledby="science"><div class="col">
+  <h2 id="science" data-k="Science">The Science</h2>
+  <p class="lead">Every question an agent asks you is a prediction, scored against your answer. The working paper sets out the gate (five right in a row, two of them blind, a Wilson lower bound of at least 0.5), the random audits, the guard, what one real deployment measured, its limits and its references.</p>
+  <ul class="plain facts">
+    <li><b>96 of 133</b> predictions outside releases matched the founder's answer (72.2 %), one founder, three weeks.</li>
+    <li><b>4.9 %</b> of simulated agents right only half the time earn a domain within 54 answers.</li>
+    <li><b>273</b> automated tests in the repository cover the gate, the room and the guard.</li>
+  </ul>
+  <p><a class="cta" href="science.html">Read the Paper</a></p>
+</div></section>
 
-<h2 id="thesis">Thesis</h2>
-<p class="thesis">A coding agent that builds a product for one founder can learn when to act in that founder's place by treating every question to the founder as a prediction, keeping the founder's own words as its model of the founder's judgement, and granting itself autonomy only in the domains where its predictions have recently and repeatedly matched the founder's answers.</p>
-<p>The claim has three parts, and each is testable. The founder's judgement can be written down as a short, dated, revisable text that a language model can condition on. That text, plus the conversation so far, is enough for the model to predict the founder's answer often in some domains and rarely in others. And the difference between those domains can be measured as it happens, from ordinary work, because the questions the agent must ask anyway become the measurements.</p>
-<ol class="plain">
-  <li><strong>H1, learning.</strong> Prediction accuracy rises as the brain gains lines in the founder's words.</li>
-  <li><strong>H2, safe autonomy.</strong> Decisions taken alone in earned domains are changed by audits, or undone, no more often than the domain's recent error rate predicts.</li>
-  <li><strong>H3, asymmetry.</strong> Accuracy is lowest where the stakes are highest, which is why those domains must be reserved by construction rather than earned.</li>
-  <li><strong>H4, cost.</strong> The founder's messages per request fall while the share of requests right the first time rises.</li>
-</ol>
-
-<h2 id="formal">The gate, formally</h2>
-<p>For a domain <var>d</var>, read its answers from the queue in the order they were given. A verdict is <em>counted</em> when the founder gave it with one click in the panel or typed it in a terminal that no Claude Code process started; Claude Code sets <code>CLAUDECODE</code> and related variables in every shell it starts, and every child process inherits them. A wrong verdict always counts, from any channel, and so does an undo or a wrong audit. Let <var>s</var> be the final run of counted right verdicts, <var>r</var> the counted rights and <var>n</var> all counted verdicts. The agent may decide alone in <var>d</var> when:</p>
-<div class="formula">s &gt;= 5
-and at least two verdicts in s were asked blind
-and wilson_low(r, n, 95 %) &gt;= 0.5
-and d is not in R = {money, legal, pricing, production, irreversible, ...}
-and no free answer in d waits for its verdict
-and no audit in d waits for the founder</div>
-<p>Five of five gives a lower bound of 0.57 and passes; six of seven gives 0.49 and does not. A project may add domains to <var>R</var>, never remove one. Each question is asked blind with probability 1/5 and each decision is turned into an audit with probability 1/5, both drawn with Python's <code>secrets</code> module at the moment they are written, so the agent cannot predict which. Two blind rights are required because, with one, a session that guesses is a coin flip away. Which open questions are blind is shown to the founder, never to the agent, and a blind question the agent withdraws counts as a miss, so withdrawing and asking again cannot redraw it. An audit offers two answers, the decision and "No, not this"; any other words count as "No", and no session judges them. An audit cannot be withdrawn, and the audited question cannot be decided again alone. Merge and release questions are forced into <code>production</code> by a pattern check, and <code>decide</code> refuses under any domain the common wordings of a merge, a release, a price, a contract, a payment or an irreversible act, with currency and percent symbols spelled out before the check; <code>tests/wordings.txt</code> holds 35 wordings that must be refused and 12 product questions that must pass.</p>
-<p>This is a minimum of evidence, not a statistical guarantee. <code>tools/gate_sim.py</code> runs simulated answers through it: 100,000 runs per line, seed 1, 54 counted answers in one domain (the non-reserved volume of three weeks in the deployment below), blind questions as accurate as shown ones, the gate checked after every answer as Agency does.</p>
-<div class="scroll"><table>
-  <thead><tr><th class="n">Agent accuracy</th><th class="n">Streak alone</th><th class="n">Streak and bound</th><th class="n">With one blind right</th><th class="n">Agency: two blind rights</th></tr></thead>
-  <tbody>
-    <tr><td class="n">50 %</td><td class="n">58.3 %</td><td class="n">10.7 %</td><td class="n">8.7 %</td><td class="n">4.9 %</td></tr>
-    <tr><td class="n">60 %</td><td class="n">85.9 %</td><td class="n">45.1 %</td><td class="n">39.0 %</td><td class="n">25.3 %</td></tr>
-    <tr><td class="n">70 %</td><td class="n">98.1 %</td><td class="n">88.7 %</td><td class="n">83.2 %</td><td class="n">63.7 %</td></tr>
-    <tr><td class="n">80 %</td><td class="n">100.0 %</td><td class="n">99.7 %</td><td class="n">98.8 %</td><td class="n">89.8 %</td></tr>
-    <tr><td class="n">90 %</td><td class="n">100.0 %</td><td class="n">100.0 %</td><td class="n">100.0 %</td><td class="n">98.7 %</td></tr>
-  </tbody>
-</table></div>
-<p class="note">Share of simulated runs in which a domain is earned within 54 counted answers in it. Three caveats go with that table. A founder has several domains: with six, each at 54 answers, an agent right half the time earns at least one of them in 26.0 % of runs. A session whose shown predictions are agreed with 20 points more than its blind ones deserve (<code>--blind-drop 0.2</code>) earns a domain at 70 % shown accuracy in 36.9 % of runs, against 63.1 % with one blind right; at 50 %, in 1.3 % of runs, against 3.4 % with one blind right. And the bound is checked after every answer, which a fixed-sample interval does not allow for; an anytime-valid test is under What's next.</p>
-<p>After a domain is earned, the audits keep checking. Each decision taken alone is audited with probability 1/5, so the wrong decisions applied before an audit catches one follow a geometric law with mean (1 &minus; 1/5) / (1/5) = 4, whatever the agent's accuracy; the simulation gives 3.98 to 3.99. In 10.7 % of earnings ten or more pass, in 1.2 % twenty or more. Per 100 decisions taken alone, that is 40 wrong ones at 50 % accuracy and 8 at 90 %. A revoked domain can be earned again, so over a long run the total has no bound; the numbers are per earning. Each of those decisions is shown to the founder with its undo, and an undo revokes the domain at once; the simulation leaves undos out. Calibrated predictions <sup class="ref"><a href="#r-guo">[23]</a></sup> would allow a threshold per question rather than per domain; they are not built.</p>
-
-<h2 id="guard">The guard</h2>
-<p>Anthropic's report on its own agent teams puts the principle in one line: "Systems outside agents' control decide what agents can do" <sup class="ref"><a href="#r-wang">[24]</a></sup>. Earlier versions of Agency held their rules about answers and releases with the agent's instructions and with git history. This version holds them with a <code>PreToolUse</code> hook. Claude Code runs it before every Bash, Write and Edit call of the session and its subagents, before its own permission check, and an exit code of 2 blocks the call and returns the reason to the agent (<a href="https://code.claude.com/docs/en/hooks">hooks reference</a>). The guard refuses:</p>
-<ul class="plain">
-  <li>a write to Agency's own state by any route but <code>agency.py</code>: the ledger, the queue and its lock, the room, the settings, the panel's file, <code>agency.py</code> and its checksum, whatever the case of the path, through a glob, from inside <code>.agency</code>, or through <code>git checkout</code> or <code>git restore</code>;</li>
-  <li>a write to the brain from a shell (<code>brain add</code> is the founder's route; a session proposes a line with an edit in a pull request, and until the founder merges it the brief sends it marked as a proposal, not in the founder's voice);</li>
-  <li>a change of <code>.claude/settings.json</code> that drops one of Agency's hooks or narrows its matcher, and <code>disableAllHooks</code> in any settings file, read on the file the change would leave;</li>
-  <li>a command or a written file that touches <code>CLAUDECODE</code> and the other variables Claude Code sets in the shells it starts, or clears the environment, since those variables are how an answer typed by the agent is told from one typed by the founder;</li>
-  <li>a call to the panel from a shell, or from an MCP tool such as a browser the agent drives;</li>
-  <li>personal data written into a committed <code>.agency/*.md</code> file;</li>
-  <li>a release command (<code>gh pr merge</code>, <code>gh api</code> merges, a force push, a push to the main branch by name, refspec or <code>HEAD</code>, a pushed tag, <code>npm publish</code>, <code>vercel --prod</code> and their kin; a project adds its own in <code>.agency/config.json</code>) unless the founder said yes, from their own channel, in the last 60 minutes, to a <code>production</code> question that quotes that very command. Each yes permits that command once.</li>
-</ul>
-<p>The founder's own acts (<code>brain add</code>, <code>off</code>, <code>settings</code>, <code>review</code>, <code>init</code> over an install) need a terminal or the panel: the agent's Bash tool has none. The panel opens through the system's own opener, never <code>$BROWSER</code>, so the single-use link never passes through a program the agent chose. <code>doctor</code> tries the guard on calls it must refuse and calls it must let through. When the guard fails internally, it refuses a call that names a release or Agency's own files and lets any other through, so a bug in Agency does not stop ordinary work. We have run the guard on the payloads Claude Code documents, in 48 test cases; we have not yet watched it block a call inside a live Claude Code session.</p>
-<p>The guard matches what an agent types; it is not a sandbox. It runs with the founder's rights, so a program written on purpose to get around it can: it can run a script it wrote to a temporary folder, or rename a command through a variable. For releases, the branch protection of your git host is the stronger lock, and Agency is meant to sit in front of it, not to replace it.</p>
-
-<h2 id="measurement">Measurement</h2>
-<p>The primary measure is accuracy: the share of judged predictions that matched the founder's answer, by domain and by week. Merge and release questions are counted apart, because a founder who approves most merges would inflate accuracy without the brain modelling any taste. The numbers below are real. They come from the prediction ledger and the queue of the larger of two private deployments, a software product built by one founder with Claude Code, from 24 November to 15 December 2026, read on 16 December 2026. It ran an earlier, French-language version of the framework, with the gate at five in a row on any channel: verdicts did not yet record where they came from, and there were no blind questions, no audits and no guard. Counts only; no question text is reproduced.</p>
-<p>This version's <code>stats</code> adds three baselines read from the queue. <strong>Chance and majority</strong>: on questions answered by a click among offered answers, the accuracy of a uniform guess among them and of always giving each domain's most frequent answer, next to the agent's; a founder who says yes to almost everything makes the majority baseline high, and the agent has to beat that one, not chance. <strong>Blind against shown</strong>: in the domains that can be earned, accuracy on blind questions next to accuracy when the prediction was on screen; the gap is how much the founder's agreement is anchored by the prediction. <strong>Load</strong>: questions to the founder and decisions taken alone, per ISO week. The deployment below predates them.</p>
-
-<figure>
-  <div class="bars" data-chart="weeks">
-    <div class="row"><div class="lab">Week 48<small>from Nov 24</small></div><div class="track"><div class="fill" tabindex="0" style="width:57.4%" data-tip="Week 48, from Nov 24: 35 right of 61 judged, 57.4 %"></div></div><div class="val">57.4 %<small>n=61</small></div></div>
-    <div class="row"><div class="lab">Week 49<small>Nov 30 to Dec 6</small></div><div class="track"><div class="fill" tabindex="0" style="width:84.6%" data-tip="Week 49: 22 right of 26 judged, 84.6 %"></div></div><div class="val">84.6 %<small>n=26</small></div></div>
-    <div class="row"><div class="lab">Week 50<small>Dec 7 to 13</small></div><div class="track"><div class="fill" tabindex="0" style="width:87.5%" data-tip="Week 50: 35 right of 40 judged, 87.5 %"></div></div><div class="val">87.5 %<small>n=40</small></div></div>
-    <div class="row"><div class="lab">Week 51<small>Dec 14 and 15 only</small></div><div class="track"><div class="fill muted" tabindex="0" style="width:66.7%" data-tip="Week 51, two days only: 4 right of 6 judged, 66.7 %"></div></div><div class="val">66.7 %<small>n=6</small></div></div>
-    <div class="axis"><span></span><div class="ticks"><span style="left:0">0 %</span><span style="left:50%">50 %</span><span style="left:100%">100 %</span></div><span></span></div>
-  </div>
-  <details><summary>Show the table</summary>
-    <div class="scroll"><table><thead><tr><th>Week</th><th class="n">Judged</th><th class="n">Right</th><th class="n">Accuracy</th></tr></thead><tbody>
-      <tr><td>2026-W48 (from Nov 24)</td><td class="n">61</td><td class="n">35</td><td class="n">57.4 %</td></tr>
-      <tr><td>2026-W49</td><td class="n">26</td><td class="n">22</td><td class="n">84.6 %</td></tr>
-      <tr><td>2026-W50</td><td class="n">40</td><td class="n">35</td><td class="n">87.5 %</td></tr>
-      <tr><td>2026-W51 (two days)</td><td class="n">6</td><td class="n">4</td><td class="n">66.7 %</td></tr>
-    </tbody></table></div>
-  </details>
-  <figcaption><b>Figure 5.</b> Prediction accuracy by ISO week, merge and release questions excluded (133 judged predictions in all). The last week holds two days and six judgements; it is shown grey and should not be read as a trend.</figcaption>
-</figure>
-
-<figure>
-  <div class="bars" data-chart="classes">
-    <div class="row"><div class="lab">Merge and release<small>production</small></div><div class="track"><div class="fill muted" tabindex="0" style="width:98.7%" data-tip="Merge and release questions: 156 right of 158, 98.7 %"></div></div><div class="val">98.7 %<small>n=158</small></div></div>
-    <div class="row"><div class="lab">Earnable domains<small>product, design, growth, method, support, accounts</small></div><div class="track"><div class="fill" tabindex="0" style="width:79.6%" data-tip="Earnable domains: 43 right of 54, 79.6 %"></div></div><div class="val">79.6 %<small>n=54</small></div></div>
-    <div class="row"><div class="lab">Reserved domains<small>money, legal, pricing, other</small></div><div class="track"><div class="fill" tabindex="0" style="width:67.1%" data-tip="Reserved domains, release questions excluded: 53 right of 79, 67.1 %"></div></div><div class="val">67.1 %<small>n=79</small></div></div>
-    <div class="axis"><span></span><div class="ticks"><span style="left:0">0 %</span><span style="left:50%">50 %</span><span style="left:100%">100 %</span></div><span></span></div>
-  </div>
-  <details><summary>Show the table</summary>
-    <div class="scroll"><table><thead><tr><th>Questions</th><th class="n">Judged</th><th class="n">Right</th><th class="n">Accuracy</th></tr></thead><tbody>
-      <tr><td>All</td><td class="n">291</td><td class="n">252</td><td class="n">86.6 %</td></tr>
-      <tr><td>Merge and release (production)</td><td class="n">158</td><td class="n">156</td><td class="n">98.7 %</td></tr>
-      <tr><td>All others</td><td class="n">133</td><td class="n">96</td><td class="n">72.2 %</td></tr>
-      <tr><td>of which earnable domains</td><td class="n">54</td><td class="n">43</td><td class="n">79.6 %</td></tr>
-      <tr><td>of which reserved domains</td><td class="n">79</td><td class="n">53</td><td class="n">67.1 %</td></tr>
-      <tr><td>money</td><td class="n">32</td><td class="n">21</td><td class="n">65.6 %</td></tr>
-      <tr><td>legal</td><td class="n">28</td><td class="n">17</td><td class="n">60.7 %</td></tr>
-      <tr><td>pricing</td><td class="n">14</td><td class="n">10</td><td class="n">71.4 %</td></tr>
-    </tbody></table></div>
-  </details>
-  <figcaption><b>Figure 6.</b> Accuracy by kind of domain over the whole period. Merge and release questions (grey) are almost always answered yes and say little about taste. Among the rest, the difference between reserved and earnable domains is not significant at these sample sizes (Fisher exact test, two-sided p = 0.12), so it supports no conclusion either way.</figcaption>
-</figure>
-
-<p>Over the period the agent asked 320 questions and took 2 decisions alone. Of 307 answers, 181 were given in the queue (146 accepting the prediction, 18 picking another choice, 17 in free words) and 126 in the conversation (28 matching the prediction, 98 in free words). One domain reached the streak: <code>method</code>, with 14 right of 14.</p>
-<p>A second deployment, from 20 November, holds 44 right verdicts and no wrong one. We do not report it as an accuracy: a ledger with no wrong entry in 44 more likely reflects how verdicts were recorded there than how good its predictions were.</p>
-
-<h3>What the data says about each hypothesis</h3>
-<div class="scroll"><table>
-  <thead><tr><th>Hypothesis</th><th>Status</th></tr></thead>
-  <tbody>
-    <tr><td>H1, learning</td><td>Consistent, not shown. Accuracy outside releases rose from 57 % to 85 to 88 % within three weeks, but the rise is confounded with question selection and with a change in the mix of domains asked (limit 1), and an unknown share of its verdicts were judged by the session.</td></tr>
-    <tr><td>H2, safe autonomy</td><td>Not measured. Two decisions alone are too few. The random audits of this version are its first direct measure.</td></tr>
-    <tr><td>H3, asymmetry</td><td>Not supported at this sample size: 67.1 % in reserved domains against 79.6 % in earnable ones (n = 79 and 54), Fisher exact test two-sided p = 0.12. One founder.</td></tr>
-    <tr><td>H4, cost</td><td>Not measured in this version.</td></tr>
-  </tbody>
-</table></div>
-
-<h2 id="limits">Limits</h2>
-<p>Each limit an earlier version had, and where this version stands. "Tested" means a case in <code>tests/test.sh</code> fails if the fix breaks.</p>
-<div class="scroll"><table class="limits">
-  <thead><tr><th>Limit</th><th>Verdict</th><th>How</th></tr></thead>
-  <tbody>
-    <tr><td><strong>The agent writes its own exam.</strong> It chooses what to ask, how to word it, the other choices and the domain label.</td><td>Bounded</td><td>What keeps a domain earned is the audit: a random sample of the decisions the agent actually takes alone, drawn with <code>secrets</code>, answered only by the founder. Blind questions measure the brain without the prediction on screen; the agent cannot see which ones are blind, and withdrawing one counts as a miss. <code>stats</code> reports a majority baseline the agent has to beat. Still open: the agent picks the questions and their domain label, and the overall accuracy reflects that choice. Tested.</td></tr>
-    <tr><td><strong>Free answers are judged by the session that asked</strong> (115 of 307 above).</td><td>Fixed for autonomy</td><td>A judged right never extends a streak; a judged wrong resets it; an answer waiting for its verdict pauses the domain. An audit is never judged by a session: any answer but the decision counts as wrong. Free-answer accuracy in <code>stats</code> is still self-judged. Tested.</td></tr>
-    <tr><td><strong>Bulk acceptance</strong> could be posted as single clicks.</td><td>Fixed</td><td>The panel's server records the follow-all button as <code>bulk</code> and refuses blind, audit and reserved questions in it. The link that unlocks the panel is opened by the system opener, never <code>$BROWSER</code>, and never printed in an agent's shell. Tested.</td></tr>
-    <tr><td><strong>A weak agent reaches five in a row by luck.</strong></td><td>Bounded</td><td>With the bound and two blind rights, a coin-flip agent earns one domain within 54 answers in 4.9 % of runs, and at least one of six domains in 26.0 %; once earned, the wrong decisions before an audit revokes it follow a geometric law of mean 4. Simulated, above.</td></tr>
-    <tr><td><strong>A reserved decision filed under another domain.</strong></td><td>Fixed for the release commands the guard recognises, bounded for the rest</td><td>Release commands, in the forms listed under the guard, are held until the founder's yes to a question quoting that command. Prices, contracts, payments and irreversible acts are refused by wording, in a fixture of 47 wordings; every decision states its undo, and audits sample them at random. A wording outside the fixture, or a release command written in a form the guard does not parse, can still pass. Tested.</td></tr>
-    <tr><td><strong>Forgery.</strong> An agent could fake an answer, type a ledger line, call the panel, edit <code>agency.py</code> or switch the guard off.</td><td>Mitigated against drift</td><td>Answers from any shell Claude Code started, or from a script without a terminal, are <code>script</code>; the gate reads the queue, not the ledger; the guard refuses writes to Agency's state, settings changes that drop its hooks, calls to the panel and touches to the variables that tell the agent apart; the founder's own acts need a terminal; <code>doctor</code> checks <code>agency.py</code> against a checksum kept in the git folder, where no checkout reaches. A program written to evade the guard on purpose, with the founder's own rights, still can: that is the open limit below. Tested.</td></tr>
-    <tr><td><strong>No baseline.</strong> No period without Agency, no comparison.</td><td>Instrumented, no data yet</td><td><code>stats</code> compares predictions with chance and with each domain's majority answer, blind answers with shown ones in the same domains, and counts questions and decisions per week. A period without Agency, and a held-out replay, are still to run.</td></tr>
-    <tr><td><strong>Tested by one founder on one machine so far.</strong> Every number here comes from one person's projects. The queue lives on one machine, and the guard runs with that person's rights, so it is not a security boundary against an agent that sets out to get around it.</td><td>Open</td><td>No server, by design. The ledgers travel with git and merge without conflict between branches. For releases, use your git host's branch protection as well.</td></tr>
-  </tbody>
-</table></div>
-
-<h2 id="next">What's next</h2>
-<ul class="plain">
-  <li><strong>A gate that stays valid when checked after every answer.</strong> The Wilson bound assumes one look at a fixed sample; Agency looks after every answer. A confidence sequence <sup class="ref"><a href="#r-howard">[37]</a></sup> or a sequential probability ratio test would keep the error rate where it is stated.</li>
-  <li><strong>Does the brain or the choice of questions drive accuracy?</strong> A held-out replay will freeze past questions with their real answers and ask each new version of the brain to predict them blind.</li>
-  <li><strong>How far can a session's own verdicts be trusted?</strong> A second model will score free answers without seeing the prediction; its agreement with the asking session will be reported.</li>
-  <li><strong>What does an earned domain get wrong?</strong> The audits give, for each earned domain, the share of decisions the founder changes: the first direct measure of H2, once this version has run for a few weeks.</li>
-  <li><strong>Does Agency save the founder time?</strong> The panel counts requests accepted without a correction and messages per request. A keyword rule still decides what counts as a correction, and a period with Agency switched off is still to run.</li>
-</ul>
-
-<h2 id="related">Related work</h2>
-<p>Deciding when an agent should act and when it should ask is old ground. Mixed-initiative interfaces weigh the value of acting against the cost of asking <sup class="ref"><a href="#r-horvitz">[3]</a></sup>; human factors research hands authority over function by function <sup class="ref"><a href="#r-parasuraman">[8]</a></sup> and asks that reliance match demonstrated reliability <sup class="ref"><a href="#r-lee">[9]</a></sup>; selective prediction acts only where it is likely to be right <sup class="ref"><a href="#r-geifman">[10]</a></sup>. Learning to defer trains a model to hand a case to a human when the human is likely to do better <sup class="ref"><a href="#r-madras">[26]</a>, <a href="#r-mozannar">[27]</a></sup>, and robots that ask for help use conformal prediction to ask only when unsure <sup class="ref"><a href="#r-ren">[28]</a></sup>. Agency applies those ideas per domain, with one founder's own answers as its only labels, and changes no model weights, unlike learning from human preferences <sup class="ref"><a href="#r-christiano">[12]</a></sup>. Asking a model to elicit a person's preferences is studied as such <sup class="ref"><a href="#r-li">[29]</a></sup>, and predicting an individual's answers is best read against that person's own consistency from one day to the next <sup class="ref"><a href="#r-park2024">[30]</a></sup>, a ceiling Agency does not measure yet.</p>
-<p>Random audits with a fixed budget, and monitors the agent cannot edit, come from AI control, which assumes the agent may try to get around them <sup class="ref"><a href="#r-greenblatt">[31]</a></sup>; Agency borrows the mechanism and, by design, not that threat model. Showing the prediction can anchor the answer <sup class="ref"><a href="#r-tversky">[32]</a></sup> and invite automation bias <sup class="ref"><a href="#r-manzey">[33]</a></sup>, which is why blind questions exist. A session judging free answers about its own predictions is a model judging its own output, which models tend to favour <sup class="ref"><a href="#r-zheng">[34]</a>, <a href="#r-panickssery">[35]</a></sup>; that is why judged answers never extend a streak. Repeated looks at a running test inflate its error rate <sup class="ref"><a href="#r-johari">[36]</a></sup>.</p>
-<p>None of these mechanisms is new on its own. What Agency adds is their assembly inside Claude Code, for one founder: a queue every session shares, predictions that turn each interruption into a label, a per-domain gate on those labels, and a hook that holds the parts the agent should not hold.</p>
-<p>On agent teams, Anthropic's report on its own platform describes agents that check each other's work, settle questions of fact with evidence, and act under limits set outside their control <sup class="ref"><a href="#r-wang">[24]</a></sup>. A companion study finds that agent teams add rules far more often than they retire them, and that prescriptive rules worked better than incentives <sup class="ref"><a href="#r-hall">[25]</a></sup>. Agency took five practices from them: the guard outside the agent's control; random audits of the agent's own decisions; blind questions as a controlled condition; a cost, a cap and a sunset for rules (a brain line comes from the founder's own command or a pull request the founder merges, the brain stops loading past 18 KB, a line older than 60 days asks to be reconfirmed); and facts settled with evidence (every answer in the room cites its source, and the brief keeps lookups out of the founder's queue). The same report describes self-defeating work, in which one agent team asked another agent for permission 61,435 times in a single day, and warns that agents working together can become overcautious <sup class="ref"><a href="#r-wang">[24]</a></sup>. Over-asking is the cost Agency sets out to measure.</p>
-
-<h2 id="references">References</h2>
-<ol class="refs">
-  <li id="r-endsley">Endsley, M. R. (1995). <a href="https://doi.org/10.1518/001872095779049543">Toward a theory of situation awareness in dynamic systems</a>. Human Factors.</li>
-  <li id="r-settles">Settles, B. (2009). <a href="https://burrsettles.com/pub/settles.activelearning.pdf">Active learning literature survey</a>. University of Wisconsin-Madison.</li>
-  <li id="r-horvitz">Horvitz, E. (1999). <a href="https://doi.org/10.1145/302979.303030">Principles of mixed-initiative user interfaces</a>. CHI '99.</li>
-  <li id="r-hong">Hong, S. et al. (2023). <a href="https://arxiv.org/abs/2308.00352">MetaGPT: meta programming for a multi-agent collaborative framework</a>. arXiv:2308.00352.</li>
-  <li id="r-qian">Qian, C. et al. (2023). <a href="https://arxiv.org/abs/2307.07924">ChatDev: communicative agents for software development</a>. arXiv:2307.07924.</li>
-  <li id="r-sculley">Sculley, D. et al. (2015). <a href="https://proceedings.neurips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html">Hidden technical debt in machine learning systems</a>. NeurIPS 2015.</li>
-  <li id="r-kapoor">Kapoor, S. et al. (2024). <a href="https://arxiv.org/abs/2407.01502">AI agents that matter</a>. arXiv:2407.01502.</li>
-  <li id="r-parasuraman">Parasuraman, R., Sheridan, T. B. and Wickens, C. D. (2000). <a href="https://doi.org/10.1109/3468.844354">A model for types and levels of human interaction with automation</a>. IEEE Transactions on Systems, Man, and Cybernetics.</li>
-  <li id="r-lee">Lee, J. D. and See, K. A. (2004). <a href="https://doi.org/10.1518/hfes.46.1.50_30392">Trust in automation: designing for appropriate reliance</a>. Human Factors.</li>
-  <li id="r-geifman">Geifman, Y. and El-Yaniv, R. (2017). <a href="https://arxiv.org/abs/1705.08500">Selective classification for deep neural networks</a>. arXiv:1705.08500.</li>
-  <li id="r-bainbridge">Bainbridge, L. (1983). <a href="https://doi.org/10.1016/0005-1098(83)90046-8">Ironies of automation</a>. Automatica.</li>
-  <li id="r-christiano">Christiano, P. et al. (2017). <a href="https://arxiv.org/abs/1706.03741">Deep reinforcement learning from human preferences</a>. arXiv:1706.03741.</li>
-  <li id="r-ouyang">Ouyang, L. et al. (2022). <a href="https://arxiv.org/abs/2203.02155">Training language models to follow instructions with human feedback</a>. arXiv:2203.02155.</li>
-  <li id="r-shinn">Shinn, N. et al. (2023). <a href="https://arxiv.org/abs/2303.11366">Reflexion: language agents with verbal reinforcement learning</a>. arXiv:2303.11366.</li>
-  <li id="r-argyris">Argyris, C. (1977). <a href="https://hbr.org/1977/09/double-loop-learning-in-organizations">Double loop learning in organizations</a>. Harvard Business Review.</li>
-  <li id="r-wegner">Wegner, D. M. (1987). <a href="https://doi.org/10.1007/978-1-4612-4634-3_9">Transactive memory: a contemporary analysis of the group mind</a>. Theories of Group Behavior.</li>
-  <li id="r-lewis">Lewis, P. et al. (2020). <a href="https://arxiv.org/abs/2005.11401">Retrieval-augmented generation for knowledge-intensive NLP tasks</a>. arXiv:2005.11401.</li>
-  <li id="r-march">March, J. G. (1991). <a href="https://doi.org/10.1287/orsc.2.1.71">Exploration and exploitation in organizational learning</a>. Organization Science.</li>
-  <li id="r-jensen">Jensen, M. C. and Meckling, W. H. (1976). <a href="https://doi.org/10.1016/0304-405X(76)90026-X">Theory of the firm: managerial behavior, agency costs and ownership structure</a>. Journal of Financial Economics.</li>
-  <li id="r-bai">Bai, Y. et al. (2022). <a href="https://arxiv.org/abs/2212.08073">Constitutional AI: harmlessness from AI feedback</a>. arXiv:2212.08073.</li>
-  <li id="r-park">Park, J. S. et al. (2023). <a href="https://arxiv.org/abs/2304.03442">Generative agents: interactive simulacra of human behavior</a>. arXiv:2304.03442.</li>
-  <li id="r-amodei">Amodei, D. et al. (2016). <a href="https://arxiv.org/abs/1606.06565">Concrete problems in AI safety</a>. arXiv:1606.06565.</li>
-  <li id="r-guo">Guo, C. et al. (2017). <a href="https://arxiv.org/abs/1706.04599">On calibration of modern neural networks</a>. arXiv:1706.04599.</li>
-  <li id="r-wang">Wang, Z., Favaro, M. and Clark, J. (2026). <a href="https://www.anthropic.com/institute/scaling-agents">Evidence from scaling agents at Anthropic</a>. The Anthropic Institute, Technical Report.</li>
-  <li id="r-hall">Hall, A., Wang, H., Zou, C., McCain, M. and Ganguli, D. (2026). <a href="https://www.anthropic.com/research/multi-agent-governance">The political economy of multi-agent governance</a>. Anthropic.</li>
-  <li id="r-madras">Madras, D., Pitassi, T. and Zemel, R. (2018). <a href="https://arxiv.org/abs/1711.06664">Predict responsibly: improving fairness and accuracy by learning to defer</a>. arXiv:1711.06664.</li>
-  <li id="r-mozannar">Mozannar, H. and Sontag, D. (2020). <a href="https://arxiv.org/abs/2006.01862">Consistent estimators for learning to defer to an expert</a>. arXiv:2006.01862.</li>
-  <li id="r-ren">Ren, A. Z. et al. (2023). <a href="https://arxiv.org/abs/2307.01928">Robots that ask for help: uncertainty alignment for large language model planners</a>. arXiv:2307.01928.</li>
-  <li id="r-li">Li, B. Z. et al. (2023). <a href="https://arxiv.org/abs/2310.11589">Eliciting human preferences with language models</a>. arXiv:2310.11589.</li>
-  <li id="r-park2024">Park, J. S. et al. (2024). <a href="https://arxiv.org/abs/2411.10109">Generative agent simulations of 1,000 people</a>. arXiv:2411.10109.</li>
-  <li id="r-greenblatt">Greenblatt, R. et al. (2023). <a href="https://arxiv.org/abs/2312.06942">AI control: improving safety despite intentional subversion</a>. arXiv:2312.06942.</li>
-  <li id="r-tversky">Tversky, A. and Kahneman, D. (1974). <a href="https://doi.org/10.1126/science.185.4157.1124">Judgment under uncertainty: heuristics and biases</a>. Science.</li>
-  <li id="r-manzey">Parasuraman, R. and Manzey, D. H. (2010). <a href="https://doi.org/10.1177/0018720810376055">Complacency and bias in human use of automation: an attentional integration</a>. Human Factors.</li>
-  <li id="r-zheng">Zheng, L. et al. (2023). <a href="https://arxiv.org/abs/2306.05685">Judging LLM-as-a-judge with MT-Bench and Chatbot Arena</a>. arXiv:2306.05685.</li>
-  <li id="r-panickssery">Panickssery, A., Bowman, S. R. and Feng, S. (2024). <a href="https://arxiv.org/abs/2404.13076">LLM evaluators recognize and favor their own generations</a>. arXiv:2404.13076.</li>
-  <li id="r-johari">Johari, R., Koomen, P., Pekelis, L. and Walsh, D. (2017). <a href="https://doi.org/10.1145/3097983.3097992">Peeking at A/B tests: why it matters, and what to do about it</a>. KDD 2017.</li>
-  <li id="r-howard">Howard, S. R., Ramdas, A., McAuliffe, J. and Sekhon, J. (2021). <a href="https://doi.org/10.1214/20-AOS1991">Time-uniform, nonparametric, nonasymptotic confidence sequences</a>. Annals of Statistics.</li>
-</ol>
-</div>
 </main>
 
 <footer><div class="in">
-  Agency is a framework for Claude Code, released under the MIT license; the repository is private for now. Mara and Fernbill are fictional, and so is every name and number on the screens; the measured numbers are labelled as such and come from real ledgers. No real person's rules are published here.
+  <p class="big">Agency</p>
+  <p>Agency is a framework for Claude Code, in a private repository; access is given person by person. Mara and Fernbill are fictional, and so is every name and number on the screens; the measured numbers are labelled as such and come from real ledgers. No real person's rules are published here.</p>
+  <p class="note">Set in Inter Tight, JetBrains Mono and VT323, under the SIL Open Font License. Design guide in the repository: design/DESIGN.md.</p>
 </div></footer>
 
-<div class="tip" role="tooltip" id="tip"></div>
+<div class="tip" id="tip" aria-hidden="true"></div>
 <script>
 (function () {
   var tip = document.getElementById('tip');
@@ -1333,6 +448,7 @@ and no audit in d waits for the founder</div>
   }
   function hide() { tip.classList.remove('on'); }
   document.querySelectorAll('.fill[data-tip]').forEach(function (el) {
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.getAttribute('data-tip'));
     el.addEventListener('mousemove', function (e) { show(el, e.clientX, e.clientY); });
     el.addEventListener('mouseleave', hide);
     el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
@@ -1352,9 +468,9 @@ and no audit in d waits for the founder</div>
     var c = el("div", "vcard" + (base ? " base" : ""));
     var n = el("div", "vn"); n.appendChild(link(v.name, v.url)); c.appendChild(n);
     if (v.tagline) c.appendChild(el("div", null, v.tagline));
-    var meta = base ? ["the base" + (v.version ? ", version " + v.version : ""), v.stars + " stars"]
-      : ["by " + v.author, v.stars + " stars", v.ahead != null ? v.ahead + " changes on the base" : "a rewrite", v.keeps_guardrails ? "keeps the guardrails" : "guardrails changed or not said", "updated " + v.pushed];
-    c.appendChild(el("div", "vm", meta.join(" · ")));
+    var meta = base ? ["the base" + (v.version ? ", version " + v.version : ""), (v.stars ? v.stars + " stars" : null)].filter(Boolean)
+      : ["by " + v.author, v.stars ? v.stars + " stars" : null, v.ahead != null ? v.ahead + " changes on the base" : "a rewrite", v.keeps_guardrails ? "keeps the guardrails" : "guardrails changed or not said", "updated " + v.pushed];
+    c.appendChild(el("div", "vm", meta.filter(Boolean).join(" · ")));
     if (v.changes && v.changes.length) { var ul = el("ul"); v.changes.forEach(function (x) { ul.appendChild(el("li", null, x)); }); c.appendChild(ul); }
     if (v.homepage) { var h = el("div", "vm"); h.appendChild(link("Its page", v.homepage)); c.appendChild(h); }
     return c;
@@ -1366,6 +482,45 @@ and no audit in d waits for the founder</div>
     if (!(d.variants || []).length) box.appendChild(el("div", "vcard empty", "No variant yet. Yours could be the first."));
     if (d.forks_total) box.appendChild(el("div", "vcard empty", d.forks_total + " forks in all, listed on " + d.generated + "."));
   }).catch(function () {});
+})();
+</script>
+<script>
+// The knowledge ladder: choosing a rung sends the question down, one rung at a time, and shows the real output there.
+(function () {
+  var fig = document.getElementById("ladder"); if (!fig) return;
+  var body = fig.querySelector(".ladder-body"), where = fig.querySelector(".where");
+  var tabs = fig.querySelectorAll("[role=tab]"), timer = null;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var qEl = document.getElementById("ladder-q"), out = document.getElementById("ladder-out");
+  function paint(n, done) {
+    body.setAttribute("data-stop", n);
+    fig.querySelectorAll(".rungs li").forEach(function (li) { li.classList.toggle("at", +li.getAttribute("data-r") === n); });
+    fig.querySelectorAll(".rungs li").forEach(function (li) { var r = +li.getAttribute("data-r"); li.classList.toggle("passed", r < n); li.classList.toggle("later", r > n); });
+    if (done) {
+      fig.querySelectorAll("[data-out]").forEach(function (c) { c.hidden = c.getAttribute("data-out") !== String(n); });
+      where.textContent = "stops at rung 0" + n;
+    }
+  }
+  function show(n) {
+    clearInterval(timer);
+    tabs.forEach(function (t) { var on = t.getAttribute("data-stop") === String(n); t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+    qEl.textContent = '"' + tabs[n - 1].getAttribute("data-q") + '"';
+    if (still || n === 1) return paint(n, true);
+    var k = 1; paint(1, false); where.textContent = "climbing";
+    timer = setInterval(function () { k += 1; paint(k, k === n); if (k >= n) clearInterval(timer); }, 260);
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () {
+      show(+t.getAttribute("data-stop"));
+      var r = out.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) out.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    });
+    t.addEventListener("keydown", function (e) {
+      var k = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+      if (!k) return; e.preventDefault(); var j = (i + k + tabs.length) % tabs.length; tabs[j].focus(); show(j + 1);
+    });
+  });
+  paint(1, true);
 })();
 </script>
 </body>
