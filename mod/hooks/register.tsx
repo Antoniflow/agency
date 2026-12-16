@@ -2,8 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Measure, Moment, Place, Snapshot, View } from '../types'
-import { here } from './here'
-import { paneTitle } from './name'
+import { follow, isShown as shownIn, retitle, setStatusText, type Spot } from './base/follow'
 import { pane, type Actions } from './view'
 
 // Agency beside the chat. Everything the pane shows comes from `agency.py pane state`, the same data the browser panel
@@ -26,57 +25,31 @@ const MEASURE_MS = 5 * 60_000
 const READ_TIMEOUT_MS = 20_000
 const MEASURE_TIMEOUT_MS = 180_000
 
-let locatedAt = ''
 let isReading = false
 let isMeasuring = false
 let measuredAt = 0
-let statusShown: string | undefined | null = null
 let title = 'Agency'
+let spot: Spot | null = null
+const statusShown = { text: null as string | undefined | null }
 
-async function rootOf($: EngineInterface, dir: string): Promise<string> {
-  try {
-    const ran = await $.process.run(['git', '-C', dir, 'rev-parse', '--show-toplevel'], { timeoutMs: 5_000 })
-    const top = ran.stdout.trim()
-    if (ran.exitCode === 0 && top) return top
-  } catch {
-    // Not a git repository, or no git: the folder itself.
-  }
-  return dir
-}
-
-// The main checkout of the repository, the same from every work folder (git worktree) of it, so the title names the
-// project and not the work folder. A bare or unusual layout falls back to the work folder's own top.
-async function mainOf($: EngineInterface, dir: string, root: string): Promise<string> {
-  try {
-    const ran = await $.process.run(['git', '-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { timeoutMs: 5_000 })
-    const common = ran.stdout.trim()
-    if (ran.exitCode === 0 && common.endsWith('/.git')) return common.slice(0, -'/.git'.length)
-  } catch {
-    // No git, or an old one: the work folder's top.
-  }
-  return root
-}
-
-// Where the open project keeps Agency. The session's folder is read on every refresh, open and click; git is asked
-// again only when that folder changed, or while Agency is not found there yet.
+// Where the open project keeps Agency. The session's folder is read on every refresh, open and click (base/follow);
+// git is asked again only when that folder changed, the install only while Agency is not found there yet.
 async function locate($: EngineInterface): Promise<View> {
-  const dir = await here($)
+  const at = await follow($, spot)
+  spot = at
   const known = await read($, viewA)
-  if (dir === locatedAt && known.installed === true) return known
-  const root = await rootOf($, dir)
+  if (known.root === at.top && known.installed === true) return known
+  const root = at.top
   const was = title
-  title = paneTitle(await mainOf($, dir, root))
+  title = at.title
   const installed = await $.fs.exists(`${root}/.agency/agency.py`)
-  locatedAt = dir
-  const moved = known.root !== '' && known.root !== root
-  if (moved) {
+  if (known.root !== '' && known.root !== root) {
     // Another project: nothing of the last one stays on screen, and its measures are read again.
     measuredAt = 0
     await update($, measureA, () => null)
     await update($, momentA, () => NO_MOMENT)
   }
-  // An open pane takes the new title in place; a pane the person closed stays closed.
-  if (title !== was && (await isShown($))) void $.ui.open({ id: PANE, title })
+  if (title !== was) await retitle($, PANE, title)
   return update($, viewA, v => (v.root === root && v.installed === installed ? v : { ...EMPTY_VIEW, root, installed }))
 }
 
@@ -89,10 +62,7 @@ const failure = (stdout: string, stderr: string, code: number) =>
 
 function setStatus($: EngineInterface, snap: Snapshot | null) {
   const open = snap?.queue.open.length ?? 0
-  const text = open > 0 ? `Agency · ${open} to decide` : undefined
-  if (text === statusShown) return
-  statusShown = text
-  $.ui.status(text)
+  setStatusText($, statusShown, open > 0 ? `Agency · ${open} to decide` : undefined)
 }
 
 // The light state: the queue, the projects, the teams' files. Cheap enough to read every few seconds.
@@ -141,11 +111,7 @@ async function measure($: EngineInterface) {
 }
 
 async function isShown($: EngineInterface) {
-  try {
-    return (await $.ui.panes()).some(p => p.id === PANE)
-  } catch {
-    return false
-  }
+  return shownIn($, PANE)
 }
 
 let lastTick = 0

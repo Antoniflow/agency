@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test, type Engine } from 'claude-code/testing'
 
-import { displayName, paneTitle } from '../hooks/name'
+import { displayName, paneTitle } from '../hooks/base/project'
 
 // Nothing sits beneath the mod: each hook here stands for the engine, and a small fake of `agency.py pane` stands for
 // the tool, answering `pane state` with a snapshot and recording each `pane write` it is handed.
@@ -97,7 +97,10 @@ function snapshot() {
   }
 }
 
-type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number }; root?: string }
+type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number }; root?: string; stored?: string[] }
+
+// A work folder (git worktree) of a repository answers git with the main checkout's common folder, as git does.
+const mainOfDir = (dir: string) => dir.replace(/\/\.claude\/worktrees\/[^/]+$/, '')
 
 function engine(on: On, fake: Fake) {
   mock.clock(on, { now: 1_060_000 })
@@ -111,13 +114,20 @@ function engine(on: On, fake: Fake) {
   })
   on('ui.panes', () => ({ value: [{ id: 'agency', title: 'Agency', isShown: true, isFocused: true, isPlaced: true }] }))
   on('ui.status', () => ({ value: undefined }))
+  // The pane keeps nothing on disk for a work folder: any write to the store is recorded and must not happen.
+  on('store.get', () => ({ value: undefined }))
+  on('store.keys', () => ({ value: [] }))
+  on('store.set', (_, e) => {
+    fake.stored?.push(String(e.key))
+    return { value: undefined }
+  })
   on('fs.exists', (_, e) => ({ value: fake.installed && e.path.endsWith('/.agency/agency.py') }))
   on('process.run', (_, e) => {
     const argv = [...e.argv]
     fake.argv.push(argv)
     const done = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
     if (argv[0] === 'git' && argv.includes('--git-common-dir')) {
-      const common = fake.common ?? { stdout: `${argv[2]}/.git\n`, exitCode: 0 }
+      const common = fake.common ?? { stdout: `${mainOfDir(argv[2] ?? '')}/.git\n`, exitCode: 0 }
       return done(common.stdout, common.exitCode)
     }
     // git -C <dir> rev-parse --show-toplevel: the folder is its own top.
@@ -281,4 +291,56 @@ test('without a project root, the pane reads the session directory', async ($, o
   await opened($)
   expect(fake.titles?.at(-1)).toBe('Agency · Shop')
   expect(fake.argv.some(a => a[0] === 'python3' && a[1] === `${ROOT}/.agency/agency.py`)).toBe(true)
+})
+
+// Real conditions (method team, 16 Dec 2026): the three misses of that day came from a mod that assumed one session,
+// one folder, one repository, and its tests ran a session in one folder only. Here the session lives as it does.
+
+test('real conditions: a session starts in a work folder of one project and moves to work folders of another', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, titles: [], root: '/work/shop/.claude/worktrees/lot-a', stored: [] }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  // The title names the project, never the work folder; the data is the work folder's own agency.py.
+  expect(fake.titles?.at(-1)).toBe('Agency · Shop')
+  const stateReads = () => fake.argv.filter(a => a[0] === 'python3' && a.includes('state') && !a.includes('--measure'))
+  expect(stateReads().at(-1)?.[1]).toBe('/work/shop/.claude/worktrees/lot-a/.agency/agency.py')
+
+  // Another project, in one of its work folders.
+  fake.root = '/code/agency-mode/.claude/worktrees/lot-b'
+  await ui.press({ key: 'refresh' })
+  expect(fake.titles?.at(-1)).toBe('Agency · Agency Mode')
+  expect(stateReads().at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
+  expect(await ui.find({ type: 'Text', text: /^lot-b · / })).toBeDefined()
+  await ui.press({ key: 'p-q1' })
+  const written = fake.argv.filter(a => a[0] === 'python3' && a.includes('write'))
+  expect(written.at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
+
+  // A second work folder of the same project: the data moves, the title stays and the pane is not reopened for it.
+  const opens = fake.titles?.length ?? 0
+  fake.root = '/code/agency-mode/.claude/worktrees/lot-c'
+  await ui.press({ key: 'refresh' })
+  expect(stateReads().at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-c/.agency/agency.py')
+  expect(fake.titles?.length).toBe(opens)
+  expect(fake.stored).toEqual([])
+  await ui.unmount()
+})
+
+test('real conditions: 200 work folders of one repository keep nothing per folder and one title', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, titles: [], root: '/work/shop', stored: [] }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  for (let i = 0; i < 200; i++) {
+    fake.root = `/work/shop/.claude/worktrees/w${i}`
+    await ui.press({ key: 'refresh' })
+  }
+  expect(fake.stored).toEqual([])
+  expect(fake.titles?.every(t => t === 'Agency · Shop')).toBe(true)
+  // Git is asked about a folder once (top and common folder), never again on each read.
+  const gits = fake.argv.filter(a => a[0] === 'git').length
+  expect(gits).toBeLessThanOrEqual(2 * 201)
+  const again = fake.argv.filter(a => a[0] === 'python3' && a.includes('state') && !a.includes('--measure')).at(-1)
+  expect(again?.[1]).toBe('/work/shop/.claude/worktrees/w199/.agency/agency.py')
+  await ui.unmount()
 })
