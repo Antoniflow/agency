@@ -524,6 +524,43 @@ OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"on":true}' "$URL/api/switch")" = 200 ] && ok || ko "switch on from the panel"
 kill "$PANEL" 2>/dev/null; wait "$PANEL" 2>/dev/null
 
+# The pane: the Agency mod in Claude Code reads and clicks through agency.py, never from an agent's shell.
+host() { CLAUDE_CODE_ENTRYPOINT=claude-desktop "$@"; }  # Claude Code's own process, which draws the pane
+expect 2 "an agent's shell does not read the pane" agent $A pane state
+has "never reads or writes it" "the pane refuses an agent's shell"
+expect 2 "an agent's shell does not write through the pane" sh -c "echo '{\"action\":\"switch\",\"on\":false}' | CLAUDECODE=1 $A pane write"
+expect 0 "Claude Code's own process reads the pane" host $A pane state
+printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["ok"] and d["measured"] is False and "open" in d["queue"] and "team" in d, d.keys()' && ok || ko "pane state is the panel's state, without the transcripts"
+expect 0 "the pane's state with the measures" host env AGENCY_TRANSCRIPTS="$TX" $A pane state --measure
+printf '%s' "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["measured"] is True and d["results"]["available"] is True' && ok || ko "pane state --measure reads the transcripts"
+expect 0 "a question for the pane" $A ask design "Dark mode by default?" --predict "No" --choice "Yes" --session s9
+pq2="$($A queue --json | python3 -c 'import json,sys; print([i["id"] for i in json.load(sys.stdin)["items"] if i["question"]=="Dark mode by default?"][0])')"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$pq2\",\"text\":\"No\"}" | host $A pane write)"
+case "$OUT" in *'"ok": true'*recorded*) ok ;; *) ko "the owner answers from the pane: $OUT" ;; esac
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["how"]=="panel" and x["verdict"]=="right", x' "$pq2" && ok || ko "a pane answer is recorded as the panel's click"
+rq2="$($A ask pricing "Raise the Pro plan by two?" --predict "No" --session s9 | head -1)"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$rq2\",\"text\":\"No\"}" | host $A pane write)"; got=$?
+[ "$got" = 2 ] && case "$OUT" in *"never in bulk"*) true ;; *) false ;; esac && ok || ko "a reserved answer from the pane needs its confirmation: $OUT"
+OUT="$(echo "{\"action\":\"answer\",\"id\":\"$rq2\",\"text\":\"No\",\"confirm\":true}" | host $A pane write)"
+case "$OUT" in *recorded*) ok ;; *) ko "a confirmed reserved answer from the pane: $OUT" ;; esac
+OUT="$(echo '{"action":"settings","autonomy":3}' | host $A pane write)"
+case "$OUT" in *"browser panel or the terminal"*) ok ;; *) ko "the pane changes no settings: $OUT" ;; esac
+OUT="$(echo 'not json' | host $A pane write)"
+case "$OUT" in *"one JSON object"*) ok ;; *) ko "the pane refuses what is not a click: $OUT" ;; esac
+did2="$($A queue --json | python3 -c 'import json,sys; xs=[i["id"] for i in json.load(sys.stdin)["items"] if i["type"]=="decision" and i["state"]=="decided"]; print(xs[-1] if xs else "")')"
+if [ -n "$did2" ]; then
+  OUT="$(echo "{\"action\":\"undo\",\"id\":\"$did2\"}" | host $A pane write)"
+  case "$OUT" in *"decision undone"*) ok ;; *) ko "the pane undoes a decision taken alone: $OUT" ;; esac
+else
+  ko "a decision in place to undo from the pane"
+fi
+OUT="$(echo '{"action":"switch","on":false}' | host $A pane write)"
+case "$OUT" in *"off for this clone"*) ok ;; *) ko "switch off from the pane: $OUT" ;; esac
+OUT="$(echo '{"action":"switch","on":true}' | host $A pane write)"
+case "$OUT" in *"on for this clone"*) ok ;; *) ko "switch on from the pane: $OUT" ;; esac
+guard 2 "the pane run from an agent's shell" '{"tool_name":"Bash","tool_input":{"command":"echo {} | python3 .agency/agency.py pane write"}}'
+guard 0 "the browser panel still starts from a shell" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py panel"}}'
+
 # Search, switch, doctor.
 expect 0 "search" $A search buttons mobile
 has "RULES.md" "search finds the rule"

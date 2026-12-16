@@ -19,6 +19,7 @@ The decision queue (everything that waits for the owner, in one place)
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
   panel [--port <n>] [--no-open] [--transcripts <dir>]   the owner's panel in the browser, on this machine only
+  pane state [--measure] | pane write                    the panel's data and clicks for the Agency mod in Claude Code
   deliver --session <id>                                 answers not yet delivered to that session
 
 Big projects (the panel's In progress tab; a small task is never written here)
@@ -274,6 +275,16 @@ def inside_agent():
     process inherits them, whatever wraps the call (script, a pty, a Python subprocess). An answer typed there is the
     agent's, never the owner's. Any one of them is enough, so removing one is not."""
     return any(os.environ.get(m) for m in AGENT_MARKS)
+
+
+SHELL_MARKS = ("CLAUDECODE", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SESSION_ID")
+
+
+def agent_shell():
+    """True in a shell Claude Code started for the agent, a subagent or a hook: those carry CLAUDECODE and the session's
+    marks. Claude Code's own process, which draws the mod's pane and runs its commands, carries CLAUDE_CODE_ENTRYPOINT
+    alone, and its children inherit only that; so the pane asks for the three marks a shell of the agent always has."""
+    return any(os.environ.get(m) for m in SHELL_MARKS)
 
 
 AUDIT_NO = "No, not this"
@@ -797,7 +808,8 @@ def q_answer(qpath, cfg, ident, text, via, session, bulk=False, from_panel=False
 
 
 def q_undo(qpath, cfg, ident, via):
-    via = check_via(via)
+    if via != "panel" or not IN_PANEL:
+        via = check_via(via)
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
         if x["type"] != "decision" or x["state"] != "decided":
@@ -1660,6 +1672,8 @@ def guard(root, data, on=True):
         if ENV_TAMPER.search(cmd):
             return ("Agency: this command touches the variables that tell %s's answers from yours (CLAUDECODE and its "
                     "kin). Refused." % o)
+        if re.search(r"agency\.py\b[^;&|\n]*\bpane\b", cmd):
+            return "Agency: the pane is %s's, clicked beside the chat; it is never run from a shell. Refused." % o
         if re.search(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/api/", cmd):
             return "Agency: the panel is %s's, clicked in their browser; it is never called from a shell. Refused." % o
         if any(re.search(p, rest, re.I) for p in PROTECTED + PROTECTED_SHELL) and WRITE_OPS.search(rest):
@@ -1852,7 +1866,10 @@ def cmd_init(target, owner):
     print("\nNext:\n  1. Three of your rules, in your own words, for example:\n"
           "     python3 %s brain add rule \"New users reach the first result in two minutes\" \"two minutes, no more\"\n"
           "  2. Commit: git add .agency .claude .gitattributes && git commit -m \"Agency\"\n"
-          "  3. Check: python3 %s doctor, then open Claude Code in this folder." % (SELF, SELF))
+          "  3. Check: python3 %s doctor, then open Claude Code in this folder.\n"
+          "  4. The Agency pane beside the chat, once per machine, at a Claude Code prompt:\n"
+          "     /plugin install agency --marketplace Antoniflow/agency\n"
+          "     then /agency opens it. Without Claude Code's mods: python3 %s panel, in the browser." % (SELF, SELF, SELF))
     return 0
 
 
@@ -2705,7 +2722,9 @@ def last_report_text(root):
     return parts[-2], parts[-1].strip()[:20000]
 
 
-def panel_state(root):
+def panel_state(root, measure=True):
+    """What the panel shows. measure False leaves out the transcripts (the Teams measures), which can take seconds on a
+    long history: the mod's pane reads that light state every few seconds and the measured one now and then."""
     cfg = settings(root)
     cd = common_dir(root)
     qpath, rpath = os.path.join(cd, QUEUE_FILE), os.path.join(cd, ROOM_FILE)
@@ -2736,10 +2755,11 @@ def panel_state(root):
     day, report = last_report_text(root)
     due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
     state = read_state(root)
-    tx = transcript_cached(root)
+    tx = transcript_cached(root) if measure else None
     team = teams_data(root, tx)
     return {
         "ok": True, "version": VERSION, "owner": cfg["owner"], "enabled": enabled(root), "today": today(), "now": now(),
+        "measured": measure,
         "project": os.path.basename(root),
         "queue": {"open": opened, "decisions": decisions, "answered": answered, "pending": pending, "latest": latest},
         "settings": {"autonomy": autonomy_of(state), "levels": LEVELS, "auto_open": state.get("auto_open") is True,
@@ -2797,6 +2817,51 @@ def panel_write(root, action, body):
         else:
             raise Refused("Refused: unknown action.")
     return out.getvalue().strip()
+
+
+PANE_BODY_CAP = 8192
+
+
+def cmd_pane(root, args):
+    """The panel for the Agency mod, the pane Claude Code draws beside the chat. `state` prints what the browser panel
+    reads; `write` takes one click as JSON on standard input ({"action": "answer", "id": "q3", "text": "Yes"}) and writes
+    it as the browser panel does, as the owner's click. Both are refused in a shell of the agent: which questions are
+    blind is the owner's to see, and an answer is the owner's to give."""
+    global IN_PANEL
+    if agent_shell():
+        raise Refused("Refused: the pane is %s's, drawn by Claude Code beside the chat; an agent's shell never reads or "
+                      "writes it. Nothing read, nothing written." % settings(root)["owner"])
+    what = args.pop(0) if args else ""
+    if what == "state":
+        measure = flag(args, "--measure")
+        if args:
+            raise Refused("Refused: pane state takes only --measure.")
+        print(json.dumps(panel_state(root, measure), ensure_ascii=False))
+        return 0
+    if what != "write" or args:
+        raise Refused("Refused: pane state [--measure] | pane write (one click as JSON on standard input).")
+    raw = sys.stdin.read(PANE_BODY_CAP + 1)
+    try:
+        if len(raw) > PANE_BODY_CAP:
+            raise ValueError("too long")
+        body = json.loads(raw or "{}")
+        if not isinstance(body, dict):
+            raise ValueError("not an object")
+        action = str(body.pop("action", ""))
+        if action == "settings":
+            raise Refused("Refused: settings are changed in the browser panel or the terminal.")
+        IN_PANEL = True
+        said = panel_write(root, action, body)
+    except Refused as r:
+        print(json.dumps({"ok": False, "error": str(r)}, ensure_ascii=False))
+        return 2
+    except ValueError as e:
+        print(json.dumps({"ok": False, "error": "Refused: the click is one JSON object (%s)." % e}, ensure_ascii=False))
+        return 2
+    finally:
+        IN_PANEL = False
+    print(json.dumps({"ok": True, "message": said}, ensure_ascii=False))
+    return 0
 
 
 def open_url(url):
@@ -3626,6 +3691,8 @@ def main(argv):
             if not str(port).isdigit() or int(port) > 65535:
                 raise Refused("Refused: --port is a number.")
             return cmd_panel(root, int(port), not flag(args, "--no-open"), take(args, "--transcripts"))
+        if cmd == "pane":
+            return cmd_pane(root, args)
         if cmd == "project":
             opts = {"--step": take_all(args, "--step"), "--in": take(args, "--in"), "--left": take(args, "--left"),
                     "--news": take(args, "--news"), "--shared": flag(args, "--shared"),

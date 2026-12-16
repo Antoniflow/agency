@@ -1,0 +1,214 @@
+import type { On } from 'claude-code'
+import { expect, mock, test, type Engine } from 'claude-code/testing'
+
+// Nothing sits beneath the mod: each hook here stands for the engine, and a small fake of `agency.py pane` stands for
+// the tool, answering `pane state` with a snapshot and recording each `pane write` it is handed.
+
+const ROOT = '/work/shop'
+const PANE = {
+  plugin: 'agency',
+  component: 'Pane',
+  requestId: 'agency',
+  props: {
+    title: 'Agency',
+    isFocused: true,
+    bodyColumns: 60,
+    placement: 'dock',
+    scroll: { offset: 0, bodyRows: 40 },
+    view: {},
+  },
+} as const
+const RUN = {
+  command: 'agency',
+  args: '',
+  origin: { kind: 'composer' },
+  presentation: { isFullscreen: true, columns: 120 },
+} as const
+
+function snapshot() {
+  const q = (id: string, more: Record<string, unknown> = {}) => ({
+    id,
+    type: 'question',
+    state: 'open',
+    date: '2026-12-16',
+    ts: 1000,
+    domain: 'copy',
+    question: `Question ${id}?`,
+    predict: 'Start now',
+    choices: ['Create account'],
+    evidence: '',
+    blocking: false,
+    reserved: false,
+    audit: false,
+    blind: false,
+    answer: '',
+    verdict: '',
+    ...more,
+  })
+  return {
+    version: '0.1.0',
+    owner: 'Mara',
+    project: 'shop',
+    enabled: true,
+    now: 1060,
+    measured: false,
+    settings: { since: '2026-12-01' },
+    queue: {
+      open: [
+        q('q1'),
+        q('q2', { domain: 'pricing', question: 'Yearly plan with two months free?', predict: 'Yes', choices: ['No'], reserved: true }),
+        q('q3', { domain: 'design', question: 'Round or square avatars?', predict: 'Round', choices: ['Square'], blind: true }),
+        q('q4', { question: 'Label of the cancel link?', predict: 'Cancel', choices: ['Close'] }),
+      ],
+      decisions: [{ ...q('q5'), type: 'decision', state: 'decided', question: 'Label of the save button?', predict: 'Save' }],
+      pending: [],
+      latest: [],
+    },
+    projects: {
+      open: [
+        {
+          id: 'onboarding',
+          title: 'New onboarding',
+          news: 'Two screens of four done',
+          steps: [
+            { title: 'Screens', state: 'doing' },
+            { title: 'Real-user test', state: 'waiting' },
+          ],
+          estimate: { ratio: 0.5, rest: 40, mood: 'waiting', news_at: 1000 },
+          lots: [],
+        },
+      ],
+      finished: [],
+    },
+    team: { members: [{ id: 'copy', group: 'Words', status: 'active', missions: null, last: '2026-12-15', description: '' }], signals: [], counted: false },
+    results: { available: false },
+    domains: [{ domain: 'copy', right: 3, judged: 4, streak: 3, earned: false, reserved: false, why: '' }],
+    judged: 4,
+    right: 3,
+    streak_needed: 5,
+    blind_needed: 2,
+    brain: { lines: 3, bytes: 400, cap: 12000, annexes: [] },
+    room: [],
+    bets: [],
+    report: { date: '', due: true },
+    notes: { behaviours: [] },
+  }
+}
+
+type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean }
+
+function engine(on: On, fake: Fake) {
+  mock.clock(on, { now: 1_060_000 })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.cwd', () => ({ value: ROOT }))
+  on('command.register', () => ({ value: { command: 'agency' } }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.panes', () => ({ value: [{ id: 'agency', title: 'Agency', isShown: true, isFocused: true, isPlaced: true }] }))
+  on('ui.status', () => ({ value: undefined }))
+  on('fs.exists', (_, e) => ({ value: fake.installed && e.path === `${ROOT}/.agency/agency.py` }))
+  on('process.run', (_, e) => {
+    const argv = [...e.argv]
+    fake.argv.push(argv)
+    const done = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+    if (argv[0] === 'git') return done(`${ROOT}\n`)
+    if (argv.includes('state')) return done(JSON.stringify(snapshot()))
+    if (argv.includes('write')) {
+      const body = JSON.parse(e.init?.stdin ?? '{}') as Record<string, unknown>
+      fake.writes.push(body)
+      if (body.action === 'answer' && body.id === 'q4' && body.text === 'Close') {
+        return done(JSON.stringify({ ok: false, error: 'Refused: q4 no longer waits for an answer (answered).' }), 2)
+      }
+      return done(JSON.stringify({ ok: true, message: `${String(body.id ?? 'all')}: answer recorded, prediction right.` }))
+    }
+    return done('', 2)
+  })
+}
+
+async function opened($: Engine) {
+  await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true })
+  await $.command.run(RUN)
+}
+
+test('the pane reads Agency through agency.py and shows the four places, on every surface', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  // The data comes from the tool, never from reading Agency's files.
+  expect(fake.argv.some(a => a[0] === 'python3' && a[1] === `${ROOT}/.agency/agency.py` && a.includes('pane') && a.includes('state'))).toBe(true)
+  for (const surface of ['terminal', 'desktop'] as const) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    for (const name of ['In Progress', 'To Decide', 'Teams', 'Learning']) {
+      expect(await ui.find({ type: 'Text', text: name })).toBeDefined()
+    }
+    expect(await ui.find({ type: 'Text', text: /4 questions are waiting/ })).toBeDefined()
+    expect(await ui.find({ key: 'p-q1' })).toBeDefined()
+    // A blind question shows its answers in a fixed order, and no recommended one.
+    expect(await ui.find({ key: 'p-q3' })).toBeUndefined()
+    expect((await ui.find({ key: 'a-q3-0' }))?.props.label).toBe('Round')
+    await ui.press({ key: 'place-progress' })
+    expect(await ui.find({ type: 'Text', text: 'New onboarding' })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /waits on you/ })).toBeDefined()
+    await ui.press({ key: 'place-learning' })
+    expect(await ui.find({ type: 'Text', text: /3 right of 4/ })).toBeDefined()
+    await ui.press({ key: 'place-decide' })
+    await ui.unmount()
+  }
+})
+
+test('an answer goes through agency.py pane write, as the browser panel writes it', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'p-q1' })
+  expect(fake.writes).toEqual([{ action: 'answer', id: 'q1', text: 'Start now' }])
+  expect(await ui.find({ type: 'Text', text: /q1: answer recorded/ })).toBeDefined()
+
+  // Your own words.
+  await ui.press({ key: 'o-q4' })
+  await ui.input({ key: 'free-q4', text: '  Never mind  ' })
+  expect(fake.writes.at(-1)).toEqual({ action: 'answer', id: 'q4', text: 'Never mind' })
+
+  // A reserved question asks for its own confirmation before anything is written.
+  await ui.press({ key: 'p-q2' })
+  expect(fake.writes).toHaveLength(2)
+  await ui.press({ key: 'yes-q2' })
+  expect(fake.writes.at(-1)).toEqual({ action: 'answer', id: 'q2', text: 'Yes', confirm: true })
+
+  // Follow the recommendations: only what is neither reserved nor blind.
+  await ui.press({ key: 'follow-all' })
+  expect(fake.writes.at(-1)).toEqual({ action: 'accept-all', ids: ['q1', 'q4'] })
+
+  // Undo a decision taken alone.
+  await ui.press({ key: 'undo-q5' })
+  expect(fake.writes.at(-1)).toEqual({ action: 'undo', id: 'q5' })
+  await ui.unmount()
+})
+
+test('a refusal from agency.py is shown as it was said', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  await ui.press({ key: 'c-q4-0' })
+  expect(fake.writes).toEqual([{ action: 'answer', id: 'q4', text: 'Close' }])
+  const said = await ui.find({ type: 'Text', text: /no longer waits/ })
+  expect(said?.props.color).toBe('error')
+  // Another choice of a reserved question is its own confirmation, as in the browser panel.
+  await ui.press({ key: 'c-q2-0' })
+  expect(fake.writes.at(-1)).toEqual({ action: 'answer', id: 'q2', text: 'No', confirm: true })
+  await ui.unmount()
+})
+
+test('without Agency in the project, the pane says how to install it', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: false }
+  engine(on, fake)
+  await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true })
+  const said = await $.command.run(RUN)
+  expect(JSON.stringify(said)).toMatch(/not installed/)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ type: 'Text', text: /not installed in this project/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /agency.py init/ })).toBeDefined()
+  expect(fake.argv.some(a => a[0] === 'python3')).toBe(false)
+  await ui.unmount()
+})

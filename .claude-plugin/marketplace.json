@@ -1,0 +1,16 @@
+{
+  "name": "agency",
+  "owner": {
+    "name": "Antoniflow"
+  },
+  "metadata": {
+    "description": "Agency, a chief of staff for your Claude Code agents, as a mod beside the chat."
+  },
+  "plugins": [
+    {
+      "name": "agency",
+      "source": "./mod",
+      "description": "Agency beside the chat: what is in progress, the questions to decide with the answer predicted, your teams, and what the system learns."
+    }
+  ]
+}
