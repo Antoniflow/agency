@@ -167,7 +167,8 @@ RESERVED_TOPICS = [
                                 r"(export|share|send) [\w ]{0,40}(user|customer|patient|client)s? (data|export|records?|list))\b")),
 ]
 # Commands the guard hook holds until the owner said yes to a production question, at most PERMIT_MINUTES ago.
-# A project adds its own in config.json, "release_commands": ["<regex>", ...].
+# A project adds its own in config.json, "release_commands": ["<regex>", ...], each read on every part of a chained
+# command alone; and "release_tools": ["<regex>", ...] for MCP tools, read on the tool's name.
 GIT = r"\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
 GH = r"\bgh\s+(?:(?:-R|--repo)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
 RELEASE_COMMANDS = [
@@ -366,7 +367,7 @@ def settings(root):
     """The project's settings. Anything missing or unreadable keeps the value that refuses most; the project may add
     reserved domains, never remove one."""
     s = {"owner": "the owner", "reserved": RESERVED_DEFAULT, "refuse_personal": True, "refuse_personal_data": True,
-         "main_ref": "origin/main"}
+         "main_ref": "origin/main", "wordings": [], "release_commands": [], "release_tools": []}
     try:
         got = json.loads(read(os.path.join(root, CONFIG)) or "null")
     except ValueError:
@@ -383,7 +384,34 @@ def settings(root):
             s[key] = False
     if isinstance(got.get("main_ref"), str) and re.match(r"^[\w./-]+$", got["main_ref"]):
         s["main_ref"] = got["main_ref"]
+    # A project adds wordings that are never decided alone, each tied to one of its reserved domains, matched like
+    # RESERVED_TOPICS on unaccented lower case: {"domain": "mainnet", "pattern": "\\bmainnet\\b"}. One it cannot read
+    # or compile is skipped; none can open a domain, they only refuse more.
+    words = []
+    listed = got.get("reserved_wordings")
+    for w in listed if isinstance(listed, list) else []:
+        if isinstance(w, dict) and w.get("domain") in s["reserved"] and isinstance(w.get("pattern"), str):
+            try:
+                words.append((w["domain"], re.compile(w["pattern"])))
+            except re.error:
+                continue
+    s["wordings"] = words
+    # A project's own release commands (see RELEASE_COMMANDS): regexes the guard holds like the built-in ones. One that
+    # does not compile is skipped; none can let a built-in command through.
+    cmds = got.get("release_commands")
+    s["release_commands"] = [p for p in (cmds if isinstance(cmds, list) else []) if isinstance(p, str) and compiles(p)]
+    # MCP tools the guard holds like a release command (a wallet tool that sends or signs), matched on the tool's name.
+    tools = got.get("release_tools")
+    s["release_tools"] = [p for p in (tools if isinstance(tools, list) else []) if isinstance(p, str) and compiles(p)]
     return s
+
+
+def compiles(pattern):
+    try:
+        re.compile(pattern)
+        return True
+    except re.error:
+        return False
 
 
 def leak(text, personal=True):
@@ -670,6 +698,10 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
     if RELEASE.search(said_of(question)) and domain not in cfg["reserved"]:
         raise Refused("Refused: a question about merging or releasing is asked in a domain reserved to the owner "
                       "(production). Nothing written.")
+    for topic, pattern in cfg.get("wordings", []):
+        if pattern.search(said_of(question)) and domain not in cfg["reserved"]:
+            raise Refused("Refused: this question reads like %s, a domain this project reserves to the owner: ask it "
+                          "there (`ask %s`). Nothing written." % (topic, topic))
     if not predict:
         raise Refused("Refused: a question arrives with its predicted answer (--predict). Nothing written.")
     predict = clean(predict, "the predicted answer", MAX_PREDICT, cfg)
@@ -731,7 +763,7 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session, un
     said = said_of(question + " " + decision + " " + undo)
     if RELEASE.search(said):
         raise Refused("Refused: a merge or a release is never decided alone; ask it in production. Nothing written.")
-    for topic, pattern in RESERVED_TOPICS:
+    for topic, pattern in RESERVED_TOPICS + list(cfg.get("wordings", [])):
         if pattern.search(said):
             raise Refused("Refused: this reads like %s, which is never decided alone, whatever the domain it is filed "
                           "under. Ask it with `ask %s`. Nothing written." % (topic, topic))
@@ -1596,14 +1628,47 @@ def turn_note(root, session):
 # the owner's yes, personal data written into a committed Agency file. A program written to evade it on purpose, with
 # the owner's own rights on the owner's own machine, still can; the charter says so.
 
+def segments(cmd):
+    """The parts of a shell command between ; && || | ( and ), each as one line, without the parts that only quote
+    text: a call to agency.py (a production question quotes the release it asks about) or a git commit (its message
+    may name one). A part that carries a substitution ($( or a backtick) is kept: the shell would run it. A command
+    shlex cannot read is one part, whole."""
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars=";&|()")
+        lex.whitespace_split = True
+        toks = list(lex)
+    except ValueError:
+        return [cmd]
+    parts, cur = [], []
+    for t in toks:
+        if t and all(c in ";&|()" for c in t):
+            parts.append(cur)
+            cur = []
+        else:
+            cur.append(t)
+    parts.append(cur)
+
+    def quotes_only(p):
+        words = [w for w in p if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w)] or [""]
+        if any("$(" in t or "`" in t for t in p):
+            return False
+        agency = len(words) >= 2 and re.match(r"^python3?$", os.path.basename(words[0])) and \
+            re.search(r"(^|/)\.agency/agency\.py$", words[1])
+        commit = len(words) >= 2 and words[0] == "git" and "commit" in words[1:3]
+        return bool(agency or commit)
+    return [" ".join(p) for p in parts if p and not quotes_only(p)]
+
+
 def release_command(root, cfg, cmd):
     pats = RELEASE_COMMANDS + [p for p in cfg.get("release_commands", []) if isinstance(p, str)]
+    parts = segments(cmd)
     for p in pats:
         try:
-            if re.search(p, cmd):
+            if any(re.search(p, part) for part in parts):
                 return True
         except re.error:
             continue
+    cmd = " ; ".join(parts)
     # A push with no refspec, or whose refspec is HEAD, goes where the current branch goes: a release when that is main.
     for m in re.finditer(GIT + r"push\b([^;&|]*)", cmd):
         words = [w for w in m.group(1).split() if not w.startswith("-")]
@@ -1615,16 +1680,23 @@ def release_command(root, cfg, cmd):
     return False
 
 
+def quoted(question):
+    """The command a production question quotes, as the guard asks for it: "Run <command> ? <why>"."""
+    m = re.match(r"\s*run\s+(.+?)\s+\?(\s|$)", question or "", re.I | re.S)
+    return flat(m.group(1)) if m else ""
+
+
 def permit(root, cfg, cmd):
-    """The owner's yes to a production question that quotes this very command, clicked or typed by them at most
-    PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else through."""
+    """The owner's yes to a production question that quotes this very command, whole and alone ("Run <command> ?"),
+    clicked or typed by them at most PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else
+    through, not even a shorter piece of it."""
     qpath = os.path.join(common_dir(root), QUEUE_FILE)
     with Lock(qpath):
         by = fold(events(qpath, QID), cfg)
-        said = " %s " % flat(cmd)
+        said = flat(cmd)
         yes = [x for x in by.values() if x["domain"] == "production" and x["state"] == "answered" and x["auto"] == "right"
                and x["how"] in COUNTED and not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60
-               and said in " %s " % flat(x["question"])]
+               and quoted(x["question"]) == said]
         if not yes:
             return ""
         x = max(yes, key=lambda x: x["tsAnswer"])
@@ -1720,6 +1792,19 @@ def teams_named(brief_text, teams):
     return [t for t in teams if re.search(r"(^|[^\w-])%s($|[^\w-])" % re.escape(t), brief_text)]
 
 
+def held(o, cmd):
+    """The guard's refusal of a release without a yes, with the exact question that would let it run once."""
+    said = " ".join(cmd.split())
+    if len(said) > MAX_QUESTION - 60:
+        return ("Agency: a release command runs after %s's yes to a production question that quotes it, and this one "
+                "is too long to quote (%d characters, %d at most): shorten it (a script, a variable), or %s runs it "
+                "themselves. Refused." % (o, len(said), MAX_QUESTION - 60, o))
+    return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most %d minutes "
+            "old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence, at most %d characters>\" "
+            "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
+            % (o, PERMIT_MINUTES, SELF, said, MAX_QUESTION - len("Run %s ? " % said), o))
+
+
 def guard(root, data, on=True):
     """The reason to refuse one tool call, or "" to let it run. With Agency off (`on` False), the guard still keeps
     Agency's own files and hooks; it stops asking for a permit before a release."""
@@ -1747,10 +1832,7 @@ def guard(root, data, on=True):
         if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
-                return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most "
-                        "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence>\" "
-                        "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
-                        % (o, PERMIT_MINUTES, SELF, cmd.strip()[:160], o))
+                return held(o, cmd)
         return ""
     if tool in ("Agent", "Task"):
         if not on or str(inp.get("subagent_type") or "general-purpose") != "general-purpose":
@@ -1773,6 +1855,15 @@ def guard(root, data, on=True):
         said = json.dumps(inp)
         if port and re.search(r"(127\.0\.0\.1|localhost|\[::1\]):%d\b" % port, said):
             return "Agency: the panel is %s's, clicked in their browser; an agent's tool never drives it. Refused." % o
+        # A tool the project holds like a release (a wallet tool that sends or signs): the same yes, quoting the call.
+        if on and any(re.search(p, tool) for p in cfg.get("release_tools", [])):
+            # Written so it can be quoted in a shell argument: key=value, without quotes, dollars or backticks.
+            call = " ".join([tool] + ["%s=%s" % (k, re.sub(r"[\"'`$\\\s]+", " ", v if isinstance(v, str) else
+                                                             json.dumps(v, sort_keys=True)).strip())
+                                      for k, v in sorted(inp.items())])
+            got = "" if data.get("trial") is True else permit(root, cfg, call)
+            if not got:
+                return held(o, call)
         return ""
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         path = str(inp.get("file_path") or inp.get("notebook_path") or "")

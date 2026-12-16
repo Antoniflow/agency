@@ -139,6 +139,41 @@ expect 2 "production can never be decided alone" $A decide production "Merge it?
 expect 2 "a price is never decided alone, whatever the domain" $A decide copy "Button label: Pro at 12 per month?" --decision "Pro, 12 a month" --undo "Old label"
 expect 2 "a price in dollars is never decided alone" $A decide copy "Set the Pro plan?" --decision 'Pro is $19' --undo "Back to 15"
 expect 2 "a merge is never decided alone, whatever the domain" $A decide copy "Merge the new upgrade flow?" --decision "Merged" --undo "Revert"
+# A project's own reserved wordings (a variant's mainnet, keys, funds): refused under any domain, asked only in a reserved one.
+cp .agency/config.json "$TMP/config.keep"
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["reserved_domains"] = ["mainnet"]
+c["reserved_wordings"] = [{"domain": "mainnet", "pattern": r"\bmainnet\b"}, {"domain": "copy", "pattern": r"\bbutton\b"},
+                          {"domain": "mainnet", "pattern": "(unclosed"}]
+json.dump(c, open(p, "w"), indent=2)
+PY
+expect 2 "a project wording is never decided alone, whatever the domain" $A decide copy "Label of the bridge link?" --decision "Bridge to mainnet" --undo "Old label"
+has "reads like mainnet" "the refusal names the reserved domain"
+expect 2 "a project wording is asked in a reserved domain only" $A ask copy "Bridge the vault on mainnet now?" --predict "Not yet"
+expect 0 "it is asked in its reserved domain" $A ask mainnet "Bridge the treasury on mainnet?" --predict "Not yet" --session s1
+has "rank: reserved" "a project's reserved domain ranks as reserved"
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+expect 0 "a wording tied to a domain that is not reserved is ignored, a broken pattern is skipped" $A ask scratch "Which button colour on the card hover?" --predict "Blue" --session s1
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+# A project's own release commands, from config.json, are held like the built-in ones; a broken pattern is skipped.
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["release_commands"] = [r"\bshipit\s+--live\b", "(unclosed"]
+c["release_tools"] = [r"^mcp__wallet__send", "(unclosed"]
+json.dump(c, open(p, "w"), indent=2)
+PY
+guard 2 "a project's own release command is held" '{"tool_name":"Bash","tool_input":{"command":"shipit --live now"}}'
+guard 0 "the same tool without the release flag runs" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry"}}'
+guard 2 "each part of a chained command is read alone" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry && shipit --live"}}'
+guard 2 "a project's release tool is held" '{"tool_name":"mcp__wallet__send_transaction","tool_input":{"to":"0x1","value":"1"}}'
+echo "$OUT" | grep -qF 'ask production "Run mcp__wallet__send_transaction to=0x1 value=1 ?' && ok || ko "the refusal quotes the tool call: $OUT"
+guard 0 "a tool that only reads runs" '{"tool_name":"mcp__wallet__get_balance","tool_input":{"address":"0x1"}}'
+guard 0 "a commit message that names a release runs" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"never run gh pr merge by hand\""}}'
+guard 2 "a commit message that runs a release does not" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(gh pr merge 3)\""}}'
+cp "$TMP/config.keep" .agency/config.json
 expect 2 "a release is never decided alone" $A decide copy "Cut a release?" --decision "Released v2" --undo "Roll back"
 expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short" --undo "Old text"
 expect 2 "a decision says how it is undone" $A decide copy "Button label for signup?" --decision "Start now"
@@ -298,12 +333,27 @@ guard 2 "a merge without the owner's yes" '{"tool_name":"Bash","tool_input":{"co
 guard 2 "a force push without it" '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feature"}}'
 guard 2 "a bare push on main" '{"tool_name":"Bash","tool_input":{"command":"git push"}}'
 guard 0 "a feature branch pushed" '{"tool_name":"Bash","tool_input":{"command":"git push origin feature"}}'
-expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash now?" --predict "Yes" --choice "Not now" --session s5
+# The production question the guard suggests quotes the release: the guard lets that question through, not a release
+# hidden behind it, and quotes the whole command so the owner's yes can match it (found by the Agency for Base run).
+guard 0 "the production question the guard suggests passes the guard" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"Run gh pr merge 3 --squash ? the tests are green\" --predict \"Yes\" --choice \"Not now\""}}'
+guard 2 "a release run by substitution inside an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"$(gh pr merge 3)\" --predict Yes"}}'
+guard 2 "a release after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py doctor; gh pr merge 3"}}'
+guard 2 "a release piped after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py queue && gh pr merge 3"}}'
+LONGCMD="gh pr merge 3 --squash --subject 'Onboarding: first result in two minutes, the welcome screen, the empty states and the retry' --body-file notes/merge.md"
+guard 2 "a long release, held" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD\"}}"
+echo "$OUT" | grep -qF -- "--body-file notes/merge.md ?" && ok || ko "the suggested question quotes the whole command: $OUT"
+guard 2 "a release too long to quote" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD\"}}"
+echo "$OUT" | grep -q "too long to quote" && ok || ko "a release too long to quote says so: $OUT"
+expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash ? the branch is green" --predict "Yes" --choice "Not now" --session s5
 pid="$(echo "$OUT" | head -1)"
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review
 guard 0 "the merge runs on the owner's yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 guard 2 "one yes, one release" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash, second try?" --predict "Yes" --choice "Not now" --session s5
+expect 0 "a longer command asked" $A ask production "Run gh pr merge 7 --squash --delete-branch ? the branch is green" --predict "Yes" --choice "Not now" --session s5
+term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
+guard 2 "a yes to a long command does not permit a shorter piece of it" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7"}}'
+guard 0 "it permits the command it quotes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7 --squash --delete-branch"}}'
+expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash ? second try" --predict "Yes" --choice "Not now" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to one command lets no other through" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 4 --squash"}}'
 expect 0 "a yes relayed from the chat" $A ask production "Publish v2 now?" --predict "Yes" --session s5
@@ -582,6 +632,8 @@ OUT="$(echo '{"action":"settings","autonomy":3}' | host $A pane write)"
 case "$OUT" in *"browser panel or the terminal"*) ok ;; *) ko "the pane changes no settings: $OUT" ;; esac
 OUT="$(echo 'not json' | host $A pane write)"
 case "$OUT" in *"one JSON object"*) ok ;; *) ko "the pane refuses what is not a click: $OUT" ;; esac
+# Its own decision to undo, so the random audit draws above never leave none.
+earn onboarding >/dev/null; decide_ok onboarding "Label of the welcome button?" >/dev/null
 did2="$($A queue --json | python3 -c 'import json,sys; xs=[i["id"] for i in json.load(sys.stdin)["items"] if i["type"]=="decision" and i["state"]=="decided"]; print(xs[-1] if xs else "")')"
 if [ -n "$did2" ]; then
   OUT="$(echo "{\"action\":\"undo\",\"id\":\"$did2\"}" | host $A pane write)"
