@@ -1,0 +1,11 @@
+{
+  "name": "Agency",
+  "kind": "base",
+  "tagline": "The base: a team of agents that learns to decide like its founder.",
+  "author": "Antoniflow",
+  "base": "Antoniflow/agency",
+  "base_version": "0.1.0",
+  "changes": [],
+  "homepage": "",
+  "keeps_guardrails": true
+}

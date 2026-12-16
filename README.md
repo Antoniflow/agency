@@ -134,6 +134,16 @@ On the larger of the two private deployments (24 Nov to 15 Dec 2026, one founder
 
 The full list, with the guard that answers each risk, is in the [charter](template/.agency/CHARTER.md).
 
+## Make it yours
+
+Agency is a base meant to be forked. Make your own version, name it, change what it does, and it shows up next to the base:
+
+1. Fork this repository.
+2. Edit [`variant.json`](variant.json): `"kind": "variant"`, its name, a one-line tagline, up to five lines on what it changes, and whether it keeps the guardrails.
+3. Add the topic `agency-variant` to your repository.
+
+Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Repository
 
 | Path | What it is |
@@ -143,12 +153,14 @@ The full list, with the guard that answers each risk, is in the [charter](templa
 | [`examples/minimal/`](examples/minimal) | A fictional founder's brain and a two-minute scripted tour |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts so far, and what comes next |
 | [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` |
+| [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
+| [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |
 
 ## What's next
 
 - **A held-out evaluation:** replay past questions against successive versions of a brain, so accuracy measures the brain and not the choice of questions.
 - **An independent judge for free answers:** a second model scores free-text answers blind to the prediction, and its agreement with the asking session is reported.
-- **First-time-right per request:** the share of requests the founder accepts without a correction, the measure Agency is meant to raise.
+- **A judged first-time-right:** the panel's Results already measure the share of requests the founder accepts without a correction, but a keyword rule decides what counts as a correction; next, a model judges it, and its agreement with the founder is reported.
 
 ## License
 

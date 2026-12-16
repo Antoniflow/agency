@@ -1,0 +1,25 @@
+# Once a week, list the variants of this repository (its forks and the repositories tagged agency-variant) into
+# site/variants.json, which the project page shows. Runs on the original repository only: a fork lists its own forks
+# by turning it on in its own Actions settings.
+name: variants
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  list:
+    if: ${{ !github.event.repository.fork }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/variants.py --repo "${{ github.repository }}" --out site/variants.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          git diff --quiet site/variants.json && exit 0
+          git config user.name "agency-variants"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Variants: weekly list" site/variants.json
+          git push -q
