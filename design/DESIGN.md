@@ -197,7 +197,7 @@ is shown as the scene's headline, in Grotesk 500, sentence case, set where the p
 
 ## The launch site
 
-Art direction for `site/`. One promise, shown before it is explained: agents find the answer before they ask you.
+Art direction for `site/`. One promise, shown before it is explained: clone your brain. Agency learns how you decide, and the gains compound.
 
 - **One arc, one idea per section.** The order is: hero, the problem shown as a before and after, the knowledge ladder, how it learns, one screen per panel tab, install, variants, then the science, which closes the page. A term is defined where it is first used, never in a glossary. Every section opens with a mono label and a Title Case headline written in the markup, never made by `text-transform`.
 - **Show the mechanism.** The ladder is the one interactive figure. Each rung is a control. Choosing one steps the question down the rungs and prints the real output of `agency.py` at the rung where it stops.

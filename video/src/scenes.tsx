@@ -78,7 +78,7 @@ export const EndCard: React.FC = () => {
       <div style={{ position: "absolute", left: tall ? 72 : 100, top: tall ? 520 : 190, width: tall ? 936 : 1400 }}>
         <div style={{ font: `500 ${tall ? 200 : 220}px/.85 ${FONT.grotesk}`, color: C.ink, letterSpacing: "-.01em" }}>Agency</div>
         <div style={{ marginTop: tall ? 70 : 64, font: `500 ${tall ? 72 : 64}px/1 ${FONT.grotesk}`, color: C.ink, textWrap: "balance" } as React.CSSProperties}>
-          Your agents find the answer before they ask you
+          Clone your brain
         </div>
         <div style={{ marginTop: tall ? 64 : 56, display: "inline-block", background: C.ink, color: C.paper, font: `400 ${tall ? 44 : 36}px/1 ${FONT.mono}`, letterSpacing: ".04em", padding: tall ? "16px 22px" : "14px 20px" }}>
           A mod for Claude Code

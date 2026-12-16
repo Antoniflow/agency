@@ -1,14 +1,16 @@
 <h1 align="center">Agency</h1>
 
 <p align="center">
-  <strong>Your agents find the answer before they ask you.</strong>
+  <strong>Clone your brain into your agents.</strong>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-Your agents work blind. The context they need already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.
+Agency learns how you decide from every answer you give, and your agents grow more autonomous with each one: they ask less, decide more, and the gains in speed, quality and impact compound.
+
+It starts with why they ask. Your agents work blind. The context they need already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.
 
 Agency is for the solo founder building a product with [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). It gives every agent a ladder to climb before a question reaches you:
 
