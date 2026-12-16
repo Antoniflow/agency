@@ -1,12 +1,12 @@
 {
   "generated": "2026-12-16",
   "base": {
-    "name": "agency",
-    "tagline": "",
+    "name": "Agency",
+    "tagline": "The base: a team of agents that learns to decide like its founder.",
     "repo": "Antoniflow/agency",
     "url": "https://github.com/Antoniflow/agency",
     "stars": 0,
-    "version": ""
+    "version": "0.1.0"
   },
   "forks_total": 0,
   "variants": []
