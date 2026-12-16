@@ -225,7 +225,7 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
 | [`examples/minimal/`](examples/minimal) | A fictional founder's brain, a scripted tour and the panel on a fictional week |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts so far, and what comes next |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (269 checks) |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (271 checks) |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
 | [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |

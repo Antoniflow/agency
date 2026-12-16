@@ -968,7 +968,7 @@ def domain_rows(root, cfg, qpath):
 def cmd_domains(root, cfg, qpath, as_json):
     rows = domain_rows(root, cfg, qpath)
     if as_json:
-        print(json.dumps({"ok": True, "streak_needed": STREAK, "domains": rows}, ensure_ascii=False))
+        print(json.dumps({"ok": True, "streak_needed": STREAK, "blind_needed": BLIND_NEEDED, "domains": rows}, ensure_ascii=False))
         return 0
     if not rows:
         print("No prediction scored yet.")
@@ -2744,7 +2744,7 @@ def panel_state(root):
                      "review_days": REVIEW_DAYS},
         "projects": project_view(projects_read(os.path.join(cd, PROJECTS_FILE)), now()),
         "team": team, "results": results_data(root, tx, team["members"]), "bets": bets_data(root),
-        "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK,
+        "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK, "blind_needed": BLIND_NEEDED,
         "room": threads, "teams": teams(root),
         "notes": {"behaviours": behaviours, "events": len(scored), "faults": len(faults)},
         "brain": {"text": brain_text(root, cfg), "bytes": len(raw.encode("utf-8")), "cap": BRAIN_CAP,

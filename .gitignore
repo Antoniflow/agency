@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .vercel
+video/node_modules/
+video/out/
+video/public/music.wav

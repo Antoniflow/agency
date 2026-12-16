@@ -148,6 +148,7 @@ decide_ok copy "Button label for signup?" && ok || ko "copy decides alone: $OUT"
 grep -q '| self | decided | q[0-9]*$' .agency/predictions.md && ok || ko "a self line is written with its id"
 expect 0 "domains" $A domains
 has "copy             EARNED" "copy shows as earned"
+expect 0 "domains as JSON say how many blind rights a streak needs" $A domains --json; has '"blind_needed": 2' "blind rights needed"
 OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 has "earned domains: copy" "the brief grants the earned domain"
 

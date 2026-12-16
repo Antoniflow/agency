@@ -247,6 +247,9 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
   .formula { font-size: 14.5px; }
   .research { font-size: 16.5px; }
 }
+.film { margin: 30px auto 36px; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: #000; }
+.film figcaption { font-family: var(--sans); font-size: 15px; color: var(--muted); margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
 </style>
 </head>
@@ -265,6 +268,15 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
 <div class="col">
 <p class="kicker">Open-source framework for Claude Code · draft of December 16, 2026 · repository private for now</p>
 <h1>Agency: build your product alone, with agents that learn how you decide</h1>
+</div>
+<figure class="film wide">
+  <video controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency in two minutes">
+    <source src="media/agency.mp4" type="video/mp4">
+    <track kind="captions" src="media/agency.vtt" srclang="en" label="English">
+  </video>
+  <figcaption>Agency in two minutes, with sound. The panels show fictional demo data; captions are burned in.</figcaption>
+</figure>
+<div class="col">
 
 <p class="lead">You are building a product on your own. With Claude Code you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon. What you cannot staff is the company around them: someone who knows how you decide what your product is, a team that helps itself before it interrupts you, and one place where only your calls wait: the price, the launch, what ships. Agency is that company: one Python file and a folder of plain text, added to your product's repository.</p>
 <p class="plainwords"><b>In plain words.</b> A <em>domain</em> is a kind of decision: copy, design, pricing. A <em>prediction</em> is the answer the agent bets you will give. A <em>streak</em> is how many predictions in a row matched your answer in one domain. The <em>brain</em> is a short file of your rules, in your words. The <em>queue</em> is the list of questions waiting for you. A <em>ledger</em> is a plain text file in git that keeps every scored prediction. A <em>wave</em> is a batch of work that ships together.</p>
