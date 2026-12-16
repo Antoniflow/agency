@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpha: an agent that learns to decide like its founder</title>
+<meta name="description" content="Alpha is a framework for Claude Code that keeps a founder's decision rules in their own words, predicts the founder's answer before every question, and earns autonomy domain by domain.">
+<meta name="robots" content="noindex">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --text: #191919;
+  --muted: #5f5f5f;
+  --rule: #e4e4e4;
+  --soft: #f5f5f3;
+  --code: #f3f3f1;
+  --accent: #1f6fd1;
+  --bar: #257de0;
+  --bar-muted: #b9b9b9;
+  --wrong: #c8c8c8;
+  --serif: "Iowan Old Style", "Charter", "Source Serif Pro", Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #141414;
+    --text: #ececec;
+    --muted: #a3a3a3;
+    --rule: #2e2e2e;
+    --soft: #1d1d1d;
+    --code: #1f1f1f;
+    --accent: #6aa8f0;
+    --bar: #338ced;
+    --bar-muted: #5a5a5a;
+    --wrong: #4a4a4a;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--serif); font-size: 19px; line-height: 1.62; }
+a { color: var(--accent); text-underline-offset: 3px; }
+.top { border-bottom: 1px solid var(--rule); font-family: var(--sans); font-size: 15px; }
+.top .in { max-width: 1120px; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; min-height: 56px; gap: 16px; }
+.brand { font-weight: 650; letter-spacing: 0.02em; color: var(--text); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.top nav { display: flex; gap: 20px; flex-wrap: wrap; }
+.top nav a { color: var(--muted); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.top nav a:hover { color: var(--text); }
+main { max-width: 720px; margin: 0 auto; padding: 56px 24px 96px; }
+.kicker { font-family: var(--sans); font-size: 15px; color: var(--muted); margin: 0 0 18px; }
+h1 { font-family: var(--sans); font-size: 44px; line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 24px; font-weight: 700; }
+h2 { font-family: var(--sans); font-size: 27px; line-height: 1.25; letter-spacing: -0.01em; margin: 64px 0 16px; font-weight: 650; }
+h3 { font-family: var(--sans); font-size: 19px; margin: 36px 0 8px; font-weight: 650; }
+p { margin: 0 0 20px; }
+.lead { font-size: 21px; line-height: 1.55; }
+.meta { font-family: var(--sans); font-size: 15px; color: var(--muted); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 0; margin: 32px 0 40px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+ol.ideas { padding-left: 1.3em; }
+ol.ideas li, ol.plain li, ul.plain li { margin-bottom: 10px; }
+strong { font-weight: 650; }
+code { font-family: var(--mono); font-size: 0.84em; background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { font-family: var(--mono); font-size: 15px; line-height: 1.6; background: var(--code); padding: 18px 20px; border-radius: 8px; overflow-x: auto; margin: 0 0 24px; }
+pre code { background: none; padding: 0; font-size: inherit; overflow-wrap: normal; }
+pre .c { color: var(--muted); }
+.part { margin: 88px 0 0; padding-top: 28px; border-top: 2px solid var(--text); font-family: var(--sans); }
+.part .label { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.part .title { font-size: 34px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+.thesis { border-left: 3px solid var(--accent); padding: 4px 0 4px 20px; margin: 8px 0 28px; font-size: 21px; line-height: 1.55; }
+figure { margin: 36px 0 40px; }
+figcaption { font-family: var(--sans); font-size: 15px; color: var(--muted); line-height: 1.5; margin-top: 14px; }
+figcaption b { color: var(--text); font-weight: 600; }
+.formula { font-family: var(--mono); font-size: 16px; background: var(--soft); border-radius: 8px; padding: 16px 20px; margin: 0 0 24px; overflow-x: auto; white-space: pre; line-height: 1.7; }
+table { border-collapse: collapse; width: 100%; font-family: var(--sans); font-size: 15.5px; margin: 0 0 24px; }
+th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+
+/* Figure 1: the loop */
+.loop { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; font-family: var(--sans); counter-reset: s; }
+.loop li { position: relative; background: var(--soft); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 14px 14px; font-size: 15.5px; line-height: 1.4; counter-increment: s; }
+.loop li::before { content: counter(s); display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--text); color: var(--bg); font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.loop li b { display: block; font-size: 16px; margin-bottom: 2px; }
+.loop li span { color: var(--muted); }
+.loop li.key { border-color: var(--accent); }
+.back { font-family: var(--sans); font-size: 15px; color: var(--muted); margin-top: 12px; display: flex; gap: 10px; align-items: flex-start; }
+.back svg { flex: none; margin-top: 2px; }
+
+/* Bars */
+.bars { font-family: var(--sans); }
+.row { display: grid; grid-template-columns: 170px 1fr 74px; gap: 14px; align-items: center; padding: 7px 0; }
+.row .lab { font-size: 15.5px; line-height: 1.3; }
+.row .lab small { display: block; color: var(--muted); font-size: 15px; }
+.track { position: relative; height: 30px; }
+.fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bar); border-radius: 0 4px 4px 0; min-width: 2px; outline: none; }
+.fill.muted { background: var(--bar-muted); }
+.fill:hover, .fill:focus-visible { filter: brightness(1.12); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--text); }
+.val { font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; line-height: 1.2; }
+.val small { display: block; color: var(--muted); font-size: 15px; }
+.track { background: var(--soft); border-radius: 0 4px 4px 0; }
+.axis { display: grid; grid-template-columns: 170px 1fr 74px; gap: 14px; font-family: var(--sans); font-size: 15px; color: var(--muted); }
+.axis .ticks { position: relative; height: 22px; border-top: 1px solid var(--rule); }
+.axis .ticks span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.axis .ticks span:first-child { transform: none; }
+.axis .ticks span:last-child { transform: translateX(-100%); }
+details { font-family: var(--sans); font-size: 15px; margin-top: 10px; }
+summary { cursor: pointer; color: var(--accent); min-height: 44px; display: inline-flex; align-items: center; }
+.tip { position: fixed; pointer-events: none; z-index: 10; background: var(--text); color: var(--bg); font-family: var(--sans); font-size: 15px; line-height: 1.4; padding: 8px 10px; border-radius: 6px; max-width: 260px; opacity: 0; transition: opacity 120ms; }
+.tip.on { opacity: 1; }
+
+/* Streak strip */
+.strip { display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--sans); align-items: flex-end; }
+.cell { width: 52px; text-align: center; font-size: 15px; }
+.dot { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+.dot.r { background: var(--bar); color: #fff; }
+.dot.w { background: var(--bg); border: 2px solid var(--muted); color: var(--muted); }
+.dot.d { background: var(--text); color: var(--bg); border-radius: 6px; }
+.cell .s { color: var(--muted); }
+.cell .s.e { color: var(--text); font-weight: 650; }
+
+footer { border-top: 1px solid var(--rule); font-family: var(--sans); font-size: 15px; color: var(--muted); }
+footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
+
+@media (max-width: 720px) {
+  body { font-size: 17.5px; }
+  main { padding: 36px 20px 72px; }
+  h1 { font-size: 33px; }
+  h2 { font-size: 24px; margin-top: 52px; }
+  .lead, .thesis { font-size: 19px; }
+  .part .title { font-size: 28px; }
+  .loop { grid-template-columns: 1fr; }
+  .row, .axis { grid-template-columns: 104px 1fr 64px; gap: 10px; }
+  .top nav { gap: 14px; }
+  .top nav a.opt { display: none; }
+  pre { font-size: 14px; padding: 14px 16px; margin-left: -4px; margin-right: -4px; }
+  .formula { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#">Alpha</a>
+  <nav aria-label="Sections">
+    <a href="#install">Install</a>
+    <a href="#thesis">Thesis</a>
+    <a class="opt" href="#measurement">Measurement</a>
+    <a href="https://github.com/Antoniflow/alpha">GitHub</a>
+  </nav>
+</div></header>
+
+<main>
+<p class="kicker">Working paper · December 16, 2026 · Draft, not yet public</p>
+<h1>Alpha: an agent that learns to decide like its founder</h1>
+
+<p class="lead">Alpha is a framework for Claude Code that turns the main session into a founder's chief of staff. It keeps the founder's decision rules in the founder's own dated words, attaches a prediction of the founder's answer to every question it asks, scores each prediction against the real answer, and grants itself the right to decide alone one domain at a time, only after five correct predictions in a row, never in money, legal, pricing, production or anything irreversible.</p>
+
+<div class="meta"><span>One Python file, no dependencies</span><span>Installs in three commands</span><span>In daily use since November 2026</span></div>
+
+<h2 id="problem">The problem</h2>
+<p>A founder who builds with agents becomes their bottleneck. Every agent stops to ask; the questions arrive one at a time, spread across sessions; and the founder answers the same kind of question again and again: which wording, which screen, whether to merge. The agents do not remember how the founder decides, so the founder's time goes into repeating taste instead of making the few decisions only they can make.</p>
+<p>The obvious fix, letting the agent decide more, is unsafe without evidence that it decides the way the founder would. And that evidence is rarely collected: a question is asked, answered and forgotten, so nothing measures whether the agent could have guessed the answer.</p>
+
+<h2 id="solution">The solution</h2>
+<p>Alpha makes every question a measurement. Before asking, the agent writes the answer it predicts. The founder answers in one queue shared by every session. Each answer scores the prediction, per domain. Five right in a row earns that domain: the agent may then take reversible decisions there alone, in plain sight, and one undo takes the right away. The founder's corrections become dated lines in a short document the agent reads at the start of every session, so the next session starts from what the last one learned.</p>
+
+<figure>
+  <ol class="loop" aria-label="The Alpha loop, in six steps">
+    <li><b>Read the brain</b><span>The founder's rules, in their own dated words, loaded at session start.</span></li>
+    <li><b>Ask with a prediction</b><span>No question enters the queue without the agent's predicted answer.</span></li>
+    <li><b>The founder answers</b><span>Once, in one ranked queue, for every session. Enter accepts the prediction.</span></li>
+    <li><b>Score it</b><span>Right or wrong, judged on the founder's words, appended to a ledger in git.</span></li>
+    <li class="key"><b>Earn the domain</b><span>Five right in a row: reversible decisions there no longer need asking.</span></li>
+    <li><b>Decide, visibly</b><span>"Decided for you: ..." in the queue, with an undo.</span></li>
+  </ol>
+  <p class="back"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M15 9a6 6 0 1 1-1.8-4.3M15 2v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>A wrong prediction or an undo resets the domain to zero. After each release, a chief-of-staff agent turns the founder's corrections into new brain lines and rule changes, in a pull request the founder can read and revert.</span></p>
+  <figcaption><b>Figure 1.</b> The loop. Money, legal, pricing, production and irreversible matters run steps 1 to 4 forever: they are predicted and scored, but never earned.</figcaption>
+</figure>
+
+<h2 id="install">Install</h2>
+<p>Python 3.8 or later, git, macOS or Linux. Nothing else to install.</p>
+<pre><code><span class="c"># 1. Get Alpha (the repository is private for now)</span>
+gh repo clone Antoniflow/alpha ~/.alpha
+
+<span class="c"># 2. Install it into a git repository, for one owner</span>
+cd your-project
+python3 ~/.alpha/alpha.py init --owner "Your name"
+
+<span class="c"># 3. Check the wiring, then use Claude Code as usual</span>
+python3 .alpha/alpha.py doctor
+claude</code></pre>
+<p><code>init</code> adds a <code>.alpha/</code> folder (the brain, the ledgers, the charter and a copy of <code>alpha.py</code>), a <code>chief-of-staff</code> agent, and two Claude Code hooks: one gives the session its brief and the brain when it starts, the other hands it the founder's answers at its next turn. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade. <code>python3 .alpha/alpha.py off</code> switches Alpha off for one clone.</p>
+<p>A question's whole life, from the command line:</p>
+<pre><code><span class="c"># The agent asks with its prediction, keeps working</span>
+python3 .alpha/alpha.py ask copy "Label of the signup button?" --predict "Start now"
+
+<span class="c"># The founder empties the queue in one go</span>
+python3 .alpha/alpha.py review
+
+<span class="c"># Where the agent stands, domain by domain</span>
+python3 .alpha/alpha.py domains</code></pre>
+<p>A two-minute tour with a fictional founder: <code>bash ~/.alpha/examples/minimal/demo.sh</code>.</p>
+
+<section class="part" aria-labelledby="science">
+  <p class="label">Part two</p>
+  <p class="title" id="science">The science</p>
+</section>
+
+<h2 id="thesis">Thesis</h2>
+<p class="thesis">A coding agent can learn when to act in its founder's place by treating every question to the founder as a prediction, keeping the founder's own words as its model of the founder's judgement, and granting itself autonomy only in the domains where its predictions have recently and repeatedly matched the founder's answers.</p>
+<p>The claim has three parts, and each is testable. The founder's judgement can be written down as a short, dated, revisable text that a language model can condition on. That text, plus the conversation so far, is enough for the model to predict the founder's answer often in some domains and rarely in others. And the difference between those domains can be measured as it happens, from ordinary work, without a separate data collection effort, because the questions the agent must ask anyway become the measurements.</p>
+<p>We state four hypotheses and say below what the data does and does not show about each.</p>
+<ol class="plain">
+  <li><strong>H1, learning.</strong> Prediction accuracy rises as the brain gains lines in the founder's words.</li>
+  <li><strong>H2, safe autonomy.</strong> Decisions taken alone in earned domains are undone no more often than the domain's recent error rate predicts.</li>
+  <li><strong>H3, asymmetry.</strong> Accuracy is lowest where the stakes are highest, which is why those domains must be reserved by construction rather than earned.</li>
+  <li><strong>H4, cost.</strong> The founder's messages per request fall while the share of requests right the first time rises.</li>
+</ol>
+
+<h2 id="mechanism">Mechanism</h2>
+
+<h3>The brain</h3>
+<p>Most agent memory stores what the agent concluded. Alpha stores what the founder said: one line per rule, a type, the date of the founder's latest words on it, and a short quotation.</p>
+<pre><code>- [rule]  (2026-12-02) The parent books a lesson in under a minute. "one minute, icon to confirmation"
+- [taste] (2026-12-01) Shorter text wins over complete text. "cut it in half"
+- [proof] (2026-12-09) The calendar view converts better, so it stays. "the numbers win"</code></pre>
+<p>The lines above come from the fictional example shipped with the repository. The core holds what is true for all work and is capped at 12 KB; above 18 KB it is not sent at all, so a brain that grows without pruning fails loudly rather than slowly. Domain detail lives in annexes read once per session, the first time the work touches that domain. A line older than 60 days is sent marked "reconfirm". A <code>proof</code> line, a real measurement that contradicted a taste, outranks the taste. A line the agent inferred rather than heard must say so.</p>
+
+<h3>Predictions and the ledger</h3>
+<p>The queue refuses a question without a predicted answer. Accepting the prediction scores it right; picking another proposed choice scores it wrong; free words are judged afterwards on their meaning, never on the agent's view of its own work. Each judged prediction becomes one append-only line in git:</p>
+<pre><code>- 2026-12-03 | copy | Label of the signup button? | predicted: Start now | actual: "Start now" | right</code></pre>
+
+<h3>Earned and reserved domains</h3>
+<p>For a domain <var>d</var> with verdicts <var>v</var><sub>1</sub> ... <var>v</var><sub>n</sub>, the streak is the length of the final run of right verdicts. The agent may decide alone in <var>d</var> when:</p>
+<div class="formula">streak(d) &gt;= 5
+and d is not in R = {money, legal, pricing, production, irreversible, ...}
+and no decision in d was undone since its last score</div>
+<p>An undo counts as a wrong prediction. A project may add domains to <var>R</var>, never remove one. Merge and release questions are forced into <code>production</code> by a pattern check, because a stream of easy "yes, merge it" answers would otherwise earn whatever domain they were filed under.</p>
+
+<figure>
+  <div class="strip" role="img" aria-label="An illustrative sequence of ten verdicts in one domain: right, right, wrong resets the streak to zero, then five rights earn the domain, a decision is taken alone, and an undo resets it again.">
+    <div class="cell"><div class="dot r">✓</div><div class="s">1</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s">2</div></div>
+    <div class="cell"><div class="dot w">✗</div><div class="s">0</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s">1</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s">2</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s">3</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s">4</div></div>
+    <div class="cell"><div class="dot r">✓</div><div class="s e">5</div></div>
+    <div class="cell"><div class="dot d">A</div><div class="s e">earned</div></div>
+    <div class="cell"><div class="dot w">↺</div><div class="s">0</div></div>
+  </div>
+  <figcaption><b>Figure 2.</b> Illustrative, not data. Ten events in one domain, with the streak under each. A wrong verdict resets it; five rights earn the domain; the agent decides alone (A); the founder undoes it (↺) and the count starts again.</figcaption>
+</figure>
+
+<p>Five in a row is a cheap gate, not a statistical test. If an agent were wrong 30 % of the time, it would still pass the gate about 17 % of the time by chance (0.7<sup>5</sup> ≈ 0.168). Alpha leans on two other mechanisms for safety: only reversible decisions are allowed, and one undo removes the right. Replacing the gate with a lower confidence bound on accuracy is on the list below.</p>
+
+<h3>One queue for every session</h3>
+<p>The queue is a single file in the repository's git common folder, shared by every session and every work copy under a file lock, so a founder running five sessions sees one list. Questions are ranked: blocking first, then reserved, then the rest. A session that asks a non-blocking question does not wait; a hook hands it the answer at its next turn, exactly once. Reserved questions are answered one at a time, never by a bulk "accept all".</p>
+
+<h3>The room</h3>
+<p>Projects with several specialised agents get a room where teams staff each other. A blocked agent asks the team that knows. Alpha first searches what is already written (the brain, the team's rules and logs, earlier answers) and returns at most five lines carrying most of the question's words. If nothing does, the team is woken once, at depth one: a woken agent wakes nobody. A team that does not know raises the thread to the chief of staff, who searches, answers with a source, or files it in the founder's queue with a prediction. No thread ends without an answer and its source.</p>
+
+<h3>The reinforcement pass</h3>
+<p>Alpha changes no weights. After each release, a chief-of-staff agent reads the founder's real feedback since the last pass: queue answers, the founder's messages in the session transcripts, review comments, reverts. It scores <em>behaviours, never agents</em>, from -3 to +3, each with the founder's words as proof. A behaviour at +4 or more over at least three events on two different days is reinforced into a written rule; at -4 or less its rule is rewritten at the source. Every change lands in a draft pull request: the system writes rules about itself only in a form the founder can read, merge or revert.</p>
+
+<h2 id="measurement">Measurement</h2>
+<p>The primary measure is accuracy: the share of judged predictions that were the founder's answer, by domain and by week. Merge and release questions are counted apart, because a founder who approves most merges would inflate accuracy without the brain modelling any taste. The numbers below come from the prediction ledger and the queue of the larger of two private deployments, a software product built by one founder with Claude Code, from 24 November to 15 December 2026, read on 16 December 2026. It ran an earlier, French-language version of the framework with the same rules. Counts only; no question text is reproduced.</p>
+
+<figure>
+  <div class="bars" data-chart="weeks">
+    <div class="row"><div class="lab">Week 48<small>from Nov 24</small></div><div class="track"><div class="fill" tabindex="0" style="width:57.4%" data-tip="Week 48, from Nov 24: 35 right of 61 judged, 57.4 %"></div></div><div class="val">57.4 %<small>n=61</small></div></div>
+    <div class="row"><div class="lab">Week 49<small>Nov 30 to Dec 6</small></div><div class="track"><div class="fill" tabindex="0" style="width:84.6%" data-tip="Week 49: 22 right of 26 judged, 84.6 %"></div></div><div class="val">84.6 %<small>n=26</small></div></div>
+    <div class="row"><div class="lab">Week 50<small>Dec 7 to 13</small></div><div class="track"><div class="fill" tabindex="0" style="width:87.5%" data-tip="Week 50: 35 right of 40 judged, 87.5 %"></div></div><div class="val">87.5 %<small>n=40</small></div></div>
+    <div class="row"><div class="lab">Week 51<small>Dec 14 and 15 only</small></div><div class="track"><div class="fill muted" tabindex="0" style="width:66.7%" data-tip="Week 51, two days only: 4 right of 6 judged, 66.7 %"></div></div><div class="val">66.7 %<small>n=6</small></div></div>
+    <div class="axis"><span></span><div class="ticks"><span style="left:0">0 %</span><span style="left:50%">50 %</span><span style="left:100%">100 %</span></div><span></span></div>
+  </div>
+  <details><summary>Show the table</summary>
+    <div class="scroll"><table><thead><tr><th>Week</th><th class="n">Judged</th><th class="n">Right</th><th class="n">Accuracy</th></tr></thead><tbody>
+      <tr><td>2026-W48 (from Nov 24)</td><td class="n">61</td><td class="n">35</td><td class="n">57.4 %</td></tr>
+      <tr><td>2026-W49</td><td class="n">26</td><td class="n">22</td><td class="n">84.6 %</td></tr>
+      <tr><td>2026-W50</td><td class="n">40</td><td class="n">35</td><td class="n">87.5 %</td></tr>
+      <tr><td>2026-W51 (two days)</td><td class="n">6</td><td class="n">4</td><td class="n">66.7 %</td></tr>
+    </tbody></table></div>
+  </details>
+  <figcaption><b>Figure 3.</b> Prediction accuracy by ISO week, merge and release questions excluded (133 judged predictions in all). The last week holds two days and six judgements; it is shown grey and should not be read as a trend.</figcaption>
+</figure>
+
+<figure>
+  <div class="bars" data-chart="classes">
+    <div class="row"><div class="lab">Merge and release<small>production</small></div><div class="track"><div class="fill muted" tabindex="0" style="width:98.7%" data-tip="Merge and release questions: 156 right of 158, 98.7 %"></div></div><div class="val">98.7 %<small>n=158</small></div></div>
+    <div class="row"><div class="lab">Earnable domains<small>product, design, growth, method, support</small></div><div class="track"><div class="fill" tabindex="0" style="width:79.6%" data-tip="Earnable domains: 43 right of 54, 79.6 %"></div></div><div class="val">79.6 %<small>n=54</small></div></div>
+    <div class="row"><div class="lab">Reserved domains<small>money, legal, pricing, other</small></div><div class="track"><div class="fill" tabindex="0" style="width:67.1%" data-tip="Reserved domains, release questions excluded: 53 right of 79, 67.1 %"></div></div><div class="val">67.1 %<small>n=79</small></div></div>
+    <div class="axis"><span></span><div class="ticks"><span style="left:0">0 %</span><span style="left:50%">50 %</span><span style="left:100%">100 %</span></div><span></span></div>
+  </div>
+  <details><summary>Show the table</summary>
+    <div class="scroll"><table><thead><tr><th>Questions</th><th class="n">Judged</th><th class="n">Right</th><th class="n">Accuracy</th></tr></thead><tbody>
+      <tr><td>All</td><td class="n">291</td><td class="n">252</td><td class="n">86.6 %</td></tr>
+      <tr><td>Merge and release (production)</td><td class="n">158</td><td class="n">156</td><td class="n">98.7 %</td></tr>
+      <tr><td>All others</td><td class="n">133</td><td class="n">96</td><td class="n">72.2 %</td></tr>
+      <tr><td>of which earnable domains</td><td class="n">54</td><td class="n">43</td><td class="n">79.6 %</td></tr>
+      <tr><td>of which reserved domains</td><td class="n">79</td><td class="n">53</td><td class="n">67.1 %</td></tr>
+      <tr><td>money</td><td class="n">32</td><td class="n">21</td><td class="n">65.6 %</td></tr>
+      <tr><td>legal</td><td class="n">28</td><td class="n">17</td><td class="n">60.7 %</td></tr>
+      <tr><td>pricing</td><td class="n">14</td><td class="n">10</td><td class="n">71.4 %</td></tr>
+    </tbody></table></div>
+  </details>
+  <figcaption><b>Figure 4.</b> Accuracy by kind of domain over the whole period. Merge and release questions (grey) are almost always answered yes and say little about taste. Among the rest, predictions were least accurate in the domains Alpha never lets the agent earn.</figcaption>
+</figure>
+
+<p>Over the period the agent asked 320 questions and took 2 decisions alone. Of 307 answers, 181 were given in the queue (146 accepting the prediction, 18 picking another choice, 17 in free words) and 126 in the conversation (28 matching the prediction, 98 in free words). One domain reached the streak: <code>method</code>, with 14 right of 14.</p>
+<p>A second deployment, from 20 November, holds 44 right verdicts and no wrong one. We do not report it as an accuracy: a ledger with no wrong entry in 44 more likely reflects how verdicts were recorded there than how good its predictions were.</p>
+
+<h3>What the data says about each hypothesis</h3>
+<div class="scroll"><table>
+  <thead><tr><th>Hypothesis</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>H1, learning</td><td>Consistent, not shown. Accuracy outside releases rose from 57 % to 85 to 88 % within three weeks, but the rise is confounded with question selection (limit 1).</td></tr>
+    <tr><td>H2, safe autonomy</td><td>Not measured. Two decisions alone are too few.</td></tr>
+    <tr><td>H3, asymmetry</td><td>Observed once: 67.1 % in reserved domains against 79.6 % in earnable ones (n = 79 and 54). Small samples, one founder.</td></tr>
+    <tr><td>H4, cost</td><td>Not measured in this version.</td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="limits">Limits</h2>
+<ol class="plain">
+  <li><strong>The agent writes its own exam.</strong> The same session chooses which questions to ask and predicts their answers. It can drift toward questions that are easy to predict, and a rising accuracy may partly measure that drift.</li>
+  <li><strong>Free answers are judged by the session that asked.</strong> 115 of 307 answers were free text, scored afterwards by the asking agent under a written rule, not by an independent judge. They are the weakest verdicts in the ledger.</li>
+  <li><strong>Bulk acceptance.</strong> The founder could accept every non-reserved prediction with one click. Those clicks cannot be told apart from individual ones in the data.</li>
+  <li><strong>Rules held by visibility, not by code.</strong> Nothing technically stops an agent from writing a fake answer or a fake ledger line. The ledgers are append-only text in git, so the history shows it. Code holds the reserved domains, the streak, the refusals of secrets and personal data, and the caps on the brain.</li>
+  <li><strong>One founder, one machine.</strong> Every number here comes from one person's projects. The queue lives on one machine, and an answer reaches a session only at its next prompt.</li>
+  <li><strong>No baseline.</strong> There is no period without Alpha, no agent predicting without a brain, and no held-out set of questions.</li>
+</ol>
+
+<h2 id="related">Related work</h2>
+<p>Learning what a person wants from their judgements, rather than from a hand-written objective, is the idea behind preference learning from human comparisons <a href="https://arxiv.org/abs/1706.03741">(Christiano et al., 2017)</a> and its use to align language models <a href="https://arxiv.org/abs/2203.02155">(Ouyang et al., 2022)</a>. Alpha keeps the target in natural language instead of in weights, closer to a written constitution <a href="https://arxiv.org/abs/2212.08073">(Bai et al., 2022)</a>, but one person's, dated and revisable. Inferring the values behind observed choices is the question of inverse reinforcement learning <a href="https://ai.stanford.edu/~ang/papers/icml00-irl.pdf">(Ng and Russell, 2000)</a>. Acting only where one is likely to be right, and abstaining elsewhere, is selective prediction <a href="https://arxiv.org/abs/1705.08500">(Geifman and El-Yaniv, 2017)</a>; granting a machine more authority function by function follows the levels-of-automation tradition <a href="https://doi.org/10.1109/3468.844354">(Parasuraman, Sheridan and Wickens, 2000)</a>. Agents that keep and reflect on a memory of their own experience include generative agents <a href="https://arxiv.org/abs/2304.03442">(Park et al., 2023)</a> and Reflexion <a href="https://arxiv.org/abs/2303.11366">(Shinn et al., 2023)</a>; Alpha's memory differs in being written in the principal's words and reviewed by the principal.</p>
+
+<h2 id="next">What's next</h2>
+<ul class="plain">
+  <li><strong>Held-out replay.</strong> Freeze past questions with their real answers and ask each new version of the brain to predict them blind, so accuracy measures the brain and not the choice of questions.</li>
+  <li><strong>A blind second judge.</strong> A second model scores every free-text answer without seeing the prediction; its agreement with the asking agent is reported.</li>
+  <li><strong>A confidence bound instead of a streak.</strong> Earn a domain when a lower bound on its accuracy clears a threshold the founder sets, rather than after five in a row.</li>
+  <li><strong>First-time-right per request.</strong> The share of requests accepted with no correction, and the founder's messages per request, before and after Alpha is switched on.</li>
+</ul>
+</main>
+
+<footer><div class="in">
+  Alpha is a framework for Claude Code. The repository is private while its license is chosen. The example founder in the repository is fictional; no real person's rules are published here.
+</div></footer>
+
+<div class="tip" role="tooltip" id="tip"></div>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  function show(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.classList.add('on');
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    var top = y - h - 12 < 8 ? y + 16 : y - h - 12;
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+  }
+  function hide() { tip.classList.remove('on'); }
+  document.querySelectorAll('.fill[data-tip]').forEach(function (el) {
+    el.addEventListener('mousemove', function (e) { show(el, e.clientX, e.clientY); });
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
+    el.addEventListener('blur', hide);
+  });
+  window.addEventListener('scroll', hide, { passive: true });
+})();
+</script>
+</body>
+</html>
