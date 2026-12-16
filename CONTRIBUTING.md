@@ -1,6 +1,6 @@
 # Contributing
 
-Agency is meant to be forked. This repository is the base; anyone can make their own version of it, change what it does, give it a name and show it. The base lists every version that declares itself, and the best ideas come back into the base. Two ways to take part:
+Agency is meant to be forked. This repository is the base. You can fork it, change what it does and give your version a name; the base lists every version that declares itself, and changes that help every version can come back to the base. There are two ways to contribute:
 
 ## 1. Make your own variant
 
@@ -52,7 +52,7 @@ A change that would help every variant belongs in the base. Open a pull request 
 - no em dash or en dash in visible text;
 - the charter (`template/.agency/CHARTER.md`) is not weakened. A change to a guardrail comes with its reason and is decided by the maintainer.
 
-An idea that first proved itself in a variant is the best kind of proposal: link the variant and say what it measured.
+If the idea was first tried in a variant, link that variant and say what it measured.
 
 ## What the project page shows
 

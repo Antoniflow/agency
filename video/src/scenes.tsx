@@ -371,7 +371,7 @@ export const S8: React.FC<P> = ({ v, label }) => (
         </Terminal>
       </Rise>
       <Rise at={v(1.0)}>
-        <div style={{ fontFamily: SANS, fontSize: 26, color: C.muted, marginTop: 30 }}>One file. Python standard library. No server, no network call.</div>
+        <div style={{ fontFamily: SANS, fontSize: 26, color: C.muted, marginTop: 30 }}>A single Python file, standard library only. It makes no network call.</div>
       </Rise>
     </div>
     <div style={{ position: "absolute", left: 1300, top: 220, fontFamily: MONO, fontSize: 30, lineHeight: 1.75 }}>

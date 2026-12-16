@@ -278,17 +278,17 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
 </figure>
 <div class="col">
 
-<p class="lead">You are building a product on your own. With Claude Code you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon. What you cannot staff is the company around them: someone who knows how you decide what your product is, a team that helps itself before it interrupts you, and one place where only your calls wait: the price, the launch, what ships. Agency is that company: one Python file and a folder of plain text, added to your product's repository.</p>
+<p class="lead">You are building a product on your own. With Claude Code you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon. Those agents will not know how you decide what your product is. They will interrupt you before they ask each other. And the calls that are yours (the price, the launch, what ships) have no place of their own to wait. Agency covers those gaps with one Python file and a folder of plain text in your product's repository.</p>
 <p class="plainwords"><b>In plain words.</b> A <em>domain</em> is a kind of decision: copy, design, pricing. A <em>prediction</em> is the answer the agent bets you will give. A <em>streak</em> is how many predictions in a row matched your answer in one domain. The <em>brain</em> is a short file of your rules, in your words. The <em>queue</em> is the list of questions waiting for you. A <em>ledger</em> is a plain text file in git that keeps every scored prediction. A <em>wave</em> is a batch of work that ships together.</p>
 
 <div class="meta"><span>For solo founders building a product with Claude Code</span><span>One Python file, no dependencies</span><span>An earlier version in daily use since November 2026</span></div>
 
 <h2 id="problem">The problem</h2>
-<p>Building a product alone with a team of agents, you become the bottleneck. Every agent stops to ask: the label of a button, what an empty screen shows, whether the free plan gets exports, whether to merge. The questions arrive one at a time, spread over five sessions, and most of them you have answered before. The agents do not remember how you decide, so your days go into repeating your product taste instead of making the calls only a founder makes: who the product is for, what it costs, when it launches.</p>
-<p>Giving the agents more freedom is the obvious fix, and an unsafe one without proof that they decide the way you would. Nobody collects that proof: a question is asked, answered and forgotten.</p>
+<p>When you build alone with a team of agents, every agent stops to ask you something: the label of a button, what an empty screen shows, whether the free plan gets exports, whether to merge. The questions come one at a time from five sessions, and you have answered most of them before. The agents do not remember how you decide, so you spend your days restating your product taste while the calls only a founder makes (who the product is for, what it costs, when it launches) wait.</p>
+<p>You could let the agents decide more, but that is unsafe without evidence that they decide the way you would, and nothing keeps that evidence. Each answer is used once and lost.</p>
 
-<h2 id="solution">The solution</h2>
-<p>Agency gives your agents what a good company gives its staff: a <strong>chief of staff</strong> who knows how you decide, rules written in <strong>your own words</strong>, <strong>one inbox</strong> for the decisions that are yours, and a <strong>room</strong> where the team helps itself first. The twist: every question carries the answer the agent predicts, and your answer scores it. Where the agent is right five times in a row in a domain, on your own answers, button labels for instance, and at least twice without its prediction on your screen, it stops asking there, and still sends you about one decision in five to check, picked at random. Your price, your money, legal matters and every release stay yours, always, held by a check that runs outside the agent's control.</p>
+<h2 id="solution">What Agency does</h2>
+<p>Agency adds four things around your agents: a <strong>chief of staff</strong> who knows how you decide, a file of your rules written in <strong>your own words</strong>, <strong>one inbox</strong> for the decisions that are yours, and a <strong>room</strong> where agents ask each other before they ask you. Each question an agent files carries the answer it predicts, and your answer scores that prediction. Once the agent has been right five times in a row in one domain (button labels, say), counting only your own answers and with at least two of them asked without its prediction on your screen, it stops asking there. It still sends you about one decision in five to check, picked at random. Your price, your money, legal matters and releases never unlock; a check that runs outside the agent's control holds them.</p>
 
 <figure>
   <svg class="dg only-wide" viewBox="0 0 720 460" role="img" aria-label="Agency in one picture: the founder, the brain, the chief of staff, the queue, the ledger and the agent team, linked by eight numbered arrows explained below.">
@@ -415,14 +415,14 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
     <li><div>Your corrections become new dated lines in the brain. <span>In a pull request you can revert.</span></div></li>
     <li><div>The chief of staff delegates to your team. <span>A blocked agent asks the room before it asks you.</span></div></li>
   </ol>
-  <figcaption><b>Figure 1.</b> Agency in one picture. Arrows 1 to 5 run on every question; arrow 6 opens only where the agent has proved it predicts you; arrows 7 and 8 are how the whole system learns.</figcaption>
+  <figcaption><b>Figure 1.</b> Agency in one picture. Arrows 1 to 5 run on every question; arrow 6 opens only where the agent has proved it predicts you; arrows 7 and 8 carry your corrections into the brain and the work out to the team.</figcaption>
 </figure>
 </div>
 
 <section id="tour" class="wide" aria-labelledby="tour-h">
   <div class="col tour-intro" style="padding:0">
-    <h2 id="tour-h">From A to Z, screen by screen</h2>
-    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. Here they are in that order, on a fictional week. Mara builds Fernbill alone, an app that turns a freelancer's hours into invoices, with six agents. Mara, Fernbill and every name and number on these screens are made up. Each stage says what you see and what it does for you, then the research it stands on.</p>
+    <h2 id="tour-h">The panel, screen by screen</h2>
+    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. Here they are in that order, on a fictional week. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Mara, Fernbill and every name and number on these screens are made up. Each stage says what you see and what it does for you, then the research it stands on.</p>
   </div>
 
   <!-- A. In progress -->
@@ -468,7 +468,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       <h3>Every big project, with its bar</h3>
       <dl>
         <dt>On screen</dt><dd>Each project your sessions run: its lots, the step each one is on, the time left, and the steps they will share at the end.</dd>
-        <dt>What happens</dt><dd>A session ticks its own steps when they really change. Lots that finish close together share one full check, one real-user test and one release.</dd>
+        <dt>What happens</dt><dd>A session ticks off its own steps, and only when they change. Lots that finish close together share one full check, one real-user test and one release.</dd>
         <dt>For you</dt><dd>You know what moves and what waits on you without asking anyone.</dd>
       </dl>
       <details class="research">
@@ -523,7 +523,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       <dl>
         <dt>On screen</dt><dd>Every question from every session, blocking first, then what is reserved to you. The agent's predicted answer is the first button. Below: what was decided for you, with an undo, and how each prediction fared.</dd>
         <dt>What happens</dt><dd>An agent cannot file a question without its prediction. It keeps working, and a hook hands it your answer at its next turn. Your click scores the prediction.</dd>
-        <dt>For you</dt><dd>Ten questions in a minute, most of them one tap. Each tap teaches the system something.</dd>
+        <dt>For you</dt><dd>Ten questions in a minute, most of them one tap, and each tap scores a prediction.</dd>
       </dl>
       <figure class="diag">
         <ol class="flow-tall">
@@ -537,7 +537,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       </figure>
       <details class="research">
         <summary class="h">The research behind it</summary>
-        <p>When a learner chooses which examples to send to a human for labels, it is doing <em>active learning</em> <sup class="ref"><a href="#r-settles">[2]</a></sup>. Agency borrows the labelling, not the method: it does not choose questions for what they would teach. Every question an agent must ask anyway doubles as a labelled example of the founder's judgement, at no extra cost. Deciding whether to act or to ask under uncertainty about what the user wants is the core of <em>mixed-initiative</em> interfaces <sup class="ref"><a href="#r-horvitz">[3]</a></sup>; Agency makes that choice per domain, from the record.</p>
+        <p>When a learner chooses which examples to send to a human for labels, it is doing <em>active learning</em> <sup class="ref"><a href="#r-settles">[2]</a></sup>. Agency takes only the labelling from it and does not choose questions for what they would teach. Every question an agent must ask anyway doubles as a labelled example of the founder's judgement, at no extra cost. Deciding whether to act or to ask under uncertainty about what the user wants is the core of <em>mixed-initiative</em> interfaces <sup class="ref"><a href="#r-horvitz">[3]</a></sup>; Agency makes that choice per domain, from the record.</p>
       </details>
     </div>
   </article>
@@ -549,7 +549,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
         <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
-          <div class="cap">Your agent teams: to look at, nothing here asks you anything.</div>
+          <div class="cap">Your agent teams. Read only: nothing here asks you anything.</div>
           <div class="btns"><span class="btn">Turn Agency off</span><span class="cap mut" style="font-size:13.5px">Applies to sessions opened next.</span></div>
           <div class="sub"><span class="on">Team</span><span>Health <s class="warn">3</s></span><span>Results</span><span>Settings</span></div>
           <div class="pb"><i style="width:83%"></i></div>
@@ -580,7 +580,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       </dl>
       <details class="research">
         <summary class="h">The research behind it</summary>
-        <p>Software teams of role-playing agents have been built before <sup class="ref"><a href="#r-hong">[4]</a></sup> <sup class="ref"><a href="#r-qian">[5]</a></sup>. Agency treats the roster as something to measure rather than to design once: a role that stops being used is visible, and can go.</p>
+        <p>Software teams of role-playing agents have been built before <sup class="ref"><a href="#r-hong">[4]</a></sup> <sup class="ref"><a href="#r-qian">[5]</a></sup>. Agency measures the roster instead of fixing it once, so a role nobody uses any more shows up and can be removed.</p>
       </details>
     </div>
   </article>
@@ -648,7 +648,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
             <div class="card"><div class="cap">Your messages per request</div><div class="md">3.1</div><div class="cap">before 3.6</div></div>
           </div>
           <div class="card">
-            <div class="cap">Where the resource went: $2,441 in 28 days, at public API prices</div>
+            <div class="cap">Where the money went: $2,441 in 28 days, at public API prices</div>
             <div class="mix"><i style="width:22%;background:var(--bar)"></i><i style="width:15%;background:var(--ok)"></i><i style="width:12%;background:var(--warn)"></i><i style="width:7%;background:var(--err)"></i><i style="width:6%;background:var(--accent)"></i><i style="width:38%;background:var(--bar-muted)"></i></div>
             <div class="cap">Design 22 % · Review 15 % · Back end 12 % · Copy 7 % · Product 6 % · main session 38 %</div>
           </div>
@@ -666,7 +666,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       </dl>
       <details class="research">
         <summary class="h">The research behind it</summary>
-        <p>Agent benchmarks that report accuracy without cost reward agents that are needlessly expensive; accuracy and cost have to be judged together <sup class="ref"><a href="#r-kapoor">[7]</a></sup>. The headline number does exactly that: cost divided by work done right.</p>
+        <p>Agent benchmarks that report accuracy without cost reward agents that are needlessly expensive; accuracy and cost have to be judged together <sup class="ref"><a href="#r-kapoor">[7]</a></sup>. The headline number joins the two: cost divided by work done right.</p>
       </details>
     </div>
   </article>
@@ -691,7 +691,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
     </div>
     <div class="txt">
       <p class="num">Stage F · You set the dial</p>
-      <h3>Three levels of autonomy, one hard line</h3>
+      <h3>Three levels of upkeep, and what none of them may do</h3>
       <dl>
         <dt>On screen</dt><dd>How far the system may go on its own upkeep: only show, propose fixes, or prepare the safe ones every week by itself.</dd>
         <dt>What happens</dt><dd>Whatever the level, changing a rule, adding or removing an agent and merging stay with you.</dd>
@@ -699,7 +699,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       </dl>
       <details class="research">
         <summary class="h">The research behind it</summary>
-        <p>Automation is not on or off: it comes in levels, and the right level can differ from one function to the next <sup class="ref"><a href="#r-parasuraman">[8]</a></sup>. Here the upkeep of the team has its own dial, separate from the decisions the agent earns domain by domain.</p>
+        <p>Automation comes in levels, and the right level can differ from one function to the next <sup class="ref"><a href="#r-parasuraman">[8]</a></sup>. Here the upkeep of the team has its own dial, separate from the decisions the agent earns domain by domain.</p>
       </details>
     </div>
   </article>
@@ -711,7 +711,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
         <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
-          <div class="cap">What the system learns from you: to look at, nothing here asks you anything.</div>
+          <div class="cap">What the system learns from you. Read only: nothing here asks you anything.</div>
           <div class="sub"><span class="on">Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
           <div class="card">
             <div class="sec">THE SYSTEM AT A GLANCE</div>
@@ -736,12 +736,12 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       <p class="shotcap">Screen 7. Learning, the overview. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage G · Trust is earned</p>
+      <p class="num">Stage G · Earning a domain</p>
       <h3>Five right in a row, and the agent stops asking</h3>
       <dl>
         <dt>On screen</dt><dd>Every part of the learning system in one line, then, for each domain, how many predictions were right and how long the current streak is. Copy has been right six times running: it now decides alone.</dd>
         <dt>What happens</dt><dd>Code reads your answers in the queue before an agent may decide alone: five right in a row from your own clicks or terminal, two of them asked without the prediction on screen. One wrong answer, one undo or one wrong audit sends the domain back to zero. Money, legal, pricing, releases and anything irreversible never unlock, whatever the streak.</dd>
-        <dt>For you</dt><dd>Autonomy grows exactly where the agent has shown it knows you, and nowhere else.</dd>
+        <dt>For you</dt><dd>The agent decides alone only in the domains where its record of your answers allows it.</dd>
       </dl>
       <figure class="diag">
         <svg class="dg" viewBox="0 0 360 372" role="img" aria-label="State diagram: a domain starts in Asking. Five right predictions in a row move it to Earned, where the agent decides alone. A wrong answer or an undo sends it back to Asking. Reserved domains stay in Asking.">
@@ -808,12 +808,12 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       <p class="shotcap">Screen 8. Learning, notes on behaviours. Fictional data.</p>
     </div>
     <div class="txt">
-      <p class="num">Stage H · The system learns</p>
-      <h3>Behaviours are scored, rules are rewritten</h3>
+      <p class="num">Stage H · What the system learns</p>
+      <h3>Repeated feedback changes the rules</h3>
       <dl>
         <dt>On screen</dt><dd>Each behaviour your feedback touched, its running score and your words as proof. What you keep correcting goes to "review"; what you keep approving goes to "reinforce".</dd>
         <dt>What happens</dt><dd>At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3. At +4 over at least three facts on two days, the behaviour becomes a written rule shared with every team. At -4, its rule is rewritten at the source, never patched with an exception.</dd>
-        <dt>For you</dt><dd>You stop giving the same correction twice. The second time, the rule itself changes.</dd>
+        <dt>For you</dt><dd>When the same correction keeps coming back (three times or more, over at least two days), the chief of staff proposes rewriting the rule it comes from, so you stop repeating it.</dd>
       </dl>
       <details class="research">
         <summary class="h">The research behind it</summary>
@@ -982,7 +982,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       <dl>
         <dt>On screen</dt><dd>One page per pass: the measure against the last pass, what to reinforce and rewrite, what the brain learned, how to undo it, and what was not checked.</dd>
         <dt>What happens</dt><dd>After a release, a dedicated agent reads your real feedback since the last pass: queue answers, your messages in the session transcripts, review comments and reverts. Every change it proposes lands in a draft pull request.</dd>
-        <dt>For you</dt><dd>The system improves itself in the open. You read one page, merge or revert.</dd>
+        <dt>For you</dt><dd>You read one page, then merge the draft or revert it.</dd>
       </dl>
       <details class="research">
         <summary class="h">The research behind it</summary>
@@ -1110,7 +1110,7 @@ python3 .agency/agency.py domains</code></pre>
 <p>The queue refuses common secrets and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs and card numbers, both checked with their checksum so a product code does not trip them. The guard refuses the same shapes written into a committed Agency file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so keep customer data out of questions.</p>
 
 <h2 id="variants">Make it yours</h2>
-<p>Agency is a base, not a finished product. Fork it, change what it does for the way you work, give your version a name, and show it. Every version that declares itself is listed below, with what it changes; the ideas that prove themselves in a variant come back into the base.</p>
+<p>Agency is meant to be forked and changed to fit how you work. Give your version a name and declare it, and it is listed below with what it changes. Ideas that prove themselves in a variant come back into the base.</p>
 <ol class="steps3">
   <li><b>Fork</b> the repository on GitHub.</li>
   <li><b>Declare it</b> in <code>variant.json</code>: its name, what it changes, whether it keeps the guardrails.</li>

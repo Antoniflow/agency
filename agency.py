@@ -102,10 +102,11 @@ BLIND_NEEDED = 2  # blind rights inside the streak: one is a coin flip away for 
 # lower end of the 95 % Wilson interval of its counted answers also clears this floor (5 right of 5 gives 0.57).
 MIN_BOUND = 0.5
 # About one decision in five that an earned domain would take alone goes to the owner instead, drawn at random so the
-# agent cannot tell which: it no longer picks the whole exam, and a lucky streak meets a real answer again.
+# agent cannot tell which: the agent no longer chooses every question it is tested on, and a streak earned by luck is
+# checked against real answers again.
 AUDIT_EVERY = 5
 # About one question in five, drawn at random, is shown without its prediction, so the owner's answer is not anchored on
-# the agent's guess. A domain is earned only once at least one of these blind answers is right.
+# the agent's guess. A domain is earned only once two of these blind answers are right within the streak.
 BLIND_EVERY = 5
 # The channels whose "right" counts toward a streak: the owner clicked one answer in the panel, or typed in `review` or
 # `answer` from a terminal that Claude Code did not start. Bulk clicks, answers relayed from the conversation, answers
@@ -1563,11 +1564,11 @@ def turn_note(root, session):
 
 # The guard ------------------------------------------------------------------------------------------------------------
 # A PreToolUse hook: Claude Code runs it before each tool call of the agent and of its subagents, and a refusal (exit 2)
-# stops that call. It is the part of Agency the agent does not run itself, in the spirit of "systems outside agents'
-# control decide what agents can do" (Wang, Favaro and Clark, 2026). It holds what habit or drift would reach for: a
-# ledger line typed by hand, the queue edited, the hooks removed, the panel driven from a shell, a release command run on
-# a hunch, personal data written into a committed Agency file. A program that sets out to evade it on purpose, with the
-# owner's own rights on the owner's own machine, can: that limit is stated, not hidden.
+# stops that call. It is the part of Agency the agent does not run itself, after "systems outside agents' control
+# decide what agents can do" (Wang, Favaro and Clark, 2026). It refuses what habit or drift would reach for: a ledger
+# line typed by hand, the queue edited, the hooks removed, the panel driven from a shell, a release command run without
+# the owner's yes, personal data written into a committed Agency file. A program written to evade it on purpose, with
+# the owner's own rights on the owner's own machine, still can; the charter says so.
 
 def release_command(root, cfg, cmd):
     pats = RELEASE_COMMANDS + [p for p in cfg.get("release_commands", []) if isinstance(p, str)]

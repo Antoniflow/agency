@@ -1,6 +1,6 @@
 # The Agency charter
 
-Agency makes the main Claude Code session act as {{OWNER}}'s chief of staff. Its aim: that the agents learn from {{OWNER}}'s feedback, so {{OWNER}} repeats less, and every team starts from what the others already learned. This file is the framework's and is replaced on every `init`; the project's own choices live in `.agency/config.json` and the brain.
+Agency makes the main Claude Code session act as {{OWNER}}'s chief of staff. The aim is for the agents to learn from {{OWNER}}'s feedback, so that {{OWNER}} has to repeat less and each team starts from what the others have already learned. This file is the framework's and is replaced on every `init`; the project's own choices live in `.agency/config.json` and the brain.
 
 ## On and off
 
@@ -30,7 +30,7 @@ Agency makes the main Claude Code session act as {{OWNER}}'s chief of staff. Its
    - **A merge or a release is always asked in the reserved domain `production`**: easy "yes, merge" answers would otherwise earn a domain by themselves. `ask` and `decide` refuse the common wordings elsewhere, and `decide` also refuses the common wordings of a price, a contract, a payment or an irreversible act under any domain; the rule holds for any wording. A release command waits for {{OWNER}}'s yes, at most 60 minutes old, to a `production` question that quotes that very command; each yes permits that command once (AG-12).
    - **A reserved, blind or audit question is answered one by one**, never in bulk.
    The queue lives in one file shared by every work copy of the repository on this machine (`agency-queue.jsonl` in the git common folder), never in the repository.
-8. **The measure**: the share of predictions that were {{OWNER}}'s answer, per domain and per week (`stats`), with release questions counted apart. Agency must make it rise; the number of {{OWNER}}'s messages per request is a landmark, not a judgement.
+8. **The measure**: the share of predictions that were {{OWNER}}'s answer, per domain and per week (`stats`), with release questions counted apart. Agency must make it rise; the number of {{OWNER}}'s messages per request is a reference point, not a verdict.
 
 ## The guards
 
@@ -51,10 +51,10 @@ Each guard answers a named risk. "Held by the tool" means enforced by code, not 
 
 ## What nothing holds
 
-These limits are known.
+Known limits:
 
 - Everything runs with {{OWNER}}'s rights on {{OWNER}}'s machine. The guard is not a sandbox: a program that sets out to evade it on purpose (a command written so the guard does not recognise it, a script written to a temporary folder, a command renamed through a variable) can. The guard stops drift and habit, not a determined adversary; git and the checksum `doctor` compares show what changed.
-- A price, contract or irreversible question worded in a way the tool does not recognise passes into an ordinary domain. Every decision states its undo, and audits sample decisions at random. The rule still holds.
+- A price, contract or irreversible question worded in a way the tool does not recognise passes into an ordinary domain. Every decision states its undo, and audits sample decisions at random. The rule still applies; only the tool misses it.
 - The personal data filter knows common shapes (e-mail addresses, phone numbers, US social security numbers, IBANs that pass their checksum, card numbers that pass the Luhn check, API keys). It does not know names, dates of birth or health details: it is not a personal data filter for a health or finance product.
 - The queue reaches a session only at its next turn (`UserPromptSubmit` hook); a session that is never prompted again never hears its answer.
 - The queue, the room and the switch live on one machine (the git common folder). Two machines have two queues. The ledgers travel with git, and `.gitattributes` makes two branches' lines merge without a conflict.
