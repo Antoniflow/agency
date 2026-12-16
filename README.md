@@ -45,7 +45,7 @@ python3 .agency/agency.py brain add rule "New users reach a first result in two 
 git add .agency .claude .gitattributes && git commit -m "Agency"
 ```
 
-To see Agency in a pane beside the chat, install the mod once per machine: [the panel](#the-panel).
+To see Agency in a pane beside the chat, install the mod once per machine: [the mod](#the-mod).
 
 `init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
@@ -62,7 +62,7 @@ Agency makes no network call. It has no telemetry and no server, and runs only `
 
 The queue refuses common secrets (API keys, private keys, database URLs) and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs (checked with their checksum, so a product code is not one) and card numbers (checked with Luhn). The guard refuses the same shapes written into a committed `.agency/*.md` file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so a health or finance product should keep patient and customer data out of questions.
 
-## The panel
+## The mod
 
 The panel is the founder's view of Agency, in four places: In progress, To decide, Teams, Learning. It sits in a pane beside the chat, inside your own Claude Code, as a mod. Install it once per machine, at the prompt of a Claude Code session in a terminal:
 
