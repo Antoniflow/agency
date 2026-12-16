@@ -1,18 +1,18 @@
 <h1 align="center">Agency</h1>
 
 <p align="center">
-  <strong>An agent that learns to decide like its founder, from the founder's own words.</strong>
+  <strong>A team of agents that learns to decide like its founder, from the founder's own words.</strong>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-Agency is a framework for [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) that turns the main session into a founder's chief of staff. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
+You build alone. With [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon; what you cannot staff is the company around them. Agency is that company: it turns the main session into your chief of staff, gives your team a room to help itself before it interrupts you, and gives you one queue for the decisions that are yours. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
 
 ## The problem
 
-A founder who builds with agents becomes their bottleneck. Every agent stops to ask, the questions arrive one at a time across sessions, and the founder answers the same kind of question again and again: which wording, which screen, whether to merge. The agents do not remember how the founder decides, so the founder's time goes into repeating taste instead of making the few decisions only they can make. The obvious fix, letting the agent decide more, is unsafe without evidence that it decides the way the founder would.
+Alone with a team of agents, a founder becomes its bottleneck. Every agent stops to ask, the questions arrive one at a time across sessions, and the founder answers the same kind of question again and again: which wording, which screen, whether to merge. The agents do not remember how the founder decides, so the founder's time goes into repeating taste instead of making the few decisions only they can make. The obvious fix, letting the agent decide more, is unsafe without evidence that it decides the way the founder would.
 
 ## The solution
 
