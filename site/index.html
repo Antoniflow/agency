@@ -15,13 +15,13 @@
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="#">Agency</a></li></ul>
-    <ul class="mid"><li><a href="#solution">How It Works</a></li><li><a href="#tour">The Panel</a></li><li><a href="#variants">Variants</a></li><li><a href="science.html">Research</a></li></ul>
+    <ul class="mid"><li><a href="#solution">How It Works</a></li><li><a href="#tour">The Mod</a></li><li><a href="#variants">Variants</a></li><li><a href="science.html">Research</a></li></ul>
     <ul><li><a class="solid" href="#install">Install</a></li></ul>
   </nav>
-  <div class="ann" role="note"><div class="tb"><span>Dec 16, 2026</span><span>Agency.Draft</span></div><div class="pn">A framework for Claude Code, in a private repository. Access is given person by person.</div></div>
+  <div class="ann" role="note"><div class="tb"><span>Dec 16, 2026</span><span>Agency.Draft</span></div><div class="pn">A mod for Claude Code, in a private repository. Access is given person by person.</div></div>
   <p class="leader"><span>Introducing Agency</span><span>For solo founders on Claude Code</span></p>
   <div class="crop"><h1>Your Agents Find the Answer Before They Ask You</h1></div>
-  <p class="sub">Questions you already answered stop reaching you. The rest climb a ladder (what is written, the team that knows, a chief of staff) and reach you last: one page in your browser, a suggested answer on each, one click.</p>
+  <p class="sub">Questions you already answered stop reaching you. The rest climb a ladder (what is written, the team that knows, a chief of staff) and reach you last: a pane beside your chat in Claude Code, a suggested answer on each, one click.</p>
   <div class="ctas"><a class="cta" href="#install">Install</a><a class="cta" href="#demos">See It Work</a></div>
 </div>
 </header>
@@ -218,8 +218,8 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
 
 <section id="tour" class="wide band" aria-labelledby="tour-h">
   <div class="col tour-intro" style="padding:0">
-    <h2 id="tour-h" data-k="Tour">The Panel, Screen by Screen</h2>
-    <p>The panel has four tabs: what is in progress, what waits for you, your teams, and what the system learns. One screen from each. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Each says what it does for you, then the research it stands on.</p>
+    <h2 id="tour-h" data-k="Tour">The Mod, Screen by Screen</h2>
+    <p>Agency is a mod for Claude Code: a pane beside your chat, in your own Claude Code. It has four places: what is in progress, what waits for you, your teams, and what the system learns. One screen from each. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Each says what it does for you, then the research it stands on.</p>
   </div>
 
   <!-- A. In progress -->
@@ -409,20 +409,23 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
     </div>
   </article>
   <p class="more col" style="padding:0"><a class="cta" href="tour.html">See All 13 Screens</a> <span>Health, results, the dial, upkeep, the room, bets, the chief of staff's pass, the brain and the guardrails, each with the research behind it.</span></p>
-  <p class="shotcap col" style="padding:0">The panel ships with Agency: <code>python3 .agency/agency.py panel</code> opens it in your browser, on your machine only. To try it on a sample week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
+  <p class="shotcap col" style="padding:0">Install the mod once per machine: <code>/plugin install agency --marketplace Antoniflow/agency</code> in Claude Code, then <code>/agency</code> opens it beside your chat. The same screens also open in your browser: <code>python3 .agency/agency.py panel</code>. To try it on a sample week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
 </section>
 
 <section class="band lime" aria-labelledby="install"><div class="col">
-<h2 id="install" data-k="Install">Install It in Three Commands</h2>
+<h2 id="install" data-k="Install">Install It in Four Commands</h2>
 <pre tabindex="0"><code><span class="c"># 1. Get Agency</span>
 gh repo clone Antoniflow/agency ~/.agency
 
 <span class="c"># 2. Install it into your product's git repository</span>
 cd your-product &amp;&amp; python3 ~/.agency/agency.py init --owner "Your name"
 
-<span class="c"># 3. Check it, then use Claude Code as usual</span>
-python3 .agency/agency.py doctor &amp;&amp; claude</code></pre>
-<p>One Python file, standard library only, no network call; the panel runs on 127.0.0.1 only. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. <strong>The repository is private:</strong> these commands work for people who have been given access.</p>
+<span class="c"># 3. Check it</span>
+python3 .agency/agency.py doctor
+
+<span class="c"># 4. Add the mod to Claude Code, once per machine, then /agency opens it</span>
+claude plugin install agency --marketplace Antoniflow/agency</code></pre>
+<p>One Python file, standard library only, no network call; the mod and the browser panel run on your machine only. You need Claude Code, Python 3.8 or later, git 2.31 or later, and macOS or Linux. <strong>The repository is private:</strong> these commands work for people who have been given access.</p>
 <details class="research install-more">
 <summary class="h">What It Installs, Your First Rules, Everyday Commands, Data and Network</summary>
 <pre><code><span class="c"># Write three of your rules, in your own words, one command each</span>
@@ -434,7 +437,7 @@ git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"</code><
 <pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
 python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
 
-<span class="c"># You empty the queue in one go, in your browser (or in the terminal: review)</span>
+<span class="c"># You empty the queue in one go: in the mod beside your chat, in your browser, or in the terminal</span>
 python3 .agency/agency.py panel
 
 <span class="c"># Where the agent stands, domain by domain</span>
@@ -446,7 +449,7 @@ python3 .agency/agency.py domains</code></pre>
 <ul class="plain">
   <li><strong>Committed with your product</strong> (<code>.agency/*.md</code>): the brain; one line per scored prediction, with the question, the prediction and your answer in full; behaviour scores that quote your words; the chief of staff's reports; bets. On a public repository, all of it is public.</li>
   <li><strong>Kept out of git</strong>: the queue with your answers, the room, projects, settings and the switch.</li>
-  <li><strong>Read, never copied</strong>: the panel's Results read this repository's Claude Code transcripts in <code>~/.claude/projects</code>, on your machine.</li>
+  <li><strong>Read, never copied</strong>: the Results screen reads this repository's Claude Code transcripts in <code>~/.claude/projects</code>, on your machine.</li>
   <li><strong>Sent to the model</strong>: the brain, the chief of staff's instructions and each answer, added to Claude Code sessions by the hooks, like the rest of a session.</li>
 </ul>
 <p>The queue refuses common secrets and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs and card numbers, both checked with their checksum so a product code does not trip them. The guard refuses the same shapes written into a committed Agency file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so keep customer data out of questions.</p>
@@ -483,7 +486,7 @@ python3 .agency/agency.py domains</code></pre>
 
 <footer><div class="in">
   <p class="big">Agency</p>
-  <p>Agency is a framework for Claude Code, in a private repository; access is given person by person.</p>
+  <p>Agency is a mod for Claude Code, in a private repository; access is given person by person.</p>
   <p class="note">Set in Inter Tight, JetBrains Mono and VT323, under the SIL Open Font License. Design guide in the repository: design/DESIGN.md.</p>
 </div></footer>
 
