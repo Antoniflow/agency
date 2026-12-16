@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# End-to-end test of Alpha in a throwaway git repository. Usage: bash tests/test.sh
+# End-to-end test of Agency in a throwaway git repository. Usage: bash tests/test.sh
 set -u
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
@@ -16,20 +16,20 @@ expect() { # expect <exit code> <description> <command...>
 has() { case "$OUT" in *"$1"*) ok ;; *) ko "$2: output lacks '$1': $OUT" ;; esac; }
 
 cd "$TMP" && git init -q -b main project && cd project || exit 1
-export ALPHA_TODAY=2026-12-01
-A="python3 .alpha/alpha.py"
+export AGENCY_TODAY=2026-12-01
+A="python3 .agency/agency.py"
 
-expect 2 "init refuses without an owner" python3 "$HERE/alpha.py" init .
-expect 0 "init" python3 "$HERE/alpha.py" init . --owner "Mara"
+expect 2 "init refuses without an owner" python3 "$HERE/agency.py" init .
+expect 0 "init" python3 "$HERE/agency.py" init . --owner "Mara"
 has "installed" "init output"
-expect 0 "init again keeps the brain" python3 "$HERE/alpha.py" init .
-has "= .alpha/brain.md (kept" "second init"
-grep -q '"owner": "Mara"' .alpha/config.json && ok || ko "owner written in config"
+expect 0 "init again keeps the brain" python3 "$HERE/agency.py" init .
+has "= .agency/brain.md (kept" "second init"
+grep -q '"owner": "Mara"' .agency/config.json && ok || ko "owner written in config"
 grep -q 'hook session-start' .claude/settings.json && ok || ko "session hook wired"
-[ "$(grep -c 'alpha.py' .claude/settings.json)" = 2 ] && ok || ko "hooks wired once, not twice"
+[ "$(grep -c 'agency.py' .claude/settings.json)" = 2 ] && ok || ko "hooks wired once, not twice"
 
 # The brain and the session brief.
-cat >> .alpha/brain.md <<'EOF'
+cat >> .agency/brain.md <<'EOF'
 - [rule] (2026-11-20) Shorter text wins over complete text. "cut it in half"
 - [taste] (2026-08-01) Dark mode first. "dark is our brand"
 EOF
@@ -37,7 +37,7 @@ OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 has "Mara's chief of staff" "brief title"
 has "--session s1" "brief carries the session id"
 has "No domain is earned yet" "nothing earned at start"
-has "reconfirm" "a line older than 60 days is marked (AL-4)"
+has "reconfirm" "a line older than 60 days is marked (AG-4)"
 has "Shorter text wins" "brief carries the brain"
 
 # Asking: refusals first.
@@ -60,7 +60,7 @@ for i in 1 2 3 4 5; do
 done
 expect 2 "production can never be decided alone" $A decide production "Merge it?" --decision "Merged"
 expect 0 "copy is earned" $A decide copy "Button label for signup?" --decision "Start now" --session s1
-grep -q '| self$' .alpha/predictions.md && ok || ko "a self line is written"
+grep -q '| self$' .agency/predictions.md && ok || ko "a self line is written"
 expect 0 "domains" $A domains
 has "copy             EARNED" "copy shows as earned"
 OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
@@ -122,7 +122,7 @@ expect 0 "pending is empty" $A room pending
 has "Nobody to wake" "nothing left to route"
 
 # Scores.
-cat >> .alpha/scores.md <<'EOF'
+cat >> .agency/scores.md <<'EOF'
 - 2026-11-20 | copy | C-2 | +2 | agreement | "perfect, short"
 - 2026-11-21 | copy | C-2 | +2 | agreement | "yes, that length"
 - 2026-11-22 | copy | C-2 | +1 | help | room t1

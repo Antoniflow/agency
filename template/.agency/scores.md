@@ -1,6 +1,6 @@
 # Scores
 
-The chief of staff's ledger of events, written at each pass. Score a behaviour (a rule by its id, or `new:<name>` when no rule exists), never an agent. Read by `python3 .alpha/alpha.py scores`, which says what to reinforce, keep or rewrite. Append only. No agent brief cites this file.
+The chief of staff's ledger of events, written at each pass. Score a behaviour (a rule by its id, or `new:<name>` when no rule exists), never an agent. Read by `python3 .agency/agency.py scores`, which says what to reinforce, keep or rewrite. Append only. No agent brief cites this file.
 
 `- YYYY-MM-DD | team | behaviour | points | signal | proof`
 

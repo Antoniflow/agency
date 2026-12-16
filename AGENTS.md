@@ -1,8 +1,8 @@
-# Alpha
+# Agency
 
 Rules for an agent working on this repository.
 
-- One file, `alpha.py`, Python 3.8+ standard library only. No dependency, no build step.
+- One file, `agency.py`, Python 3.8+ standard library only. No dependency, no build step.
 - Every behaviour change comes with a check in `tests/test.sh`, and `bash tests/test.sh` ends with `0 failed` before a commit.
 - A refusal exits 2 and writes nothing. A hook never fails a turn: on an internal error it prints nothing and exits 0.
 - The tool holds the reserved domains, the streak, the refusals and the brain caps. Never weaken one to make a test pass.

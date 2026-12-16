@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Alpha: an agent that learns to decide like its founder, from the founder's own words.
+"""Agency: an agent that learns to decide like its founder, from the founder's own words.
 
-One file, Python 3.8+ standard library, macOS and Linux. Installed into a project as .alpha/alpha.py by `init`.
+One file, Python 3.8+ standard library, macOS and Linux. Installed into a project as .agency/agency.py by `init`.
 
 Setup
-  python3 alpha.py init [<project>] --owner "<name>"     install or upgrade Alpha in a git repository
-  python3 .alpha/alpha.py doctor                         say what is wired and what is not
-  python3 .alpha/alpha.py on | off                       switch Alpha on or off for this clone (local, never committed)
+  python3 agency.py init [<project>] --owner "<name>"     install or upgrade Agency in a git repository
+  python3 .agency/agency.py doctor                         say what is wired and what is not
+  python3 .agency/agency.py on | off                       switch Agency on or off for this clone (local, never committed)
 
 The decision queue (everything that waits for the owner, in one place)
   ask <domain> "<question>" --predict "<answer>" [--choice "<other>"]... [--evidence <https or path>] [--blocking]
@@ -14,7 +14,7 @@ The decision queue (everything that waits for the owner, in one place)
   answer <id> "<the owner's words>" --via review|chat
   undo <id> --via review|chat                            the owner undoes a decision taken alone
   withdraw <id>                                          a question that became useless
-  score <id> [--verdict right|wrong]                     write the prediction line in .alpha/predictions.md
+  score <id> [--verdict right|wrong]                     write the prediction line in .agency/predictions.md
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
   deliver --session <id>                                 answers not yet delivered to that session
@@ -22,7 +22,7 @@ The decision queue (everything that waits for the owner, in one place)
 Learning
   domains [--json]                                       streak per domain, earned or not, reserved or not
   stats [--json]                                         prediction accuracy by domain and by ISO week
-  scores [--json]                                        behaviours to reinforce, keep or rewrite (.alpha/scores.md)
+  scores [--json]                                        behaviours to reinforce, keep or rewrite (.agency/scores.md)
   search <word> [<word>...]                              what the project already knows, before solving anew
 
 The room (teams staff each other; trial)
@@ -39,7 +39,7 @@ Claude Code hooks (wired by init)
   hook turn                                              answers that arrived, room questions waiting
 
 Exit 0: done. Exit 2: refused, nothing written. Exit 3: room ask found nothing written, a team is to wake.
-Rules: .alpha/CHARTER.md. Test clock: ALPHA_TODAY=YYYY-MM-DD, ALPHA_NOW=<epoch seconds>.
+Rules: .agency/CHARTER.md. Test clock: AGENCY_TODAY=YYYY-MM-DD, AGENCY_NOW=<epoch seconds>.
 """
 import fcntl
 import glob
@@ -55,7 +55,7 @@ from datetime import date, timedelta
 
 VERSION = "0.1.0"
 
-DIR = ".alpha"
+DIR = ".agency"
 CONFIG = DIR + "/config.json"
 BRAIN = DIR + "/brain.md"
 ANNEX_DIR = DIR + "/brain"
@@ -63,11 +63,11 @@ PREDICTIONS = DIR + "/predictions.md"
 SCORES = DIR + "/scores.md"
 REPORTS = DIR + "/reports.md"
 CHARTER = DIR + "/CHARTER.md"
-SELF = DIR + "/alpha.py"
+SELF = DIR + "/agency.py"
 CHIEF = "chief-of-staff"
-QUEUE_FILE = "alpha-queue.jsonl"
-ROOM_FILE = "alpha-room.jsonl"
-STATE_FILE = "alpha-state.json"
+QUEUE_FILE = "agency-queue.jsonl"
+ROOM_FILE = "agency-room.jsonl"
+STATE_FILE = "agency-state.json"
 
 RESERVED_DEFAULT = ("money", "legal", "pricing", "production", "irreversible")
 PERSONAL_DOMAINS = ("personal", "private", "family", "health")
@@ -134,16 +134,16 @@ def flat(text):
 
 
 def today():
-    forced = os.environ.get("ALPHA_TODAY", "").strip()
+    forced = os.environ.get("AGENCY_TODAY", "").strip()
     if forced:
         if not re.match(r"^\d{4}-\d{2}-\d{2}$", forced):
-            raise Refused("ALPHA_TODAY is written YYYY-MM-DD.")
+            raise Refused("AGENCY_TODAY is written YYYY-MM-DD.")
         return forced
     return date.today().isoformat()
 
 
 def now():
-    forced = os.environ.get("ALPHA_NOW", "").strip()
+    forced = os.environ.get("AGENCY_NOW", "").strip()
     return int(forced) if forced.isdigit() else int(time.time())
 
 
@@ -275,7 +275,7 @@ def check_evidence(ev):
 
 
 def check_session(session):
-    session = (session or os.environ.get("ALPHA_SESSION", "")).strip()
+    session = (session or os.environ.get("AGENCY_SESSION", "")).strip()
     if session and not SESSION.match(session):
         raise Refused("Refused: malformed session id.")
     return session
@@ -283,7 +283,7 @@ def check_session(session):
 
 def check_via(via):
     if via not in ("review", "chat"):
-        raise Refused("Refused: say where the answer comes from, --via review (the owner, in `alpha review`) or --via "
+        raise Refused("Refused: say where the answer comes from, --via review (the owner, in `agency review`) or --via "
                       "chat (the owner, in the conversation). An answer is only ever the owner's words. Nothing written.")
     return via
 
@@ -1009,8 +1009,8 @@ def last_report(root):
 
 
 def brief(root, session=""):
-    """What the main session reads at its start. Nothing when Alpha is off, or when the brain is empty or over its
-    hard cap (guard AL-8)."""
+    """What the main session reads at its start. Nothing when Agency is off, or when the brain is empty or over its
+    hard cap (guard AG-8)."""
     cfg = settings(root)
     raw = read(os.path.join(root, BRAIN))
     if not enabled(root) or not raw.strip() or len(raw.encode("utf-8")) > BRAIN_HARD_CAP:
@@ -1068,8 +1068,8 @@ def brief(root, session=""):
                                 "due.") if due else ""))
     steps.append("When feedback from %s teaches something about how they decide, propose the brain line (their words, "
                  "dated) in the session's pull request. Nothing from another project." % o)
-    out = ["# Alpha mode: %s's chief of staff" % o, "",
-           "Alpha mode is on for this repository (rules: %s). In the main session you act as %s's chief of staff. "
+    out = ["# Agency mode: %s's chief of staff" % o, "",
+           "Agency mode is on for this repository (rules: %s). In the main session you act as %s's chief of staff. "
            "Nothing is added to the verification of a change, and a delegated agent receives only the one line given "
            "below." % (CHARTER, o), ""]
     out += ["%d. %s" % (i, s) for i, s in enumerate(steps, 1)]
@@ -1131,8 +1131,8 @@ def hook(root, which):
 # Setup ----------------------------------------------------------------------------------------------------------------
 
 HOOKS = {
-    "SessionStart": 'python3 "$CLAUDE_PROJECT_DIR/.alpha/alpha.py" hook session-start',
-    "UserPromptSubmit": 'python3 "$CLAUDE_PROJECT_DIR/.alpha/alpha.py" hook turn',
+    "SessionStart": 'python3 "$CLAUDE_PROJECT_DIR/.agency/agency.py" hook session-start',
+    "UserPromptSubmit": 'python3 "$CLAUDE_PROJECT_DIR/.agency/agency.py" hook turn',
 }
 
 
@@ -1148,7 +1148,7 @@ def wire_hooks(root):
     changed = False
     for event, command in HOOKS.items():
         entries = hooks.setdefault(event, [])
-        if any(".alpha/alpha.py" in h.get("command", "") for e in entries for h in e.get("hooks", [])):
+        if any(".agency/agency.py" in h.get("command", "") for e in entries for h in e.get("hooks", [])):
             continue
         entries.append({"hooks": [{"type": "command", "command": command, "timeout": 15}]})
         changed = True
@@ -1164,12 +1164,12 @@ def cmd_init(target, owner):
     here = os.path.dirname(os.path.abspath(__file__))
     tpl = os.path.join(here, "template")
     if not os.path.isdir(tpl):
-        raise Refused("Refused: run init from a clone of the Alpha repository (its template/ folder is missing).")
+        raise Refused("Refused: run init from a clone of the Agency repository (its template/ folder is missing).")
     root = find_root(target)
     common_dir(root)
     cfg_path = os.path.join(root, CONFIG)
     if not owner and not os.path.isfile(cfg_path):
-        raise Refused("Refused: say whose decisions Alpha learns: --owner \"<name>\".")
+        raise Refused("Refused: say whose decisions Agency learns: --owner \"<name>\".")
     if owner and (leak(owner) or len(owner) > 60):
         raise Refused("Refused: --owner is a first name or a short name, nothing more.")
     created, kept = [], []
@@ -1196,7 +1196,7 @@ def cmd_init(target, owner):
             json.dump(cfg, f, indent=2, ensure_ascii=False)
             f.write("\n")
     wired = wire_hooks(root)
-    print("Alpha %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
+    print("Agency %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
     for rel in created:
         print("  + %s" % rel)
     for rel in kept:
@@ -1236,10 +1236,10 @@ def cmd_doctor(root):
     except (ValueError, AttributeError):
         hooks = {}
     wired = [h.get("command", "") for e in HOOKS for x in hooks.get(e, []) for h in x.get("hooks", [])]
-    line(any(c.endswith("hook session-start") and ".alpha/alpha.py" in c for c in wired) and
-         any(c.endswith("hook turn") and ".alpha/alpha.py" in c for c in wired), ".claude/settings.json wires the two hooks")
+    line(any(c.endswith("hook session-start") and ".agency/agency.py" in c for c in wired) and
+         any(c.endswith("hook turn") and ".agency/agency.py" in c for c in wired), ".claude/settings.json wires the two hooks")
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
-    line(enabled(root), "Alpha is %s for this clone" % ("on" if enabled(root) else "off (python3 %s on)" % SELF))
+    line(enabled(root), "Agency is %s for this clone" % ("on" if enabled(root) else "off (python3 %s on)" % SELF))
     return 0 if ok else 1
 
 
@@ -1247,7 +1247,7 @@ def cmd_switch(root, on):
     path = os.path.join(common_dir(root), STATE_FILE)
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"enabled": on, "since": today()}, f)
-    print("Alpha is %s for this clone. Sessions opened from now on follow." % ("on" if on else "off"))
+    print("Agency is %s for this clone. Sessions opened from now on follow." % ("on" if on else "off"))
     return 0
 
 

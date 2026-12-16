@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A two-minute tour of Alpha in a throwaway repository, with the fictional brain of this folder.
+# A two-minute tour of Agency in a throwaway repository, with the fictional brain of this folder.
 # Usage: bash examples/minimal/demo.sh
 set -eu
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -7,10 +7,10 @@ DEMO="$(mktemp -d)/tidepool"
 git init -q -b main "$DEMO" && cd "$DEMO"
 step() { printf '\n\033[1m$ %s\033[0m\n' "$*"; "$@"; }
 
-step python3 "$HERE/alpha.py" init . --owner "Mara"
-cp "$HERE/examples/minimal/brain.md" .alpha/brain.md
-printf '{\n  "owner": "Mara",\n  "reserved_domains": ["instructors"]\n}\n' > .alpha/config.json
-A="python3 .alpha/alpha.py"
+step python3 "$HERE/agency.py" init . --owner "Mara"
+cp "$HERE/examples/minimal/brain.md" .agency/brain.md
+printf '{\n  "owner": "Mara",\n  "reserved_domains": ["instructors"]\n}\n' > .agency/config.json
+A="python3 .agency/agency.py"
 
 # The session asks five copy questions, each with its predicted answer. Mara accepts the prediction each time.
 for label in "Book now" "See times" "Pick a pool" "Confirm" "Done"; do

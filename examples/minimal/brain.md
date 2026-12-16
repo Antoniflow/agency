@@ -16,7 +16,7 @@ Taken from Mara's own words. One line per rule: `- [type] (date of her latest wo
 
 ## Who decides
 
-Reserved to Mara, whatever the brain says: money, legal, pricing, production (every merge and release), anything irreversible, and `instructors` (anything that changes what a swimming instructor is paid or asked to do), added in `.alpha/config.json`.
+Reserved to Mara, whatever the brain says: money, legal, pricing, production (every merge and release), anything irreversible, and `instructors` (anything that changes what a swimming instructor is paid or asked to do), added in `.agency/config.json`.
 
 ## What the facts contradicted
 

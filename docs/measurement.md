@@ -1,6 +1,6 @@
 # Measurement
 
-What Alpha measures, how, the counts observed so far, and what they cannot show.
+What Agency measures, how, the counts observed so far, and what they cannot show.
 
 ## The quantity
 
@@ -10,7 +10,7 @@ For every question an agent asks the founder, the agent writes its predicted ans
 - picking another proposed choice: `wrong`;
 - free words: judged afterwards on their meaning, `right` or `wrong`, by the session that asked, under the rule that the judgement follows the founder's words and never the agent's opinion of its own work.
 
-**Accuracy** is right divided by judged, per domain and per ISO week (`python3 .alpha/alpha.py stats --json`). Questions in the domain `production` (merges and releases) are reported apart, because a founder who agrees to most merges inflates accuracy without saying anything about taste.
+**Accuracy** is right divided by judged, per domain and per ISO week (`python3 .agency/agency.py stats --json`). Questions in the domain `production` (merges and releases) are reported apart, because a founder who agrees to most merges inflates accuracy without saying anything about taste.
 
 **Autonomy** follows from the same ledger: a domain is earned at five consecutive `right` verdicts; one `wrong`, or one decision the founder undoes, resets it. Reserved domains never unlock.
 
@@ -48,12 +48,12 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 1. **Selection.** The agent chooses what to ask. The rise from 57 % to 87 % coincides with a growing brain, but also with the agent learning which questions are worth asking, and with the founder learning the queue. These effects are not separated.
 2. **Self-judging.** 115 of 307 answers in deployment 1 were free text, scored by the session that asked. Those verdicts are the weakest in the ledger.
 3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; it cannot be told apart from individual clicks in the data.
-4. **No baseline.** There is no period without Alpha and no comparison with an agent that predicts without a brain.
+4. **No baseline.** There is no period without Agency and no comparison with an agent that predicts without a brain.
 5. **Small samples.** Weekly counts are between 6 and 61 judgements; per-domain counts between 1 and 32.
 
 ## What we will measure next
 
 - **Held-out replay.** Freeze a set of past questions with their real answers; ask each new version of the brain to predict them without seeing the answer. Accuracy on the frozen set measures the brain, not the choice of questions.
 - **Blind second judge.** A second model scores every free-text answer without seeing the prediction; we report its agreement with the asking session's verdict.
-- **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, before and after Alpha is switched on.
+- **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, before and after Agency is switched on.
 - **Calibration of autonomy.** For each earned domain, the share of decisions taken alone that the founder later undoes.

@@ -1,14 +1,14 @@
-<h1 align="center">Alpha</h1>
+<h1 align="center">Agency</h1>
 
 <p align="center">
   <strong>An agent that learns to decide like its founder, from the founder's own words.</strong>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="template/.alpha/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
+  <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-Alpha is a framework for [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) that turns the main session into a founder's chief of staff. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
+Agency is a framework for [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) that turns the main session into a founder's chief of staff. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
 
 ## The problem
 
@@ -16,47 +16,47 @@ A founder who builds with agents becomes their bottleneck. Every agent stops to 
 
 ## The solution
 
-Alpha makes every question a measurement. Before asking, the agent writes the answer it predicts the founder will give. The founder answers in one place, a queue shared by every session. Each answer scores the prediction right or wrong, and the score accumulates per domain (copy, design, onboarding, method). When the agent has predicted five answers in a row correctly in a domain, it may decide reversible matters there alone, visibly and undoably; a single undo resets the count. The founder's corrections become dated lines in the brain, so the next session starts from what the last one learned.
+Agency makes every question a measurement. Before asking, the agent writes the answer it predicts the founder will give. The founder answers in one place, a queue shared by every session. Each answer scores the prediction right or wrong, and the score accumulates per domain (copy, design, onboarding, method). When the agent has predicted five answers in a row correctly in a domain, it may decide reversible matters there alone, visibly and undoably; a single undo resets the count. The founder's corrections become dated lines in the brain, so the next session starts from what the last one learned.
 
 ## Install
 
 Python 3.8 or later, git, macOS or Linux. Nothing else.
 
 ```sh
-# 1. Get Alpha (the repository is private for now)
-gh repo clone Antoniflow/alpha ~/.alpha
+# 1. Get Agency (the repository is private for now)
+gh repo clone Antoniflow/agency ~/.agency
 
 # 2. Install it into any git repository, naming whose decisions it learns
 cd your-project
-python3 ~/.alpha/alpha.py init --owner "Your name"
+python3 ~/.agency/agency.py init --owner "Your name"
 
 # 3. Check the wiring, then work in Claude Code as usual
-python3 .alpha/alpha.py doctor
+python3 .agency/agency.py doctor
 claude
 ```
 
-`init` adds a `.alpha/` folder (the brain, the ledgers, the charter and a copy of `alpha.py`), a `chief-of-staff` agent, and two hooks in `.claude/settings.json`. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade. `python3 .alpha/alpha.py off` switches Alpha off for one clone and changes nothing else.
+`init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, and two hooks in `.claude/settings.json`. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
-To see it work in two minutes, with a fictional founder: `bash ~/.alpha/examples/minimal/demo.sh`.
+To see it work in two minutes, with a fictional founder: `bash ~/.agency/examples/minimal/demo.sh`.
 
 ## How a question travels
 
 ```sh
 # The agent asks, with its prediction. It does not wait: it keeps working.
-python3 .alpha/alpha.py ask copy "Label of the signup button?" --predict "Start now" --choice "Create account"
+python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now" --choice "Create account"
 
 # The founder empties the queue in one go. Enter accepts the prediction.
-python3 .alpha/alpha.py review
+python3 .agency/agency.py review
 
 # At the agent's next turn, the answer arrives; the prediction is scored.
-python3 .alpha/alpha.py score q1
+python3 .agency/agency.py score q1
 
 # Five right in a row in "copy": the agent may now decide copy alone, and says so.
-python3 .alpha/alpha.py domains
-python3 .alpha/alpha.py decide copy "Label of the cancel link?" --decision "Cancel"
+python3 .agency/agency.py domains
+python3 .agency/agency.py decide copy "Label of the cancel link?" --decision "Cancel"
 ```
 
-Alpha is built around six ideas:
+Agency is built around six ideas:
 
 1. **[A brain in the founder's words](#a-brain-in-the-founders-words):** decision rules are dated quotations, not summaries, loaded at the start of every session and capped at 12 KB so they never crowd out the work.
 2. **[Every question is a prediction](#every-question-is-a-prediction):** a question cannot enter the queue without the agent's predicted answer, so every interruption of the founder produces a labelled data point.
@@ -67,7 +67,7 @@ Alpha is built around six ideas:
 
 ## A brain in the founder's words
 
-Most agent memory stores what the agent concluded. Alpha stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [fictional example](examples/minimal/brain.md):
+Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [fictional example](examples/minimal/brain.md):
 
 ```
 - [rule] (2026-12-02) The parent books a lesson in under a minute. "one minute, from the app icon to the confirmation"
@@ -75,11 +75,11 @@ Most agent memory stores what the agent concluded. Alpha stores what the founder
 - [proof] (2026-12-09) The calendar view converts better than the list view, so it stays. "the numbers win"
 ```
 
-The core (`.alpha/brain.md`) holds what is true for all work and is sent by the `SessionStart` hook, with the instructions that make the session a chief of staff. Domain detail lives in annexes read only when the work touches that domain. A line older than 60 days is sent marked "reconfirm". A `proof` line, a real measurement that contradicted a taste, wins over the taste. Above 18 KB the brain is not sent at all: a brain that grows without pruning stops working loudly rather than slowly.
+The core (`.agency/brain.md`) holds what is true for all work and is sent by the `SessionStart` hook, with the instructions that make the session a chief of staff. Domain detail lives in annexes read only when the work touches that domain. A line older than 60 days is sent marked "reconfirm". A `proof` line, a real measurement that contradicted a taste, wins over the taste. Above 18 KB the brain is not sent at all: a brain that grows without pruning stops working loudly rather than slowly.
 
 ## Every question is a prediction
 
-`ask` refuses a question without `--predict`. The founder's answer scores it: accepting the prediction is `right`, picking another proposed choice is `wrong`, and free words are judged afterwards on their meaning (`score q7 --verdict right|wrong`), never on the agent's opinion of its own work. Each judged prediction becomes one line of `.alpha/predictions.md`, a plain append-only ledger in git:
+`ask` refuses a question without `--predict`. The founder's answer scores it: accepting the prediction is `right`, picking another proposed choice is `wrong`, and free words are judged afterwards on their meaning (`score q7 --verdict right|wrong`), never on the agent's opinion of its own work. Each judged prediction becomes one line of `.agency/predictions.md`, a plain append-only ledger in git:
 
 ```
 - 2026-12-03 | copy | Label of the signup button? | predicted: Start now | actual: "Start now" | right
@@ -89,7 +89,7 @@ The queue also refuses what should never be written there: secrets, e-mail addre
 
 ## Autonomy is earned per domain
 
-`decide` checks the ledger. Five consecutive `right` verdicts in a domain, and the agent may take a reversible decision there without asking; the decision is written to the queue, shown to the founder and undoable with `undo`. An undo counts as a wrong prediction and resets the streak to zero. `money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.alpha/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
+`decide` checks the ledger. Five consecutive `right` verdicts in a domain, and the agent may take a reversible decision there without asking; the decision is written to the queue, shown to the founder and undoable with `undo`. An undo counts as a wrong prediction and resets the streak to zero. `money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
 
 ## One queue, many sessions
 
@@ -97,33 +97,33 @@ The queue lives in a single file in the repository's git common folder, so every
 
 ## A room where teams staff each other
 
-Projects with several specialised agents (`.claude/agents/*.md`) get a room. A blocked agent runs `room ask <me> <team> "<question>"`. Alpha first searches what is already written (the brain, the team's rules and logs, earlier answers) and returns at most five lines that carry most of the question's words. If nothing does, the thread is marked `TO WAKE` and the asking agent keeps working. A team is woken once per question, at depth one: a woken agent wakes nobody. A team that does not know raises the thread to the chief of staff, who searches, answers with a source, or escalates it into the founder's queue with a prediction. Every thread ends with an answer and its source.
+Projects with several specialised agents (`.claude/agents/*.md`) get a room. A blocked agent runs `room ask <me> <team> "<question>"`. Agency first searches what is already written (the brain, the team's rules and logs, earlier answers) and returns at most five lines that carry most of the question's words. If nothing does, the thread is marked `TO WAKE` and the asking agent keeps working. A team is woken once per question, at depth one: a woken agent wakes nobody. A team that does not know raises the thread to the chief of staff, who searches, answers with a source, or escalates it into the founder's queue with a prediction. Every thread ends with an answer and its source.
 
 ## A reinforcement pass, not a reward model
 
-Alpha changes no weights. At the end of a wave of work, after the release, the `chief-of-staff` agent reads the founder's real feedback since the last pass (queue answers, the founder's messages in the session transcripts, review comments, reverts), scores **behaviours, never agents**, from -3 to +3 with the founder's words as proof (`.alpha/scores.md`), and runs `scores`: +4 or more over at least three events on two days means reinforce the rule; -4 or less means rewrite it at its source. The changes land in a draft pull request, so the founder can read, merge or revert every rule the system writes about itself.
+Agency changes no weights. At the end of a wave of work, after the release, the `chief-of-staff` agent reads the founder's real feedback since the last pass (queue answers, the founder's messages in the session transcripts, review comments, reverts), scores **behaviours, never agents**, from -3 to +3 with the founder's words as proof (`.agency/scores.md`), and runs `scores`: +4 or more over at least three events on two days means reinforce the rule; -4 or less means rewrite it at its source. The changes land in a draft pull request, so the founder can read, merge or revert every rule the system writes about itself.
 
 ## Measurement
 
-`python3 .alpha/alpha.py stats` reports the share of predictions that matched the founder's answer, by domain and by ISO week, with release questions counted apart: a "yes, merge it" says little about how well the brain models the founder.
+`python3 .agency/agency.py stats` reports the share of predictions that matched the founder's answer, by domain and by ISO week, with release questions counted apart: a "yes, merge it" says little about how well the brain models the founder.
 
-On the larger of the two private deployments (24 Nov to 15 Dec 2026, one founder, 320 questions), 252 of 291 judged predictions were right. Excluding release questions, 96 of 133 were right (72.2 %), rising from 35 of 61 in the first week to 35 of 40 in the third. Predictions were least accurate exactly where Alpha never grants autonomy: 53 of 79 right in the reserved domains, against 43 of 54 elsewhere. These numbers carry biases we cannot yet separate; [docs/measurement.md](docs/measurement.md) gives the method, every count, and what we will measure next.
+On the larger of the two private deployments (24 Nov to 15 Dec 2026, one founder, 320 questions), 252 of 291 judged predictions were right. Excluding release questions, 96 of 133 were right (72.2 %), rising from 35 of 61 in the first week to 35 of 40 in the third. Predictions were least accurate exactly where Agency never grants autonomy: 53 of 79 right in the reserved domains, against 43 of 54 elsewhere. These numbers carry biases we cannot yet separate; [docs/measurement.md](docs/measurement.md) gives the method, every count, and what we will measure next.
 
 ## Limits
 
 1. **The agent writes its own exam.** The same session chooses which questions to ask and predicts their answers. It can drift towards easy questions; a rising accuracy may partly measure that.
-2. **Free answers are judged by the session that asked.** In the deployment above, 115 of 307 answers were free text, scored afterwards by the agent itself under a written rule (AL-6), not by an independent judge.
+2. **Free answers are judged by the session that asked.** In the deployment above, 115 of 307 answers were free text, scored afterwards by the agent itself under a written rule (AG-6), not by an independent judge.
 3. **Rules held by visibility, not by code.** Nothing technically stops an agent from writing a fake answer or a fake ledger line; the ledgers are append-only text in git, so the history shows it. The tool holds the reserved domains, the streak, the refusals and the brain caps.
 4. **One machine.** The queue, the room and the on/off switch live in the git common folder: two machines have two queues. Answers reach a session only at its next prompt.
-5. **Not yet a controlled study.** There is no baseline without Alpha and no held-out set of questions. The numbers above are observations from use.
+5. **Not yet a controlled study.** There is no baseline without Agency and no held-out set of questions. The numbers above are observations from use.
 
-The full list, with the guard that answers each risk, is in the [charter](template/.alpha/CHARTER.md).
+The full list, with the guard that answers each risk, is in the [charter](template/.agency/CHARTER.md).
 
 ## Repository
 
 | Path | What it is |
 | --- | --- |
-| [`alpha.py`](alpha.py) | The whole framework: setup, queue, ledgers, room, scores, search, hooks |
+| [`agency.py`](agency.py) | The whole framework: setup, queue, ledgers, room, scores, search, hooks |
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
 | [`examples/minimal/`](examples/minimal) | A fictional founder's brain and a two-minute scripted tour |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts so far, and what comes next |
@@ -133,8 +133,8 @@ The full list, with the guard that answers each risk, is in the [charter](templa
 
 - **A held-out evaluation:** replay past questions against successive versions of a brain, so accuracy measures the brain and not the choice of questions.
 - **An independent judge for free answers:** a second model scores free-text answers blind to the prediction, and its agreement with the asking session is reported.
-- **First-time-right per request:** the share of requests the founder accepts without a correction, the measure Alpha is meant to raise.
+- **First-time-right per request:** the share of requests the founder accepts without a correction, the measure Agency is meant to raise.
 
 ## License
 
-Not chosen yet. Until a license is added, all rights are reserved.
+MIT. See [LICENSE](LICENSE).
