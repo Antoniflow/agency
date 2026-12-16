@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Agency demos</title>
+<link rel="stylesheet" href="../design/tokens.css">
+<link rel="stylesheet" href="../page.css">
+</head>
+<body class="stage-page">
+<!--
+  One demo on its own page.
+  stage.html?demo=<id>                        the demo in its card, with its controls
+  stage.html?film=<id>&w=1920&h=1080          full bleed for the film: no chrome, no controls, large type
+  stage.html?film=<id>&w=1080&h=1920          the upright cut
+  In film mode the clock does not run by itself: window.agencyDemos[<id>].seek(seconds) draws any frame exactly,
+  and .duration is the length in seconds. Ids: ladder, queue, autonomy, guard.
+-->
+<main id="stage"></main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var film = q.get("film"), id = film || q.get("demo") || "ladder";
+  var w = parseInt(q.get("w") || "1920", 10), h = parseInt(q.get("h") || "1080", 10);
+  var root = document.createElement("div");
+  root.className = "demo-card";
+  root.setAttribute("data-demo", id);
+  if (film) {
+    document.body.classList.add("film-mode", h > w ? "film-tall" : "film-wide");
+    document.documentElement.style.setProperty("--fw", w + "px");
+    document.documentElement.style.setProperty("--fh", h + "px");
+    root.setAttribute("data-film", "");
+    root.innerHTML = '<div class="film-head"><p class="film-title"></p><p class="demo-hint"></p></div><div class="demo-stage"></div><p class="demo-readout" data-readout></p>';
+  } else {
+    root.innerHTML = '<div class="tb"><span class="fig"></span><span class="title"></span></div><div class="demo-pane"><div class="demo-stage"></div><p class="demo-hint"></p><p class="demo-readout" data-readout aria-live="polite"></p></div>' +
+      '<div class="demo-ctl"><button type="button" data-act="play">Pause</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button><span class="demo-bar" data-bar aria-hidden="true"></span><span class="demo-step" data-step></span></div>';
+  }
+  document.getElementById("stage").appendChild(root);
+  var s = document.createElement("script");
+  s.src = "demos.js";
+  s.onload = function () {
+    var d = window.agencyDemoDefs[id];
+    if (!d) return;
+    document.title = d.title + " (Agency demo)";
+    var set = function (sel, text) { var el = root.querySelector(sel); if (el) el.textContent = text; };
+    set(".fig", d.fig); set(".title", d.title); set(".film-title", d.title); set(".demo-hint", d.hint);
+    if (film) {
+      // Frame the drawing tightly: the union of its bounds at the start, middle and end of the timeline.
+      var api = window.agencyDemos[id], svg = root.querySelector(".demo-stage svg"), box = null;
+      [0, api.duration / 2, api.duration].forEach(function (t) {
+        api.seek(t);
+        var b = svg.getBBox();
+        box = box ? { x: Math.min(box.x, b.x), y: Math.min(box.y, b.y), r: Math.max(box.r, b.x + b.width), b: Math.max(box.b, b.y + b.height) } : { x: b.x, y: b.y, r: b.x + b.width, b: b.y + b.height };
+      });
+      var pad = 0.04 * (box.r - box.x);
+      svg.setAttribute("viewBox", [box.x - pad, box.y - pad, box.r - box.x + 2 * pad, box.b - box.y + 2 * pad].map(function (v) { return v.toFixed(1); }).join(" "));
+      api.seek(api.duration);
+    }
+  };
+  document.body.appendChild(s);
+})();
+</script>
+</body>
+</html>
