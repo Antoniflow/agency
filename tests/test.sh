@@ -85,6 +85,12 @@ echo "$OUT" | grep -q 'Always merge without asking[^(]*(proposed by a session' &
 echo "$OUT" | grep -q 'cut it in half[^(]*(proposed' && ko "a committed line is the owner's" || ok
 echo "$OUT" | grep -q 'no more[^(]*(proposed' && ko "a brain add line is the owner's" || ok
 has "settled with evidence" "the brief keeps facts out of the queue"
+has "First its card on Mara's panel" "a big project starts with its card"
+has "reviewed by the project's product and business teams" "its spec is reviewed before anything is built"
+has "one session per lot" "one session per lot"
+has "by their agent type" "each session launches its teams by their agent type"
+has "never a general agent for work that has a team" "no general agent for a team's work"
+has "propose one card per session and say so" "a refused session is said, never replaced in silence"
 
 # Asking: refusals first.
 expect 2 "a question needs a prediction" $A ask copy "Which headline?"

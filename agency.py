@@ -1507,11 +1507,17 @@ def brief(root, session=""):
         "When a sourced voice (a domain expert, a measured number) contradicts the brain, tell %s in one line before "
         "applying the brain. A real measurement beats a taste." % o,
         "Before looking for a solution to a problem: %s search <words>." % run,
-        "When a big piece of work starts (several steps, or several lots built side by side), write it for %s's panel: "
-        "%s project open <id> \"<title>\" --step \"build:<what>\" --step \"check:<what>\" (lots: --in <project>; "
-        "the project made of lots takes --shared). Then %s project step <id> <n> doing|waiting|done [--news \"<one "
-        "sentence>\"] as it moves, and %s project done <id> at the end. A small task is never written there."
-        % (o, run, run, run),
+        "A big piece of work (several steps, or several lots built side by side) runs in this order. First its card on "
+        "%s's panel: %s project open <id> \"<title>\" --step \"build:<what>\" --step \"check:<what>\" (lots: --in "
+        "<project>; the project made of lots takes --shared). Then a spec, reviewed by the project's product and "
+        "business teams (those of .claude/agents/ that own the product and the trade, when it has them) before anything "
+        "is built. Then one session per lot, and each session launches its teams by their agent type (the name of the "
+        "team's file in .claude/agents/), never a general agent for work that has a team. If a session cannot be "
+        "opened, do not fall back silently to agents inside this session: propose one card per session and say so to "
+        "%s in one line. As it moves: %s project step <id> <n> doing|waiting|done [--news \"<one sentence>\"], and "
+        "%s project done <id> at the end. A small task, or one that touches the same files as the change under way, "
+        "stays in this session and is never written there."
+        % (o, run, o, run, run),
         "In every agent brief, one more line and nothing else: \"If you are blocked or unsure: %s room ask <you> <team> "
         "\\\"<question>\\\"; read 'Already written'; if the output says TO WAKE, the question is asked: keep working, the "
         "team will be woken without you and its answer reads with %s room read <thread>. If you have the Agent tool you "
