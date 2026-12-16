@@ -1635,6 +1635,14 @@ def permit(root, cfg, cmd):
 def settings_after(root, rel, tool, inp):
     """What a Write or Edit of a Claude Code settings file would break, read on the file it would leave: "" if nothing."""
     text = read(os.path.join(root, rel))
+    # An install wired before the guard saw agent spawns keeps its old matcher until init; an edit never narrows to it.
+    try:
+        before = json.loads(text or "{}").get("hooks") or {}
+    except (ValueError, AttributeError):
+        before = {}
+    old_kept = {event: tuple(m for m in olds if isinstance(before, dict) and any(
+        isinstance(g, dict) and g.get("matcher", "") == m for g in (before.get(event) or [])))
+        for event, olds in OLD_MATCHERS.items()}
     if tool == "Write":
         text = str(inp.get("content") or "")
     else:
@@ -1658,7 +1666,8 @@ def settings_after(root, rel, tool, inp):
     hooks = data.get("hooks") if isinstance(data.get("hooks"), dict) else {}
     for event, command in HOOKS.items():
         groups = hooks.get(event) if isinstance(hooks.get(event), list) else []
-        if not any(isinstance(g, dict) and g.get("matcher", "") == MATCHERS.get(event, g.get("matcher", ""))
+        if not any(isinstance(g, dict) and (g.get("matcher", "") == MATCHERS.get(event, g.get("matcher", ""))
+                                            or g.get("matcher", "") in old_kept.get(event, ()))
                    and any(isinstance(h, dict) and h.get("command") == command for h in g.get("hooks") or [])
                    for g in groups):
             return "drops or changes Agency's %s hook" % event
@@ -1668,6 +1677,47 @@ def settings_after(root, rel, tool, inp):
 ENV_TAMPER = re.compile(r"\bCLAUDE_?CODE|['\"]CLAU|\benv\s+(-\w*\s+)*-[iu]\b|--ignore-environment|--unset\b"
                         r"|\benviron\b[^\n]*\b(pop|clear|update|popitem|__delitem__|copy)\b|\bdel\s+os\.environ"
                         r"|\b(unsetenv|putenv|delete_env)\b|\bprocess\.env\b[^\n]*\bdelete\b|\bdelete\s+process\.env")
+
+
+# A batch goes to its team (a trial). A general agent whose brief names one of the project's teams is refused while
+# Agency is on: the batch is run again with that team's type. A team file written after the session started is not
+# callable by that session yet, so it never counts.
+SESSIONS_KEPT = 50
+
+
+def note_session_start(root, session):
+    """When this session started, kept once per session id (a /clear or a compaction keeps the first time)."""
+    if not session:
+        return
+    seen = read_state(root).get("sessions")
+    seen = dict(seen) if isinstance(seen, dict) else {}
+    if session in seen:
+        return
+    seen[session] = now()
+    keep = sorted(seen.items(), key=lambda kv: kv[1] if isinstance(kv[1], (int, float)) else 0)[-SESSIONS_KEPT:]
+    write_state(root, sessions=dict(keep))
+
+
+def callable_teams(root, started):
+    folder = os.path.join(root, ".claude", "agents")
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    out = []
+    for name in names:
+        path = os.path.join(folder, name)
+        if not name.endswith(".md") or not os.path.isfile(path):
+            continue
+        if started and os.path.getmtime(path) > started:
+            continue
+        out.append(name[:-3])
+    return out
+
+
+def teams_named(brief_text, teams):
+    """The teams a brief names, as a whole word, never part of a longer name."""
+    return [t for t in teams if re.search(r"(^|[^\w-])%s($|[^\w-])" % re.escape(t), brief_text)]
 
 
 def guard(root, data, on=True):
@@ -1701,6 +1751,18 @@ def guard(root, data, on=True):
                         "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence>\" "
                         "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
                         % (o, PERMIT_MINUTES, SELF, cmd.strip()[:160], o))
+        return ""
+    if tool in ("Agent", "Task"):
+        if not on or str(inp.get("subagent_type") or "general-purpose") != "general-purpose":
+            return ""
+        sessions = read_state(root).get("sessions")
+        started = sessions.get(str(data.get("session_id", ""))) if isinstance(sessions, dict) else 0
+        started = started if isinstance(started, (int, float)) else 0
+        named = teams_named("%s\n%s" % (inp.get("description") or "", inp.get("prompt") or ""),
+                            callable_teams(root, started))
+        if named:
+            return ("Agency: A batch goes to its team: run it again with its type (subagent_type %s). A general agent "
+                    "is for work that has no team." % " or ".join('"%s"' % t for t in named))
         return ""
     if tool.startswith("mcp__"):
         # A browser tool of the agent's (Claude in Chrome, Playwright) pointed at the owner's panel.
@@ -1761,6 +1823,11 @@ def hook(root, which):
         session = str(data.get("session_id", "") or "")
         if not SESSION.match(session or "x"):
             session = ""
+        if which == "session-start":
+            try:
+                note_session_start(root, session)
+            except Exception:
+                pass
         text = brief(root, session) if which == "session-start" else turn_note(root, session)
         if which == "session-start" and enabled(root) and read_state(root).get("auto_open") is True:
             try:
@@ -1778,7 +1845,9 @@ def hook(root, which):
 # Setup ----------------------------------------------------------------------------------------------------------------
 
 # The brief is sent when a session starts, after /clear and after a compaction, never again on a resumed session.
-MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"}
+MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.*"}
+# The guard's matcher before it saw agent spawns: still accepted in settings, and rewired by init.
+OLD_MATCHERS = {"PreToolUse": ("Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",)}
 SHA_FILE = os.path.join(DIR, "agency.py.sha256")
 UNION = [".agency/predictions.md", ".agency/scores.md", ".agency/reports.md"]
 HOOKS = {
@@ -1800,8 +1869,14 @@ def wire_hooks(root):
     changed = False
     for event, command in HOOKS.items():
         entries = hooks.setdefault(event, [])
-        if any(command.split(" hook ")[-1] in h.get("command", "") and ".agency/agency.py" in h.get("command", "")
-               for e in entries for h in e.get("hooks", [])):
+        ours = [e for e in entries if isinstance(e, dict) and any(
+            command.split(" hook ")[-1] in h.get("command", "") and ".agency/agency.py" in h.get("command", "")
+            for h in e.get("hooks", []))]
+        if ours:
+            for e in ours:
+                if e.get("matcher", "") in OLD_MATCHERS.get(event, ()):
+                    e["matcher"] = MATCHERS[event]
+                    changed = True
             continue
         entry = {"hooks": [{"type": "command", "command": command, "timeout": 15}]}
         if event in MATCHERS:

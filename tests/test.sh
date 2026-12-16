@@ -54,7 +54,7 @@ grep -q '"owner": "Mara"' .agency/config.json && ok || ko "owner written in conf
 grep -q 'hook session-start' .claude/settings.json && ok || ko "session hook wired"
 grep -q 'hook guard' .claude/settings.json && ok || ko "guard hook wired"
 grep -q '"matcher": "startup|clear|compact"' .claude/settings.json && ok || ko "the brief is not sent again on a resumed session"
-grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"' .claude/settings.json && ok || ko "the guard sees shell and file writes"
+grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.*"' .claude/settings.json && ok || ko "the guard sees shell and file writes, and agent spawns"
 grep -q '.agency/predictions.md merge=union' .gitattributes && ok || ko "the ledgers merge without conflict"
 [ "$(cut -d' ' -f1 .agency/agency.py.sha256)" = "$(shasum -a 256 .agency/agency.py | cut -d' ' -f1)" ] && ok || ko "init notes the sha256 of the copy it installed"
 expect 0 "doctor passes on a fresh install, the empty brain is a warning" python3 .agency/agency.py doctor
@@ -338,6 +338,26 @@ grep -q 'Side question' .agency/predictions.md && grep -q 'Main question' .agenc
 mkdir -p .claude/agents .claude/skills/design
 printf -- '---\nname: design\n---\n' > .claude/agents/design.md
 printf -- '---\nname: copy\n---\n' > .claude/agents/copy.md
+
+# A batch goes to its team (a trial): while Agency is on, a general agent whose brief names a team is refused.
+LATER=$(( $(date +%s) + 3600 )); EARLIER=$(( $(date +%s) - 3600 ))
+echo '{"session_id":"sb1"}' | AGENCY_NOW=$LATER $A hook session-start >/dev/null
+echo '{"session_id":"sb1"}' | AGENCY_NOW=$EARLIER $A hook session-start >/dev/null
+spawn() { python3 -c 'import json,sys; i={"description":sys.argv[2],"prompt":sys.argv[3]}; i.update({"subagent_type":sys.argv[4]} if len(sys.argv)>4 else {}); print(json.dumps({"session_id":sys.argv[1],"tool_name":"Agent","tool_input":i}))' "$@"; }
+guard 2 "a general agent whose brief names a team" "$(spawn sb1 "Rewrite the labels" "Ask design for the new header, then write it")"
+has 'run it again with its type (subagent_type "design")' "the refusal says how to relaunch"
+has "A general agent is for work that has no team" "the refusal says what a general agent is for"
+guard 2 "general-purpose named, the team in the description" "$(spawn sb1 "Batch 2 for copy" "Write the error messages" general-purpose)"
+guard 0 "an agent launched with its team's type" "$(spawn sb1 "Batch 2" "Copy pass on the error messages" copy)"
+guard 0 "another type, such as Explore" "$(spawn sb1 "Find the design files" "Where does design keep its tokens" Explore)"
+guard 0 "a general agent whose brief names no team" "$(spawn sb1 "Summarise the README" "Read README.md and summarise it")"
+guard 0 "a team's name inside a longer word" "$(spawn sb1 "Check" "Open the copywriting-notes and redesign.md files")"
+echo '{"session_id":"sb2"}' | AGENCY_NOW=$EARLIER $A hook session-start >/dev/null
+guard 0 "a team file written after the session started is not callable yet" "$(spawn sb2 "Labels" "Ask design for the header")"
+term $A off >/dev/null
+guard 0 "everything passes while Agency is off" "$(spawn sb1 "Labels" "Ask design for the header")"
+term $A on >/dev/null
+guard 2 "the guard's matcher narrowed back to its old form" "{\"tool_name\":\"Edit\",\"tool_input\":{\"file_path\":\"$PWD/.claude/settings.json\",\"old_string\":\"NotebookEdit|Agent|Task|\",\"new_string\":\"NotebookEdit|\"}}"
 echo "- D-1 (2026-11-02) Buttons are at least 44 px tall on mobile screens." > .claude/skills/design/RULES.md
 expect 2 "the room refuses an unknown team" $A room ask copy legal "Can we say free?"
 expect 2 "a team does not ask itself" $A room ask copy copy "Which tone?"
@@ -584,6 +604,13 @@ OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
 [ -z "$OUT" ] && ok || ko "off sends nothing"
 expect 0 "on" term $A on
 expect 0 "doctor" $A doctor
+
+# An install wired before the guard saw agent spawns: init rewires its matcher in place, with no second guard.
+git init -q -b main "$TMP/oldwired" && mkdir -p "$TMP/oldwired/.claude"
+printf '%s\n' '{"hooks": {"PreToolUse": [{"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*", "hooks": [{"type": "command", "command": "python3 \"$CLAUDE_PROJECT_DIR/.agency/agency.py\" hook guard", "timeout": 15}]}]}}' > "$TMP/oldwired/.claude/settings.json"
+(cd "$TMP/oldwired" && python3 "$HERE/agency.py" init . --owner "Mara" >/dev/null 2>&1) && ok || ko "init over an old wiring"
+grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init rewires the old matcher"
+[ "$(grep -c 'hook guard' "$TMP/oldwired/.claude/settings.json")" = 1 ] && ok || ko "one guard, not two"
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
