@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency for Base: a harness for founders building on Base</title>
+<meta name="description" content="Agency for Base is an independent variant of Agency for founders building on Base: ten teams that read the Base docs before they ask you, Base Sepolia first, and mainnet, keys, funds, upgrades and tokens always yours. Not made or endorsed by Base or Coinbase.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="design/tokens.css">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="base.css">
+</head>
+<body class="onbase">
+<header class="pagehead">
+<div class="in">
+  <nav class="nav" aria-label="Sections">
+    <ul><li><a href="index.html">Agency</a></li></ul>
+    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="index.html#variants">Variants</a></li><li><a href="base.html" aria-current="page">Agency for Base</a></li><li><a href="science.html">Research</a></li></ul>
+    <ul><li><a class="solid" href="#install">Install</a></li></ul>
+  </nav>
+  <p class="kicker">Agency · Variant · Sourced from Base's public docs</p>
+  <h1>Agency for Base</h1>
+  <p class="sub">A Claude Code harness for founders building on Base. Ten teams of agents read the Base docs before they ask you, try everything on Base Sepolia, the test network, first, and leave mainnet, where money is real, with you: keys, funds, upgrades and tokens too.</p>
+</div>
+</header>
+
+<main>
+<section class="wide sec-gap" aria-labelledby="what">
+  <h2 id="what" data-k="What Changes">What the Variant Adds</h2>
+  <p class="lead">Everything in Agency stays: teams ask each other before they ask you, what reaches you waits in one queue with a predicted answer, and a guard holds risky commands. The Base docs give facts; this adds who acts on them, what is held, and what waits for you. On top of Agency:</p>
+  <div class="cards3">
+    <div class="lcard"><p class="label">Ten Teams</p><p>Product, onchain UX, contracts, security, wallets, payments, distribution, onchain data, growth and a chief of staff. Each has its rules, a log and a memory seeded from the Base docs, every line with its link.</p></div>
+    <div class="lcard"><p class="label">Five More Reserved Domains</p><p><code>mainnet</code>, <code>keys</code>, <code>funds</code>, <code>upgrades</code> and <code>tokens</code> join money, legal, pricing, production and irreversible. They never unlock, however often the teams guessed your answer right.</p></div>
+    <div class="lcard"><p class="label">Sepolia First</p><p>The guard holds a broadcast or a send whose RPC is not Base Sepolia or a local node, keys on a command line or in the environment, and wallet tools that send or sign, until you say yes to that exact call.</p></div>
+  </div>
+</section>
+
+<section class="wide band" aria-labelledby="roster">
+  <h2 id="roster" data-k="Roster">The Roster</h2>
+  <p class="lead">Ten teams, each an agent in <code>.claude/agents/</code> with <code>RULES.md</code>, <code>LOG.md</code> and a memory in <code>.claude/memory/</code>. They ask each other in the room before anything reaches you.</p>
+  <ul class="roster">
+    <li><div class="rh"><span>product</span><span>01</span></div><div class="rb"><h3>Product</h3><p>The user's first onchain moment, which of Base's solution areas fits, the order of work, what goes to Sepolia first.</p><p class="rule">P-2 Every piece of work names its network; mainnet is a question for you. <a href="https://docs.base.org/get-started/connect-to-base#network-details">Connect to Base</a></p><p class="asks">asks onchain-ux, contracts, growth</p></div></li>
+    <li><div class="rh"><span>onchain-ux</span><span>02</span></div><div class="rb"><h3>Design and Onchain UX</h3><p>Connect, sign, pending, confirmed, failed; fees and networks in plain words; states at 200 ms blocks.</p><p class="rule">U-2 Flashblocks are retired since Denim: rewrite to native blocks. <a href="https://docs.base.org/upgrades/denim/migrate-from-flashblocks">Migrate from Flashblocks</a></p><p class="asks">asks wallets, payments, product</p></div></li>
+    <li><div class="rh"><span>contracts</span><span>03</span></div><div class="rb"><h3>Smart Contracts</h3><p>Solidity, Foundry tests, deploy scripts, verification, B20 integrations, every Base Sepolia deploy.</p><p class="rule">C-4 Foundry v1.8.4 or later for Base's precompiles, v1.9.0 for Denim. <a href="https://docs.base.org/build-on-base/deploy-a-smart-contract#how-base-differs">Deploy a contract</a></p><p class="asks">asks security, onchain-data, payments</p></div></li>
+    <li><div class="rh"><span>security</span><span>04</span></div><div class="rb"><h3>Security and Audit</h3><p>Threat models, review before anything holds value, audit prep, the keys policy, bridge and price feed risks.</p><p class="rule">S-3 Fast bridges do not inherit Base's security: Sepolia and a small amount first. <a href="https://docs.base.org/base-chain/network-information/ecosystem-bridges#fast-bridges">Bridges</a></p><p class="asks">asks contracts, wallets, payments</p></div></li>
+    <li><div class="rh"><span>wallets</span><span>05</span></div><div class="rb"><h3>Wallets and Onboarding</h3><p>wagmi and viem, the Coinbase Wallet SDK (<code>@base-org/account</code>), sign in, spend permissions, test funds, a new user's first minutes.</p><p class="rule">W-1 OnchainKit is retired: connect and transact with wagmi and viem. <a href="https://docs.base.org/sdks/migrated-products#onchainkit">Migrated products</a></p><p class="asks">asks onchain-ux, security, payments</p></div></li>
+    <li><div class="rh"><span>payments</span><span>06</span></div><div class="rb"><h3>Payments and Gas</h3><p>Charge, authorize, capture, confirm, return or distribute; USDC and EURC; x402 micropayments; gas sponsorship.</p><p class="rule">G-1 Verify confirmed events and claim each settlement once. <a href="https://docs.base.org/get-started/accept-payments#payment-lifecycle">Accept payments</a></p><p class="asks">asks contracts, onchain-data, wallets</p></div></li>
+    <li><div class="rh"><span>distribution</span><span>07</span></div><div class="rb"><h3>Mini Apps and Distribution</h3><p>How users reach the app: Coinbase Wallet's in-app browser, the Base Dashboard, Builder Codes, Basenames.</p><p class="rule">D-1 Mini apps are sunset: ship a standard web app; a Base Dashboard project gives it a Builder Code. <a href="https://docs.base.org/sdks/migrated-products#minikit-and-mini-apps">Migrated products</a></p><p class="asks">asks growth, onchain-ux, wallets</p></div></li>
+    <li><div class="rh"><span>onchain-data</span><span>08</span></div><div class="rb"><h3>Onchain Data</h3><p>RPC reads, events, backfills, confirmations, indexers, providers and rate limits, the source of every number shown.</p><p class="rule">O-1 Public endpoints are HTTP only, without debug, trace or txpool. <a href="https://docs.base.org/get-started/connect-to-base#network-details">Connect to Base</a> and <a href="https://docs.base.org/build-on-base/test-on-vibenet">Test on Vibenet</a></p><p class="asks">asks contracts, payments, growth</p></div></li>
+    <li><div class="rh"><span>growth</span><span>09</span></div><div class="rb"><h3>Growth</h3><p>First users, Base's builder programs, launch messages, one-person-once rewards, measures that say growth is real.</p><p class="rule">R-2 Count one person once with Base Verify; Builder Codes only attribute. <a href="https://docs.base.org/build-on-base/assign-user-attributes#verify-user-attributes">User attributes</a></p><p class="asks">asks product, distribution, onchain-data</p></div></li>
+    <li class="cos"><div class="rh"><span>chief-of-staff</span><span>10</span></div><div class="rb"><h3>Chief of Staff</h3><p>Takes what a team raises, searches the docs, answers with a source or brings it to you with a prediction. Runs the pass after each release.</p><p class="rule">K-3 A mainnet command reaches you with the Sepolia run that preceded it. No Sepolia run, no question.</p><p class="asks">the main session, and an agent at the end of a wave</p></div></li>
+  </ul>
+</section>
+
+<section class="wide sec-gap" aria-labelledby="jobs">
+  <h2 id="jobs" data-k="Day One">Five Jobs on Day One</h2>
+  <p class="lead">What the teams can take on the first day, each grounded in the page of the Base docs it follows.</p>
+  <ol class="jobs">
+    <li><div><h3>Ship a Contract to Base Sepolia</h3><p class="who">contracts, security</p><p>Foundry tests, a dry run, then a deploy to chain 84532 with a keystore you imported yourself. The team checks the Foundry version first: before v1.8.4, Base's precompiles fail locally.</p></div>
+      <ul class="src"><li><a href="https://docs.base.org/build-on-base/deploy-a-smart-contract#deploy-a-contract">Deploy a smart contract: keystore, dry run, <code>--broadcast</code></a></li><li><a href="https://docs.base.org/build-on-base/deploy-a-smart-contract#how-base-differs">How Base differs: Foundry v1.8.4 and v1.9.0</a></li><li><a href="https://docs.base.org/get-started/connect-to-base#network-details">Base Sepolia: chain ID 84532, sepolia.base.org</a></li></ul></li>
+    <li><div><h3>Take a USDC Payment, Count It Once</h3><p class="who">payments, onchain-data</p><p>The lifecycle Base documents (charge or authorize, capture, confirm, return or distribute), on Circle's USDC on Base Sepolia, with events watched, missed blocks backfilled and each settlement claimed once.</p></div>
+      <ul class="src"><li><a href="https://docs.base.org/get-started/accept-payments#payment-lifecycle">Accept payments: the payment lifecycle</a></li><li><a href="https://docs.base.org/build-on-base/accept-payments/watch-for-payments">Watch for payments</a></li><li><a href="https://docs.base.org/base-chain/network-information/ecosystem-bridges#usdc-on-base">USDC on Base, by address</a></li></ul></li>
+    <li><div><h3>Let Users Pay Without Holding ETH</h3><p class="who">payments, wallets</p><p>Base collects fees in ETH even when someone else pays them. The team picks the way the docs give for the app: a paymaster that sponsors gas for smart accounts, one that takes an ERC-20 instead, or x402, where the facilitator pays the settlement's gas. The paymaster key stays on the server.</p></div>
+      <ul class="src"><li><a href="https://docs.base.org/specifications/transactions/network-fees#paying-gas-without-eth">Paying gas without ETH</a></li><li><a href="https://docs.cdp.coinbase.com/paymaster/introduction/welcome">CDP Paymaster</a></li><li><a href="https://docs.base.org/build-on-base/accept-payments/how-micropayments-work">How micropayments work</a></li></ul></li>
+    <li><div><h3>Wire Wallets Without Retired Kits</h3><p class="who">wallets, onchain-ux</p><p>OnchainKit is retired and the Base Account SDK moved to Coinbase Developer Platform. The team builds connect and sign in with wagmi and viem, and gets test funds from a faucet the docs name.</p></div>
+      <ul class="src"><li><a href="https://docs.base.org/sdks/migrated-products">Migrated and deprecated products</a></li><li><a href="https://docs.base.org/get-started/get-funds#testnet-base-sepolia">Get funds on Base Sepolia</a></li><li><a href="https://docs.base.org/build-on-base/overview#build-for-coinbase-wallet">Build for Coinbase Wallet</a></li></ul></li>
+    <li><div><h3>Bring a Mini App Back, Get Found</h3><p class="who">distribution, wallets, growth</p><p>Mini apps are sunset. The app returns as a standard web app that Coinbase Wallet opens as it is, wallets connect with wagmi and viem, and a Farcaster audience keeps Farcaster's specification. A Base Dashboard project gives it a Builder Code; retention comes from joining that code's transactions with what the app sees.</p></div>
+      <ul class="src"><li><a href="https://docs.base.org/sdks/migrated-products#minikit-and-mini-apps">Mini apps sunset: a standard web app</a></li><li><a href="https://docs.base.org/specifications/builder-codes/overview">Base Builder Codes</a></li><li><a href="https://docs.base.org/specifications/builder-codes/for-app-developers#track-user-analytics">Track user analytics</a></li></ul></li>
+  </ol>
+</section>
+
+<section class="wide band" aria-labelledby="wanted">
+  <h2 id="wanted" data-k="Base's List">Start From What Base Wants Built</h2>
+  <p class="lead">Base publishes the products it wants to see. Three from its own lists, each with a starter brief in the repository, ready to paste into a session. The ideas are Base's; the briefs are ours, and Base has not reviewed them.</p>
+  <ol class="jobs">
+    <li><div><h3>An Agent That Books and Pays</h3><p class="who">product, payments, wallets, security</p><p>Base asks for agents that carry what a person wants through to a completed transaction: checkout, bookings, tickets, coupons. The brief: one booking type, paid in USDC per request with Base Micropayments on Base Sepolia, under a spend limit the person sets.</p><p class="who">brief: variants/base/briefs/agent-checkout.md</p></div>
+      <ul class="src"><li><a href="https://base.org/blog/request-for-builders-1">Base: Request for Builders, Jul 2026</a></li><li><a href="https://docs.base.org/build-on-base/accept-payments/how-micropayments-work">How micropayments work</a></li><li><a href="https://docs.base.org/specifications/builder-codes/for-agent-developers">Builder Codes for agents</a></li></ul></li>
+    <li><div><h3>Stablecoin Checkout for an Ordinary Shop</h3><p class="who">payments, onchain-data, onchain-ux, wallets</p><p>Base's post on the Y Combinator request lists infrastructure that helps traditional businesses accept stablecoin payments. The brief: authorize at checkout, capture at shipping, refund on return, and a reconciliation that claims each order once.</p><p class="who">brief: variants/base/briefs/stablecoin-checkout.md</p></div>
+      <ul class="src"><li><a href="https://base.org/blog/y-combinator-request-for-onchain-startups">Base: Request for Onchain Startups, Sep 2025</a></li><li><a href="https://docs.base.org/get-started/accept-payments">Accept payments</a></li><li><a href="https://docs.base.org/build-on-base/accept-payments/watch-for-payments">Watch for payments</a></li></ul></li>
+    <li><div><h3>Customer Rewards in Tokenized Stocks</h3><p class="who">product, onchain-data, payments</p><p>Base asks for gifting and rewards: loyalty tools where a business gives customers ownership. Tokenized stocks are for eligible people outside the United States only, so the brief opens with that legal question for you, then pays a test batch on Base Sepolia.</p><p class="who">brief: variants/base/briefs/stock-rewards.md</p></div>
+      <ul class="src"><li><a href="https://base.org/blog/request-for-builders-tokenized-stocks">Base: Request for Builders, Sep 2026</a></li><li><a href="https://docs.base.org/build-on-base/integrate-defi/list-tokenized-stocks">Tokenized stocks</a></li><li><a href="https://docs.base.org/build-on-base/accept-payments/send-a-payout">Send a payout</a></li></ul></li>
+  </ol>
+</section>
+
+<section class="wide band ink" aria-labelledby="stop">
+  <h2 id="stop" data-k="The Stop">Mainnet Stops at You</h2>
+  <p class="lead">Reserved domains never unlock. Ten of them in this variant, five new:</p>
+  <ul class="domains" aria-label="Reserved domains"><li class="new">mainnet</li><li class="new">keys</li><li class="new">funds</li><li class="new">upgrades</li><li class="new">tokens</li><li>money</li><li>legal</li><li>pricing</li><li>production</li><li>irreversible</li></ul>
+  <div class="two">
+    <div>
+      <p><code>decide</code> refuses their wordings under any domain, so a key, a treasury move or an airdrop cannot slip in as a copy decision. The guard is a hook Claude Code runs before each tool call. It is not a sandbox: it reads what an agent types and the tools it calls, not a script's own settings, so a payout script that takes mainnet from <code>.env</code> runs. It holds:</p>
+      <ul class="plain">
+        <li>a <code>forge</code> broadcast, or a <code>cast</code> send, transfer or approve, whose RPC is not Base Sepolia or a local node, each part of a chained command judged alone;</li>
+        <li>Hardhat on the Base network, and a project script that deploys, sends or pays and names mainnet on its command line;</li>
+        <li>a key on the command line or in the environment, a <code>cast wallet</code> command that makes, shows or signs with one, and reading <code>.env</code>;</li>
+        <li>an MCP wallet tool that sends, transfers, signs, swaps or bridges.</li>
+      </ul>
+      <p>Each runs once, after your yes to a production question that quotes it. The install also tells Claude Code never to read <code>.env</code> or your Foundry keystores. Keep keys out of the agent's reach all the same; on a local node, <code>--unlocked</code> needs none.</p>
+    </div>
+    <figure class="win" id="stop-win"><div class="tb"><span>kettle, the guard</span><span>Base Sepolia</span></div>
+<pre class="pane" id="stop-out"><b>$</b> forge script script/Deploy.s.sol --rpc-url https://mainnet.base.org --broadcast --account deployer
+<span class="c"># refused by the guard, exit 2</span>
+Agency: a release command runs after Ines's yes to a production question that quotes it, at most 60 minutes old, once per yes:
+python3 .agency/agency.py ask production "Run ... ? &lt;why&gt;" --predict "Yes" --choice "Not now". Or Ines runs it themselves. Refused.
+
+<b>$</b> python3 .agency/agency.py ask production "Run ... --account deployer ? Ines wants Kettle on Base Mainnet next; the local Base Sepolia fork deploy passed."
+q1
+In the queue, rank: reserved.</pre></figure>
+  </div>
+</section>
+
+<section class="wide sec-gap" aria-labelledby="run">
+  <h2 id="run" data-k="One Run">One Run, From a Clean Install</h2>
+  <p class="lead" id="run-lead">A fresh repository, Agency for Base installed, then Base Sepolia. No key, no funds at stake.</p>
+  <figure class="win"><div class="tb"><span>kettle, one run</span><span>16 Dec 2026</span></div>
+<pre class="pane"><b>$</b> python3 variants/base/install.py --owner Ines .
+  + .claude/agents/contracts.md  <span class="c"># and 8 more teams, plus the chief of staff's Base section</span>
+  + .agency/config.json: reserved mainnet, keys, funds, upgrades, tokens; 6 release commands; 5 reserved wordings
+<b>$</b> cast chain-id --rpc-url https://sepolia.base.org
+84532
+<b>$</b> cast call 0x036C...dCF7e "symbol()(string)" --rpc-url https://sepolia.base.org
+"USDC"
+<b>$</b> cast call --create &lt;Kettle&gt; --rpc-url https://sepolia.base.org   <span class="c"># simulated</span>
+3166 hex characters of runtime code, as compiled
+
+<span class="c"># contracts asks onchain-data in the room</span>
+<b>$</b> agency.py room ask contracts onchain-data "Which block tag should the
+  fan feed read before it shows a tip as final, and what does it show before that?"
+TO WAKE: onchain-data (thread t1)
+<span class="c"># onchain-data answers from its memory</span>
+onchain-data: Read the finalized block tag before showing a tip as final [...]
+  Before that, show the tip as provisional [...]
+  (source: base-onchain-data.md, docs.base.org Derivation and Watch for Payments; rule O-3)
+
+<span class="c"># contracts deploys to a local fork of Base Sepolia</span>
+kettle: contract Kettle 0x10C9...bd68   Chain 84532
+<span class="c"># then tries Base Mainnet: held, see above; q1 waits for Ines</span></pre></figure>
+  <p>The agents were two Claude agents working in the repository, each command first handed to the repository's guard as Claude Code hands it, because the command line on the test machine was not signed in. The full record, with every output, is <code>variants/base/runs/2026-12-16.md</code>. The first run found two bugs in Agency's guard, fixed since: the production question it suggested was refused by the guard itself, and long commands were cut short.</p>
+</section>
+
+<section class="wide band" aria-labelledby="install">
+  <h2 id="install" data-k="Install">Install</h2>
+  <p class="lead">The Agency repository is private: access is by invitation for now. With access, three commands:</p>
+  <figure class="win"><div class="tb"><span>install</span><span>three commands</span></div>
+<pre class="pane">gh repo clone Antoniflow/agency ~/.agency
+cd your-base-app &amp;&amp; python3 ~/.agency/variants/base/install.py --owner "Your name"
+python3 .agency/agency.py doctor &amp;&amp; claude</pre></figure>
+  <p class="note">Optional, so the teams read the docs live: <code>claude mcp add --transport http base-docs https://docs.base.org/mcp</code> (<a href="https://docs.base.org/get-started/resources-for-ai-agents#quick-setup">Base docs for AI agents</a>).</p>
+</section>
+</main>
+
+<footer><div class="in">
+  <p class="big">Agency for Base</p>
+  <p>Facts on this page come from docs.base.org, read on 16 December 2026, and link the page they come from; when a page changes, the page wins.</p>
+  <p class="note">An independent project: not made, reviewed, sponsored or endorsed by Base or Coinbase. Colours follow Base's public palette (brand.base.org); no Base logo or typeface is used. Set in Inter Tight, JetBrains Mono and VT323, under the SIL Open Font License.</p>
+</div></footer>
+</body>
+</html>
