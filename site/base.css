@@ -25,8 +25,6 @@ body.onbase :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
 .onbase .pagehead .nav a.solid { background: var(--ink); color: #fff; }
 .onbase .pagehead .nav a[aria-current="page"] { background: var(--ink); color: #fff; }
 .onbase .pagehead :focus-visible { outline-color: #fff; }
-.indep { margin: 30px 0 0; max-width: 760px; border: 1px solid #fff; padding: 10px 14px; font: 300 14px/1.4 var(--mono); letter-spacing: .03em; }
-.indep b { font-weight: 500; color: inherit; }
 
 .onbase .band { --bg: var(--ground); padding: 70px 0 100px; }
 .onbase .band.ink { --bg: var(--ink); color: #fff; }
@@ -83,6 +81,5 @@ body.onbase :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
   .jobs > li::before { font-size: 32px; }
   .two { grid-template-columns: 1fr; }
   .onbase .band { padding: 50px 0 70px; }
-  .indep { font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .onbase * { animation: none !important; transition: none !important; } }
