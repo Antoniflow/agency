@@ -14,6 +14,10 @@ python3 .agency/agency.py doctor && claude
 
 `install.py` runs Agency's own `init` unchanged, then adds the teams and the Base lines of `.agency/config.json`. It never overwrites a file that exists and never removes a reserved domain; run it again from your own terminal to upgrade. Optional, so the teams read the docs live: `claude mcp add --transport http base-docs https://docs.base.org/mcp` ([Base docs for AI agents](https://docs.base.org/get-started/resources-for-ai-agents#quick-setup)).
 
+## Start from what Base wants built
+
+[`briefs/`](briefs/README.md) holds three starter briefs taken from lists Base published of the products it wants to see (agents for everyday commerce, stablecoin checkout for traditional businesses, rewards in tokenized stocks), each linked to its source. Paste one into a session in a repository where the variant is installed.
+
 ## What it adds
 
 | Path in your project | What it is |
