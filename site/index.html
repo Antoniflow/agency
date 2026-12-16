@@ -32,69 +32,65 @@
 <section class="demos wide" id="demos" aria-labelledby="demos-h">
 <h2 class="sr" id="demos-h">See It Work</h2>
 <!-- demos:start -->
-<div class="demo-tabs" role="tablist" aria-label="Choose a demo"><button role="tab" id="demo-tab-ladder" aria-controls="demo-ladder" aria-selected="true" tabindex="0"><span class="n">01</span>Answer First</button><button role="tab" id="demo-tab-queue" aria-controls="demo-queue" aria-selected="false" tabindex="-1"><span class="n">02</span>One Queue</button><button role="tab" id="demo-tab-autonomy" aria-controls="demo-autonomy" aria-selected="false" tabindex="-1"><span class="n">03</span>Earned Autonomy</button><button role="tab" id="demo-tab-guard" aria-controls="demo-guard" aria-selected="false" tabindex="-1"><span class="n">04</span>Release Guard</button></div>
+<div class="demo-tabs" role="tablist" aria-label="Choose a demo"><button role="tab" id="demo-tab-ladder" aria-controls="demo-ladder" aria-selected="true" tabindex="0"><span class="n">01</span>Ask Each Other</button><button role="tab" id="demo-tab-queue" aria-controls="demo-queue" aria-selected="false" tabindex="-1"><span class="n">02</span>One Queue</button><button role="tab" id="demo-tab-autonomy" aria-controls="demo-autonomy" aria-selected="false" tabindex="-1"><span class="n">03</span>Earned Autonomy</button><button role="tab" id="demo-tab-guard" aria-controls="demo-guard" aria-selected="false" tabindex="-1"><span class="n">04</span>Release Guard</button></div>
 <div class="demo-panel" role="tabpanel" id="demo-ladder" aria-labelledby="demo-tab-ladder">
   <div class="demo-card" data-demo="ladder">
-    <div class="tb"><span>Fig 1</span><span>The Knowledge Ladder</span></div>
+    <div class="tb"><span>Fig 1</span><span>Your Agents Ask Each Other First</span></div>
     <div class="demo-pane">
-      <div class="demo-stage"></div>
-      <p class="demo-hint">Each rung catches what it already knows</p>
-      <p class="demo-readout" data-readout>Most never reach you</p>
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Watch where the agent's question goes</p><p class="demo-readout" data-readout>The question never reached you</p></div>
     </div>
     <div class="demo-ctl">
-      <button type="button" data-act="play">Pause</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
-      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.0000"></i><i style="--m:0.1082"></i><i style="--m:0.2526"></i><i style="--m:0.4314"></i><i style="--m:0.6568"></i></span><span class="demo-step" data-step>5 / 5</span>
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.2063"></i><i style="--m:0.3810"></i><i style="--m:0.5714"></i><i style="--m:0.7460"></i></span><span class="demo-step" data-step>5 / 5</span>
     </div>
   </div>
-  <p class="demo-alt">Each ball is a question an agent would ask you. It rolls down four trays: your written rules, the team that knows, the chief of staff, and you. The first tray that knows the answer opens its gate and catches it. In this run of 12 questions, 6 stop at your rules, 3 at the team, 2 at the chief of staff, and 1 reaches you.</p>
+  <p class="demo-alt sr">An agent writing the e-mail for a failed payment needs its exact wording. Instead of asking you, it checks with Agency. Your own rules say nothing about it, so Agency asks your writing team, which answers with the line and the rule it comes from. The agent uses it, and nothing waits for you in the Agency pane.</p>
 </div>
 <div class="demo-panel" role="tabpanel" id="demo-queue" aria-labelledby="demo-tab-queue" hidden>
   <div class="demo-card" data-demo="queue">
-    <div class="tb"><span>Fig 2</span><span>One Queue Beside Your Chat</span></div>
+    <div class="tb"><span>Fig 2</span><span>One Queue, One Click</span></div>
     <div class="demo-pane">
-      <div class="demo-stage"></div>
-      <p class="demo-hint">A pane beside your chat, in your editor</p>
-      <p class="demo-readout" data-readout>0 waiting · 2 answered, one click each</p>
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Every question arrives with its predicted answer</p><p class="demo-readout" data-readout>The agent gets your answer and carries on</p></div>
     </div>
     <div class="demo-ctl">
-      <button type="button" data-act="play">Pause</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
-      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.0000"></i><i style="--m:0.2093"></i><i style="--m:0.3372"></i><i style="--m:0.5233"></i><i style="--m:0.7558"></i></span><span class="demo-step" data-step>5 / 5</span>
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1406"></i><i style="--m:0.2969"></i><i style="--m:0.5469"></i></span><span class="demo-step" data-step>4 / 4</span>
     </div>
   </div>
-  <p class="demo-alt">On a monitor, your editor and your chat with an agent work as usual. A pane beside the chat collects the questions that reach you, from every agent. Each question arrives with the answer the agent predicts, highlighted. One click on the prediction answers it and the agent carries on.</p>
+  <p class="demo-alt sr">The Agency pane holds two questions from your agents. The first one holds up an agent: keep spreadsheet rows that have no client e-mail? Its first button is the answer Agency predicts: yes, ask for it before the first invoice. One click answers it, and the prediction is marked right. The agent receives the answer and carries on with the import. The pricing question stays for you.</p>
 </div>
 <div class="demo-panel" role="tabpanel" id="demo-autonomy" aria-labelledby="demo-tab-autonomy" hidden>
   <div class="demo-card" data-demo="autonomy">
-    <div class="tb"><span>Fig 3</span><span>Autonomy Is Earned</span></div>
+    <div class="tb"><span>Fig 3</span><span>Autonomy Is Earned, Domain by Domain</span></div>
     <div class="demo-pane">
-      <div class="demo-stage"></div>
-      <p class="demo-hint">Five right in a row, two of them blind</p>
-      <p class="demo-readout" data-readout>Money, legal and releases never unlock</p>
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Five right in a row, two of them blind</p><p class="demo-readout" data-readout>Money, legal, pricing and production never unlock</p></div>
     </div>
     <div class="demo-ctl">
-      <button type="button" data-act="play">Pause</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
-      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.0000"></i><i style="--m:0.1117"></i><i style="--m:0.2282"></i><i style="--m:0.3835"></i><i style="--m:0.5000"></i><i style="--m:0.7330"></i><i style="--m:0.8447"></i></span><span class="demo-step" data-step>7 / 7</span>
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1528"></i><i style="--m:0.3472"></i><i style="--m:0.5972"></i><i style="--m:0.7639"></i></span><span class="demo-step" data-step>5 / 5</span>
     </div>
   </div>
-  <p class="demo-alt">Each answer you give scores the agent's prediction, one peg per answer, one row per kind of decision. Green: the agent predicted your answer. Violet: right, and the question was asked without showing the prediction. Red: wrong, and the row starts over. Five right in a row, two of them blind, and that kind of decision is made alone, with about one in five still audited at random. Pricing, money, legal, releases and anything irreversible never unlock.</p>
+  <p class="demo-alt sr">The Learning view of the Agency pane lists each domain with how often Agency predicted your answer and its current run. Two of your design answers match its predictions; for the second you answered without seeing its guess. Design reaches five right in a row and switches to decides alone, with about one choice in five still sent back to you at random. The agent then makes a design choice alone and says so. Money, legal, pricing and production stay with you, whatever their record.</p>
 </div>
 <div class="demo-panel" role="tabpanel" id="demo-guard" aria-labelledby="demo-tab-guard" hidden>
   <div class="demo-card" data-demo="guard">
-    <div class="tb"><span>Fig 4</span><span>The Release Guard</span></div>
+    <div class="tb"><span>Fig 4</span><span>Releases Wait for Your Yes</span></div>
     <div class="demo-pane">
-      <div class="demo-stage"></div>
-      <p class="demo-hint">Only your yes lets a release through</p>
-      <p class="demo-readout" data-readout>Used: the next release waits for a new yes</p>
+      <div class="demo-stage" data-stage></div>
+      <div class="demo-text"><p class="demo-hint">Watch an agent try to put your code live</p><p class="demo-readout" data-readout>Your yes lets this one release run, within the hour</p></div>
     </div>
     <div class="demo-ctl">
-      <button type="button" data-act="play">Pause</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
-      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.0000"></i><i style="--m:0.2108"></i><i style="--m:0.3614"></i><i style="--m:0.5181"></i><i style="--m:0.6988"></i></span><span class="demo-step" data-step>5 / 5</span>
+      <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
+      <span class="demo-bar" data-bar aria-hidden="true"><i style="--m:0.1690"></i><i style="--m:0.3239"></i><i style="--m:0.4930"></i><i style="--m:0.6901"></i></span><span class="demo-step" data-step>5 / 5</span>
     </div>
   </div>
-  <p class="demo-alt">An agent tries to release. A guard that runs outside the agent, so the agent cannot switch it off, holds the release command. Your yes opens one window of 60 minutes for one release. Once it has gone through, the next release waits for a new yes. Money, legal, pricing, releases and anything irreversible always come back to you.</p>
+  <p class="demo-alt sr">An agent finishes a feature and tries to release it to your customers. Agency holds it: a release needs your yes. The question appears in the Agency pane, for you alone. A click on Yes asks you to confirm, and a click on Confirm: Yes answers it. The agent receives your yes and releases, once, within the hour; the next release will need a new yes.</p>
 </div>
 <!-- demos:end -->
-<script src="demos/demos.js" defer></script>
+<script src="demos/host.js" defer></script>
 </section>
 <section class="ba wide" aria-labelledby="problem">
   <div class="ba-head">

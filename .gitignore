@@ -3,6 +3,7 @@ __pycache__/
 .DS_Store
 .vercel
 video/node_modules/
+site/demos/node_modules/
 video/out/
 video/public/music.wav
 mod/.claude-plugin/types/
