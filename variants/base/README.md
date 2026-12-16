@@ -1,6 +1,6 @@
 # Agency for Base
 
-A harness for founders building on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
+A version of Agency for founders building on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
 
 **Independent.** Agency for Base is a variant of Agency, made by Agency's author. It is not made, reviewed, sponsored or endorsed by Base or Coinbase, and it ships no Base logo or typeface. Its facts come from the public Base docs, read on 16 December 2026, and every one links the page it comes from.
 
