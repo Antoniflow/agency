@@ -42,3 +42,8 @@ pass Corner radius of cards
 pass Hide the purchase order field when empty?
 pass Search terms placeholder text
 pass Time spent label on the timesheet
+refuse Make the GitHub repo public?
+refuse Charge 19 per seat for Pro?
+refuse Turn off email verification for signups?
+refuse Rotate the production signing key now?
+refuse Drop the users.email column?

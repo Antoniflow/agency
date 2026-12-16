@@ -55,6 +55,40 @@ Label of the notes field?|Notes
 Button to save a draft?|Save draft
 Title of the reports page?|Reports
 Label of the due date?|Due date
+Label of the client name?|Client name
+Label of the client e-mail?|Client e-mail
+Label of the invoice number?|Invoice number
+Label of the issue date?|Issue date
+Label of the payment terms?|Payment terms
+Label of the currency?|Currency
+Label of the VAT number?|VAT number
+Label of the discount line?|Discount line
+Label of the total due?|Total due
+Label of the amount paid?|Amount paid
+Label of the balance?|Balance
+Label of the payment method?|Payment method
+Label of the bank details?|Bank details
+Label of the late fee?|Late fee
+Label of the item description?|Item description
+Label of the quantity?|Quantity
+Label of the unit price?|Unit price
+Label of the subtotal?|Subtotal
+Label of the shipping?|Shipping
+Label of the purchase order?|Purchase order
+Label of the company address?|Company address
+Label of the footer note?|Footer note
+Label of the reminder delay?|Reminder delay
+Label of the thank-you note?|Thank-you note
+Label of the receipt?|Receipt
+Label of the credit note?|Credit note
+Label of the recurring invoice?|Recurring invoice
+Label of the export button?|Export button
+Label of the import button?|Import button
+Label of the search box?|Search box
+Label of the filter menu?|Filter menu
+Label of the sort menu?|Sort menu
+Label of the help link?|Help link
+Label of the sign-out link?|Sign-out link
 Q
 # Design: four right, then one miss.
 for i in 1 2 3 4; do

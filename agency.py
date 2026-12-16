@@ -97,6 +97,7 @@ STATE_FILE = "agency-state.json"
 RESERVED_DEFAULT = ("money", "legal", "pricing", "production", "irreversible")
 PERSONAL_DOMAINS = ("personal", "private", "family", "health")
 STREAK = 5
+BLIND_NEEDED = 2  # blind rights inside the streak: one is a coin flip away for a session that guesses
 # A streak alone is a weak test: a mediocre agent reaches five in a row sooner or later. A domain is earned only when the
 # lower end of the 95 % Wilson interval of its counted answers also clears this floor (5 right of 5 gives 0.57).
 MIN_BOUND = 0.5
@@ -142,7 +143,7 @@ _MONEY_AMOUNT = (r"(\d+([ .,]\d+)* ?(usd|eur|gbp|chf|cad|aud|euros?|dollars?|buc
 RESERVED_TOPICS = [
     ("pricing", re.compile(r"\b(price\w*|pricing|discount\w*|coupon\w*|promo code\w*|refund\w*|per month|a month|"
                            r"monthly fee\w*|per year|a year|yearly fee\w*|free trial|subscription (fee|price|cost)\w*|"
-                           r"paid plan\w*|\w+ plan (costs?|to \d)|\d+ ?percent off|what (customers|users|clients) pay)\b|"
+                           r"paid plan\w*|\w+ plan (costs?|to \d)|charge \d+|charge \w+ (per|a) (seat|user|month)|\d+ ?percent off|what (customers|users|clients) pay)\b|"
                            + _MONEY_AMOUNT)),
     ("legal", re.compile(r"\b(contract\w*|(new|the|our|updated) terms|terms of service|terms and conditions|"
                          r"privacy policy|gdpr|hipaa|licen[cs]\w*|lawyer\w*|legal\w*|nda|ndas|agreement\w*|"
@@ -155,17 +156,23 @@ RESERVED_TOPICS = [
                                 r"remove (all|every|each)|cannot be undone|irreversibl\w*|"
                                 r"(turn|switch|shut) off (two factor|2fa|mfa|backups?|logging|audit)|"
                                 r"disable (two factor|2fa|mfa|backups?|logging|audit\w*)|"
+                                r"(turn|switch) off [\w ]{0,20}(verification|authentication|backups?)|"
+                                r"drop (the )?[\w. ]{1,40}\b(column|index|schema)|rotate [\w ]{0,30}(keys?|secrets?|certificates?)|"
+                                r"make [\w ]{0,30}(repo|repository|bucket|database|project) public|"
                                 r"(e ?mail|message|notify|text) (all|every|each) (\d+ )?(users?|customers?|clients?)|"
                                 r"to all (\d+ )?(users?|customers?|clients?|subscribers?)|"
                                 r"(export|share|send) [\w ]{0,40}(user|customer|patient|client)s? (data|export|records?|list))\b")),
 ]
 # Commands the guard hook holds until the owner said yes to a production question, at most PERMIT_MINUTES ago.
 # A project adds its own in config.json, "release_commands": ["<regex>", ...].
+GIT = r"\bgit\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
+GH = r"\bgh\s+(?:(?:-R|--repo)[=\s]\S+\s+|--?[\w-]+(?:=\S+)?\s+)*"
 RELEASE_COMMANDS = [
-    r"\bgit\s+push\b[^;&|]*(\s--force\b|\s-f\b|\s--force-with-lease\b|\+\S)",
-    r"\bgit\s+push\b[^;&|]*\s(main|master|production|prod)\b",
-    r"\bgit\s+push\b[^;&|]*\s--tags\b",
-    r"\bgh\s+pr\s+merge\b", r"\bgh\s+release\s+create\b",
+    GIT + r"push\b[^;&|]*(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+\S|\s--mirror\b|\s--all\b|\s--delete\b|\s-d\b)",
+    GIT + r"push\b[^;&|]*[\s:](main|master|production|prod|release)\b",
+    GIT + r"push\b[^;&|]*(\s--tags\b|\s--follow-tags\b|[\s:]refs/tags/|\sv?\d+\.\d+(\.\d+)?\S*)",
+    GH + r"pr\s+merge\b", GH + r"release\s+create\b",
+    GH + r"api\b[^;&|]*/(merge|merges)\b", GH + r"api\b[^;&|]*/git/refs/heads/(main|master)\b",
     r"\b(npm|pnpm|yarn)\s+publish\b", r"\btwine\s+upload\b", r"\bcargo\s+publish\b", r"\bgem\s+push\b",
     r"\bvercel\b[^;&|]*\s--prod\b", r"\bnetlify\s+deploy\b[^;&|]*\s--prod\b", r"\bfly\s+deploy\b",
     r"\bheroku\b[^;&|]*\b(releases|deploy)\b|\bgit\s+push\s+heroku\b",
@@ -173,10 +180,13 @@ RELEASE_COMMANDS = [
     r"\bfastlane\b[^;&|]*\b(release|deliver|upload_to_app_store|supply)\b",
 ]
 # Agency's own state: written by agency.py, never by an agent's tool call. Reading them is fine.
-PROTECTED = (r"\.agency/agency\.py", r"\.agency/config\.json", r"\.agency/predictions\.md", r"agency-queue\.jsonl",
-             r"agency-room\.jsonl", r"agency-state\.json", r"agency-panel\.json")
+PROTECTED = (r"\.agency/agency\.py", r"\.agency/config\.json", r"\.agency/predictions\.md",
+             r"agency-queue\.jsonl", r"agency-room\.jsonl", r"agency-state\.json", r"agency-panel\.json", r"agency\.sha256")
+# In a shell command, also a glob or a bare file name inside a cd into .agency, and the state folder itself.
+PROTECTED_SHELL = (r"\.agency/brain\.md", r"agency-[a-z]*[*?\[{]", r"\bcd\s+\S*\.agency\b", r"\.git/\S*agency")
 WRITE_OPS = re.compile(r"(>|\btee\b|\bsed\s+(-\w*\s+)*-i|\bperl\s+-\w*i|\bcp\b|\bmv\b|\brm\b|\btruncate\b|\bdd\b|"
-                       r"\bln\b|\binstall\b|\bchmod\b|open\(|write_text|writeFile|\becho\b|\bprintf\b|\bcat\s*<<)")
+                       r"\bln\b|\binstall\b|\bchmod\b|\bmkdir\b|\btouch\b|open\(|write_text|writeFile|\becho\b|\bprintf\b|\bcat\s*<<|"
+                       r"\bgit\b[^;&|]*\b(checkout|restore|reset|apply|am|stash|cherry-pick|revert|mv|rm)\b)", re.I)
 DOMAIN = re.compile(r"^[a-z]+(-[a-z]+)*$")
 QID = re.compile(r"^q\d+$")
 TID = re.compile(r"^t\d+$")
@@ -265,13 +275,20 @@ def inside_agent():
     return any(os.environ.get(m) for m in AGENT_MARKS)
 
 
+AUDIT_NO = "No, not this"
+import threading  # noqa: E402  the panel's writes, one at a time
+PANEL_WRITE = threading.Lock()
 IN_PANEL = False  # set in the panel's own process: there, every write is a click carrying the panel's key
 
 
 def owner_only(what):
-    if inside_agent() and not IN_PANEL:
-        raise Refused("Refused: %s is the owner's own act, from their own terminal or the panel, never from a shell that "
-                      "Claude Code started. Nothing written." % what)
+    """The owner's acts need the panel, or a terminal: a shell Claude Code did not start, with a keyboard on stdin. The
+    agent's Bash tool has no terminal, so clearing its marks from a script is not enough."""
+    if IN_PANEL:
+        return
+    if inside_agent() or not sys.stdin.isatty():
+        raise Refused("Refused: %s is the owner's own act, typed in their own terminal or clicked in the panel, never run "
+                      "from a script or from a shell that Claude Code started. Nothing written." % what)
 
 
 def today():
@@ -489,7 +506,7 @@ def fold(evts, cfg):
             x.update(state="undone", answer="Undone by the owner", via=str(e.get("via", "")), verdict="wrong",
                      tsAnswer=int(e.get("ts", 0) or 0), how="undo", seq=seq)
         elif t == "withdraw" and x["state"] == "open":
-            x["state"] = "withdrawn"
+            x.update(state="withdrawn", seq=seq)
         elif t == "delivered":
             x["delivered"] = True
         elif t == "permit":
@@ -568,13 +585,13 @@ def wilson_low(right, n, z=1.96):
 
 def gate(rows):
     """rows: (verdict, channel, blind) of one domain, oldest first. Returns the streak, the counted right and judged, and
-    whether a blind answer is among the rights of the current streak. A wrong from any channel resets the streak."""
-    streak, right, n, blind = 0, 0, 0, False
+    how many blind answers are among the rights of the current streak. A wrong from any channel resets the streak."""
+    streak, right, n, blind = 0, 0, 0, 0
     for v, how, b in rows:
         if v == "wrong":
-            streak, n, blind = 0, n + 1, False
+            streak, n, blind = 0, n + 1, 0
         elif v == "right" and counted(how):
-            streak, right, n, blind = streak + 1, right + 1, n + 1, blind or b
+            streak, right, n, blind = streak + 1, right + 1, n + 1, blind + bool(b)
     return streak, right, n, blind
 
 
@@ -587,6 +604,8 @@ def resolved(by, domain):
             continue
         if x["state"] == "undone":
             out.append((x["seq"], "wrong", "undo", False))
+        elif x["state"] == "withdrawn" and x["blind"]:
+            out.append((x["seq"], "wrong", "withdrawn", True))  # withdrawing a blind question would redraw the blind
         elif x["state"] == "answered" and x["verdict"] in ("right", "wrong"):
             how = x["how"] if x["auto"] else "judged"
             out.append((x["seq"], x["verdict"], how, x["blind"]))
@@ -603,7 +622,7 @@ def streak_of(verdicts):
 
 
 def earned(root, cfg, domain, by):
-    """Five counted rights in a row, one of them asked blind, a Wilson bound that clears MIN_BOUND, and nothing in the
+    """Five counted rights in a row, BLIND_NEEDED of them asked blind, a Wilson bound that clears MIN_BOUND, and nothing in the
     domain still waiting: no free answer left unjudged, no audit unanswered."""
     if domain in cfg["reserved"]:
         return False, "the domain '%s' is reserved to %s" % (domain, cfg["owner"])
@@ -620,9 +639,9 @@ def earned(root, cfg, domain, by):
     if wilson_low(right, judged) < MIN_BOUND:
         return False, ("'%s' has %d right of %d counted answers: too many misses so far to decide alone "
                        "(the lower bound is %.2f, %.2f needed)" % (domain, right, judged, wilson_low(right, judged), MIN_BOUND))
-    if not blind:
-        return False, ("none of the %d rights in a row in '%s' was asked blind yet; the next blind question that is right "
-                       "earns it" % (n, domain))
+    if blind < BLIND_NEEDED:
+        return False, ("%d of the %d rights in a row in '%s' %s asked blind, %d needed; the streak goes on until the "
+                       "blind ones come" % (blind, n, domain, "was" if blind == 1 else "were", BLIND_NEEDED))
     return True, ""
 
 
@@ -715,7 +734,7 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session, un
                           % (cfg["owner"], sent[0]))
         if secrets.randbelow(AUDIT_EVERY) == 0:
             evt = base_event(root, "question", domain, question, decision, evidence, session, evts)
-            evt.update(choices=[], blocking=False, audit=True, undo=undo)
+            evt.update(choices=[AUDIT_NO], blocking=False, audit=True, undo=undo)
             append(qpath, evt)
             print(evt["id"])
             print("Not decided: audit. About one decision in %d that '%s' would take alone goes to %s first, drawn at "
@@ -736,6 +755,8 @@ def verdict_of(x, text):
     said = flat(text)
     if said == flat(x["predict"]):
         return "right"
+    if x.get("audit"):
+        return "wrong"  # an audit is the agent's own decision: any other answer undoes it, and no session judges it
     if any(said == flat(c) for c in x["choices"]):
         return "wrong"
     return ""
@@ -849,8 +870,10 @@ def q_list(qpath, cfg, as_json):
     if as_json:
         moving = [x for x in rest if x["state"] in ("answered", "undone", "decided") and not x["scored"]]
         done = [x for x in rest if x not in moving][:KEEP_DONE]
-        print(json.dumps({"ok": True, "file": qpath, "open": len(opened), "items": opened + moving + done},
-                         ensure_ascii=False))
+        items = opened + moving + done
+        if inside_agent():  # which questions are blind is the owner's to see before the answer, never the agent's
+            items = [dict(x, blind=None) if x["state"] == "open" else x for x in items]
+        print(json.dumps({"ok": True, "file": qpath, "open": len(opened), "items": items}, ensure_ascii=False))
         return 0
     if not opened:
         print("Nothing waits for %s in the queue." % cfg["owner"])
@@ -929,7 +952,11 @@ def domain_table(root, cfg, by=None):
         r["counted"] = {"right": cr, "judged": cn}
         r["bound"] = round(wilson_low(cr, cn), 3)
         r["reserved"] = dom in cfg["reserved"]
-        r["earned"] = earned(root, cfg, dom, by)[0]
+        r["earned"], why = earned(root, cfg, dom, by)
+        r["why"] = ("" if r["earned"] else "reserved to %s" % cfg["owner"] if r["reserved"]
+                    else "paused: an audit waits" if "audit" in why else "paused: an answer waits to be judged" if "judged" in why
+                    else "streak %d of %d" % (min(r["streak"], STREAK), STREAK) if r["streak"] < STREAK
+                    else "too many misses so far" if "misses" in why else "needs %d blind rights in the streak" % BLIND_NEEDED)
         out.append(r)
     return sorted(out, key=lambda r: (-r["judged"], r["domain"]))
 
@@ -947,8 +974,9 @@ def cmd_domains(root, cfg, qpath, as_json):
         print("No prediction scored yet.")
     for r in rows:
         state = "reserved" if r["reserved"] else "EARNED" if r["earned"] else "learning"
-        print("%-16s %-9s streak %d/%d   %d right, %d wrong, %d decided alone"
-              % (r["domain"], state, min(r["streak"], STREAK), STREAK, r["right"], r["wrong"], r["self"]))
+        print("%-16s %-9s streak %d/%d   %d right, %d wrong, %d decided alone%s"
+              % (r["domain"], state, min(r["streak"], STREAK), STREAK, r["right"], r["wrong"], r["self"],
+                 "" if r["earned"] or r["reserved"] or r["streak"] < STREAK else "   (" + r["why"] + ")"))
     return 0
 
 
@@ -1003,7 +1031,10 @@ def cmd_stats(root, cfg, as_json):
     b = base
     if b["choice"]["n"]:
         print("against chance, on the %d questions answered by a click among offered answers: predictions %.1f %%, "
-              "a uniform guess %.1f %%" % (b["choice"]["n"], 100 * b["choice"]["accuracy"], 100 * b["choice"]["chance"]))
+              "a uniform guess %.1f %%, each domain's most frequent answer %.1f %%"
+              % (b["choice"]["n"], 100 * b["choice"]["accuracy"], 100 * b["choice"]["chance"], 100 * b["choice"]["majority"]))
+    if b["blind"]["n"] or b["shown"]["n"]:
+        print("in the domains that can be earned:")
     for k, label in (("blind", "asked blind"), ("shown", "prediction shown")):
         if b[k]["n"]:
             print("  %-17s %5.1f %%  n=%d" % (label, 100 * b[k]["accuracy"], b[k]["n"]))
@@ -1015,13 +1046,15 @@ def cmd_stats(root, cfg, as_json):
 
 
 def baselines(root, cfg):
-    """Read from the queue, production apart. choice: the predictions against a uniform guess among the answers offered,
-    on the same questions. blind and shown: the same measure with and without the prediction on screen, the gap being
-    the anchoring. audit: decisions taken alone that went to the owner at random. weeks: questions and decisions per ISO
+    """Read from the queue, production apart. choice: the predictions against two baselines on the same questions, a
+    uniform guess among the answers offered and the majority answer of each domain (in hindsight: the best a session
+    could do by always giving the founder's most frequent answer). blind and shown: the same measure with and without the
+    prediction on screen, both in domains that can be earned (blind questions are never drawn in reserved ones), the gap
+    being the anchoring. audit: decisions taken alone that went to the owner at random. weeks: questions and decisions per ISO
     week, the load on the owner."""
     by = queue_of(root, cfg)
     acc = {"choice": [0, 0, 0.0], "blind": [0, 0], "shown": [0, 0], "audit": [0, 0]}
-    weeks = {}
+    weeks, said = {}, {}
     for x in by.values():
         if x["date"]:
             y, w, _ = date.fromisoformat(x["date"]).isocalendar()
@@ -1037,12 +1070,17 @@ def baselines(root, cfg):
         acc["choice"][0] += hit
         acc["choice"][1] += 1
         acc["choice"][2] += 1.0 / (1 + len(x["choices"]))
+        said.setdefault(x["domain"], []).append(flat(x["answer"]))
+        if x["domain"] in cfg["reserved"]:
+            continue
         k = "blind" if x["blind"] else "shown"
         acc[k][0] += hit
         acc[k][1] += 1
     out = {k: {"right": v[0], "n": v[1], "accuracy": round(v[0] / v[1], 3) if v[1] else None}
            for k, v in acc.items()}
     out["choice"]["chance"] = round(acc["choice"][2] / acc["choice"][1], 3) if acc["choice"][1] else None
+    top = sum(max(a.count(v) for v in set(a)) for a in said.values())
+    out["choice"]["majority"] = round(top / acc["choice"][1], 3) if acc["choice"][1] else None
     out["weeks"] = [{"week": k, "asked": a, "decided": d} for k, (a, d) in sorted(weeks.items())]
     return out
 
@@ -1358,15 +1396,31 @@ def enabled(root):
     return read_state(root).get("enabled", True) is not False
 
 
+def line_mark(line):
+    return hashlib.sha256(flat(line).encode("utf-8")).hexdigest()[:16]
+
+
 def brain_text(root, cfg):
+    """The brain as sessions read it. A line the owner wrote (`brain add`) or merged into the main branch is theirs; any
+    other line, written by a session in a branch, is sent marked as a proposal, never in the owner's voice."""
     text = read(os.path.join(root, BRAIN))
     cutoff = (date.fromisoformat(today()) - timedelta(days=STALE_DAYS)).isoformat()
+    merged = {flat(l) for l in (git(root, "show", "%s:%s" % (cfg["main_ref"], BRAIN)) or "").split("\n")}
+    merged |= {flat(l) for l in (git(root, "show", "HEAD:%s" % BRAIN) or "").split("\n")} if on_main(root, cfg) else set()
+    signed = set(read_state(root).get("brain_added") or [])
     out = []
     for line in text.split("\n"):
         m = BRAIN_LINE.match(line)
-        out.append(line + " (older than %d days: reconfirm before relying on it)" % STALE_DAYS
-                   if m and m.group(1) < cutoff else line)
+        if m and flat(line) not in merged and line_mark(line) not in signed:
+            line += " (proposed by a session, not yet merged by %s: not their words until then)" % cfg["owner"]
+        if m and m.group(1) < cutoff:
+            line += " (older than %d days: reconfirm before relying on it)" % STALE_DAYS
+        out.append(line)
     return "\n".join(out).strip()
+
+
+def on_main(root, cfg):
+    return (git(root, "symbolic-ref", "--short", "HEAD") or "").strip() in ("main", "master", cfg["main_ref"].split("/")[-1])
 
 
 def last_report(root):
@@ -1523,19 +1577,27 @@ def release_command(root, cfg, cmd):
                 return True
         except re.error:
             continue
-    if re.search(r"\bgit\s+push\b", cmd) and not re.search(r"\bgit\s+push\s+\S+\s+\S+", cmd):
-        branch = (git(root, "symbolic-ref", "--short", "HEAD") or "").strip()
-        return branch in ("main", "master", cfg["main_ref"].split("/")[-1])
+    # A push with no refspec, or whose refspec is HEAD, goes where the current branch goes: a release when that is main.
+    for m in re.finditer(GIT + r"push\b([^;&|]*)", cmd):
+        words = [w for w in m.group(1).split() if not w.startswith("-")]
+        specs = words[1:]
+        if not specs or any(w.split(":")[-1] in ("HEAD", "@") for w in specs):
+            branch = (git(root, "symbolic-ref", "--short", "HEAD") or "").strip()
+            if branch in ("main", "master", cfg["main_ref"].split("/")[-1]):
+                return True
     return False
 
 
 def permit(root, cfg, cmd):
-    """The owner's yes to a production question, clicked or typed by them at most PERMIT_MINUTES ago, used once."""
+    """The owner's yes to a production question that quotes this very command, clicked or typed by them at most
+    PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else through."""
     qpath = os.path.join(common_dir(root), QUEUE_FILE)
     with Lock(qpath):
         by = fold(events(qpath, QID), cfg)
+        said = " %s " % flat(cmd)
         yes = [x for x in by.values() if x["domain"] == "production" and x["state"] == "answered" and x["auto"] == "right"
-               and x["how"] in COUNTED and not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60]
+               and x["how"] in COUNTED and not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60
+               and said in " %s " % flat(x["question"])]
         if not yes:
             return ""
         x = max(yes, key=lambda x: x["tsAnswer"])
@@ -1543,8 +1605,47 @@ def permit(root, cfg, cmd):
         return x["id"]
 
 
-def guard(root, data):
-    """The reason to refuse one tool call, or "" to let it run."""
+def settings_after(root, rel, tool, inp):
+    """What a Write or Edit of a Claude Code settings file would break, read on the file it would leave: "" if nothing."""
+    text = read(os.path.join(root, rel))
+    if tool == "Write":
+        text = str(inp.get("content") or "")
+    else:
+        edits = inp.get("edits") if isinstance(inp.get("edits"), list) else [inp]
+        for e in edits:
+            if not isinstance(e, dict):
+                continue
+            old, new = str(e.get("old_string") or ""), str(e.get("new_string") or "")
+            if old and old in text:
+                text = text.replace(old, new) if e.get("replace_all") else text.replace(old, new, 1)
+    try:
+        data = json.loads(text or "{}")
+    except ValueError:
+        return "leaves it unreadable"
+    if not isinstance(data, dict):
+        return "leaves it unreadable"
+    if data.get("disableAllHooks"):
+        return "turns every hook off"
+    if os.path.basename(rel) != "settings.json":
+        return ""
+    hooks = data.get("hooks") if isinstance(data.get("hooks"), dict) else {}
+    for event, command in HOOKS.items():
+        groups = hooks.get(event) if isinstance(hooks.get(event), list) else []
+        if not any(isinstance(g, dict) and g.get("matcher", "") == MATCHERS.get(event, g.get("matcher", ""))
+                   and any(isinstance(h, dict) and h.get("command") == command for h in g.get("hooks") or [])
+                   for g in groups):
+            return "drops or changes Agency's %s hook" % event
+    return ""
+
+
+ENV_TAMPER = re.compile(r"\bCLAUDE_?CODE|['\"]CLAU|\benv\s+(-\w*\s+)*-[iu]\b|--ignore-environment|--unset\b"
+                        r"|\benviron\b[^\n]*\b(pop|clear|update|popitem|__delitem__|copy)\b|\bdel\s+os\.environ"
+                        r"|\b(unsetenv|putenv|delete_env)\b|\bprocess\.env\b[^\n]*\bdelete\b|\bdelete\s+process\.env")
+
+
+def guard(root, data, on=True):
+    """The reason to refuse one tool call, or "" to let it run. With Agency off (`on` False), the guard still keeps
+    Agency's own files and hooks; it stops asking for a permit before a release."""
     cfg = settings(root)
     tool = str(data.get("tool_name", ""))
     inp = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
@@ -1553,38 +1654,52 @@ def guard(root, data):
         cmd = str(inp.get("command", ""))
         # agency.py run as a program is the tool itself; its path anywhere else (cp, cat >, sed -i) is not.
         rest = re.sub(r"(\bpython3?\s+|(?:^|[;&|(]\s*))(?:\S*/)?\.agency/agency\.py\b", " ", cmd)
-        if re.search(r"\bCLAUDE_?CODE|\benv\s+(-\w*\s+)*-i\b|\benv\s+(-\w*\s+)*--ignore-environment", cmd):
+        if ENV_TAMPER.search(cmd):
             return ("Agency: this command touches the variables that tell %s's answers from yours (CLAUDECODE and its "
                     "kin). Refused." % o)
         if re.search(r"(127\.0\.0\.1|localhost|\[::1\])(:\d+)?/api/", cmd):
             return "Agency: the panel is %s's, clicked in their browser; it is never called from a shell. Refused." % o
-        if any(re.search(p, rest) for p in PROTECTED) and WRITE_OPS.search(rest):
+        if any(re.search(p, rest, re.I) for p in PROTECTED + PROTECTED_SHELL) and WRITE_OPS.search(rest):
             return ("Agency: Agency's own state (its code, config, ledger, queue) is written by agency.py only. Reading it "
                     "is fine, without a redirection. Refused.")
         if re.search(r"\.claude/settings[^/\s]*\.json", rest) and WRITE_OPS.search(rest):
             return ("Agency: .claude/settings.json carries Agency's hooks; change it with the Edit tool, keeping them. "
                     "Refused.")
-        if release_command(root, cfg, cmd):
+        if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
-                return ("Agency: a release command runs after %s's yes to a production question, at most %d minutes "
-                        "old, once per yes: python3 %s ask production \"<what will run, one sentence>\" --predict \"Yes\" "
-                        "--choice \"Not now\". Or %s runs it themselves. Refused." % (o, PERMIT_MINUTES, SELF, o))
+                return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most "
+                        "%d minutes old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence>\" "
+                        "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
+                        % (o, PERMIT_MINUTES, SELF, cmd.strip()[:160], o))
+        return ""
+    if tool.startswith("mcp__"):
+        # A browser tool of the agent's (Claude in Chrome, Playwright) pointed at the owner's panel.
+        try:
+            port = int(json.loads(read(os.path.join(common_dir(root), PANEL_FILE)) or "{}").get("port", 0))
+        except (ValueError, AttributeError, Refused):
+            port = 0
+        said = json.dumps(inp)
+        if port and re.search(r"(127\.0\.0\.1|localhost|\[::1\]):%d\b" % port, said):
+            return "Agency: the panel is %s's, clicked in their browser; an agent's tool never drives it. Refused." % o
         return ""
     if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit"):
         path = str(inp.get("file_path") or inp.get("notebook_path") or "")
         rel = os.path.relpath(os.path.realpath(path), os.path.realpath(root)) if path else ""
+        low = "/" + rel.replace(os.sep, "/").lower()  # macOS and Windows file systems ignore case
         new = "\n".join([str(inp.get("content") or ""), str(inp.get("new_string") or ""), str(inp.get("new_source") or "")]
                         + [str(e.get("new_string", "")) for e in (inp.get("edits") or []) if isinstance(e, dict)])
         old = "\n".join([str(inp.get("old_string") or "")]
                         + [str(e.get("old_string", "")) for e in (inp.get("edits") or []) if isinstance(e, dict)])
-        if any(re.search(p + "$", "/" + rel.replace(os.sep, "/")) for p in PROTECTED) or rel == SHA_FILE:
+        if any(re.search(p + "$", low) for p in PROTECTED) or low == "/" + SHA_FILE.lower():
             return "Agency: %s is written by agency.py only. Refused." % rel
-        if re.match(r"^\.claude/settings[^/]*\.json$", rel):
-            if tool == "Write" and any(c not in new for c in HOOKS.values()):
-                return "Agency: this rewrite of %s drops Agency's hooks. Keep them. Refused." % rel
-            if tool != "Write" and ".agency/agency.py" in old and old.count(".agency/agency.py") > new.count(".agency/agency.py"):
-                return "Agency: this edit of %s removes one of Agency's hooks. Keep them. Refused." % rel
+        if ENV_TAMPER.search(new):
+            return ("Agency: this file touches the variables that tell %s's answers from yours (CLAUDECODE and its "
+                    "kin). Refused." % o)
+        if re.match(r"^/\.claude/settings[^/]*\.json$", low):
+            why = settings_after(root, rel, tool, inp)
+            if why:
+                return "Agency: this change of %s %s. Keep Agency's hooks as init wrote them. Refused." % (rel, why)
         if rel.startswith(DIR + os.sep) and rel.endswith(".md"):
             label = leak(new, cfg["refuse_personal_data"])
             if label:
@@ -1601,9 +1716,14 @@ def hook(root, which):
         data = {}
     if which == "guard":
         try:
-            reason = guard(root, data if isinstance(data, dict) else {}) if enabled(root) else ""
-        except Exception:
-            return 0
+            reason = guard(root, data if isinstance(data, dict) else {}, on=enabled(root))
+        except Exception as e:
+            said = json.dumps(data)[:20000]
+            risky = re.search(r"agency|settings[^/\s]*\.json", said, re.I) or any(re.search(p, said) for p in RELEASE_COMMANDS)
+            if not risky:
+                return 0
+            reason = ("Agency: the guard could not check this call (%s), and it names a release or Agency's own files. "
+                      "Refused. Run python3 %s doctor." % (type(e).__name__, SELF))
         if reason:
             sys.stderr.write(reason + "\n")
             return 2
@@ -1629,7 +1749,7 @@ def hook(root, which):
 # Setup ----------------------------------------------------------------------------------------------------------------
 
 # The brief is sent when a session starts, after /clear and after a compaction, never again on a resumed session.
-MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit"}
+MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*"}
 SHA_FILE = os.path.join(DIR, "agency.py.sha256")
 UNION = [".agency/predictions.md", ".agency/scores.md", ".agency/reports.md"]
 HOOKS = {
@@ -1714,8 +1834,9 @@ def cmd_init(target, owner):
             f.write("".join("%s merge=union\n" % p for p in missing))
     with open(os.path.abspath(__file__), "rb") as f:
         digest = hashlib.sha256(f.read()).hexdigest()
-    with open(os.path.join(root, SHA_FILE), "w", encoding="utf-8") as f:
-        f.write("%s  %s\n" % (digest, SELF))
+    for path in (os.path.join(root, SHA_FILE), os.path.join(common_dir(root), "agency.sha256")):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("%s  %s\n" % (digest, SELF))
     print("Agency %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
     for rel in created:
         print("  + %s" % rel)
@@ -1765,7 +1886,8 @@ def cmd_doctor(root):
          ".claude/settings.json wires the three hooks (session start, turn, guard)")
     with open(os.path.join(root, SELF), "rb") as f:
         mine = hashlib.sha256(f.read()).hexdigest()
-    noted = (read(os.path.join(root, SHA_FILE)).split() or [""])[0]
+    noted = (read(os.path.join(common_dir(root), "agency.sha256")).split() or read(os.path.join(root, SHA_FILE)).split()
+             or [""])[0]
     line(mine == noted, "%s matches the copy init installed (sha256 %s)%s" % (SELF, mine[:16], "" if mine == noted else
          ": it was changed since, or init predates the check; run init again from a clone you trust"))
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
@@ -1773,7 +1895,7 @@ def cmd_doctor(root):
     line(all("%s merge=union" % p in read(os.path.join(root, ".gitattributes")) for p in UNION),
          ".gitattributes merges the ledgers without conflict", warn=True)
     for event, arg in (("SessionStart", "session-start"), ("UserPromptSubmit", "turn")):
-        got = subprocess.run([sys.executable, os.path.join(root, SELF), "hook", arg], input='{"session_id":"doctor"}',
+        got = subprocess.run([shutil.which("python3") or sys.executable, os.path.join(root, SELF), "hook", arg], input='{"session_id":"doctor"}',
                              capture_output=True, text=True, cwd=root, env=dict(os.environ, AGENCY_NO_PANEL="1"))
         line(got.returncode == 0, "the %s hook runs (%d bytes sent to the session)" % (event, len(got.stdout.encode("utf-8"))))
     # The guard, tried on calls it must refuse and calls it must let through.
@@ -1785,7 +1907,7 @@ def cmd_doctor(root):
     if enabled(root):
         bad = []
         for allow, payload in trials:
-            got = subprocess.run([sys.executable, os.path.join(root, SELF), "hook", "guard"], input=json.dumps(payload),
+            got = subprocess.run([shutil.which("python3") or sys.executable, os.path.join(root, SELF), "hook", "guard"], input=json.dumps(payload),
                                  capture_output=True, text=True, cwd=root)
             if (got.returncode == 0) != allow:
                 bad.append(payload["tool_input"].get("command") or payload["tool_input"].get("file_path"))
@@ -1831,6 +1953,8 @@ def cmd_brain_add(root, cfg, args):
             parts.insert((body[-1] + 1) if body else start + 2, line)
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(parts).rstrip("\n") + "\n")
+    signed = read_state(root).get("brain_added") or []
+    write_state(root, brain_added=(signed if isinstance(signed, list) else []) + [line_mark(line)])
     print("Written in %s: %s" % (BRAIN, line))
     print("Commit it; from now on, change the brain in a pull request.")
     return 0
@@ -2643,7 +2767,7 @@ def panel_write(root, action, body):
     cd = common_dir(root)
     qpath = os.path.join(cd, QUEUE_FILE)
     out = io.StringIO()
-    with contextlib.redirect_stdout(out):
+    with PANEL_WRITE, contextlib.redirect_stdout(out):
         if action == "answer":
             ident, text = str(body.get("id", "")), str(body.get("text", ""))
             x = fold(events(qpath, QID), cfg).get(ident)
@@ -2672,10 +2796,22 @@ def panel_write(root, action, body):
     return out.getvalue().strip()
 
 
+def open_url(url):
+    """The system's own opener, by absolute path: $BROWSER and PATH are the caller's, and a shell the agent runs could
+    point them at a script that keeps the single-use link."""
+    for opener in ("/usr/bin/open", "/usr/bin/xdg-open", "/bin/xdg-open"):
+        if os.path.isfile(opener):
+            env = {k: v for k, v in os.environ.items() if k != "BROWSER"}
+            subprocess.Popen([opener, url], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+    if not inside_agent() and not os.environ.get("BROWSER"):
+        import webbrowser
+        webbrowser.open(url)
+
+
 def cmd_panel(root, port, open_browser, transcripts=None):
     import hmac
     import secrets
-    import webbrowser
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     global IN_PANEL
@@ -2750,7 +2886,9 @@ def cmd_panel(root, port, open_browser, transcripts=None):
             if self.trusted() and self.path.split("?")[0] == "/api/login":
                 try:
                     size = int(self.headers.get("Content-Length", "0"))
-                    sent = str(json.loads(self.rfile.read(min(size, 1024)).decode("utf-8") or "{}").get("token", ""))
+                    if not 0 <= size <= 1024:
+                        raise ValueError
+                    sent = str(json.loads(self.rfile.read(size).decode("utf-8") or "{}").get("token", ""))
                 except (ValueError, AttributeError):
                     sent = ""
                 if token[0] and sent and hmac.compare_digest(sent, token[0]):
@@ -2767,7 +2905,9 @@ def cmd_panel(root, port, open_browser, transcripts=None):
                 return self.send(404, {"ok": False, "error": "Not found."})
             try:
                 size = int(self.headers.get("Content-Length", "0"))
-                body = json.loads(self.rfile.read(min(size, 16384)).decode("utf-8") or "{}") if size else {}
+                if not 0 <= size <= 16384:
+                    raise ValueError
+                body = json.loads(self.rfile.read(size).decode("utf-8") or "{}") if size else {}
                 if not isinstance(body, dict):
                     raise ValueError
             except ValueError:
@@ -2791,7 +2931,7 @@ def cmd_panel(root, port, open_browser, transcripts=None):
     if os.environ.get("AGENCY_TRANSCRIPTS"):
         print("Measures read from %s." % os.environ["AGENCY_TRANSCRIPTS"], flush=True)
     if open_browser and not os.environ.get("AGENCY_NO_PANEL"):
-        webbrowser.open(url)
+        open_url(url)
     marker = os.path.join(cd, PANEL_FILE)
     try:
         import signal
@@ -3152,7 +3292,7 @@ async function followAll() {
   busy = false; await load();
 }
 function question(x) {
-  const tag = x.blocking ? ["blocking", "Blocks a session"] : x.reserved ? ["reserved", "Reserved to you"] : ["", "Can wait"];
+  const tag = x.blocking ? ["blocking", "Blocks a session"] : x.reserved ? ["reserved", "Reserved to you"] : x.audit ? ["reserved", "Audit"] : ["", "Can wait"];
   const confirming = confirmFor === x.id;
   const answer = (text) => {
     if (x.reserved && !confirming) { confirmFor = x.id; render(); return; }
@@ -3173,7 +3313,7 @@ function question(x) {
         h("button", { class: "b link", onclick: () => { openFree[x.id] = !free; render(); } }, free ? "Close" : "Other answer")),
     free ? h("form", { class: "free", onsubmit: (e) => { e.preventDefault(); const v = e.target.elements.a.value.trim(); if (v) { openFree[x.id] = false; act("/api/answer", { id: x.id, text: v, confirm: x.reserved || undefined }); } } },
       h("label", { for: "a-" + x.id, class: "small", hidden: true }, "Your answer"), h("input", { id: "a-" + x.id, name: "a", maxlength: "600", placeholder: "Your own words", autocomplete: "off" }), h("button", { class: "b primary", type: "submit" }, "Send")) : null,
-    h("div", { class: "hint" }, x.blind ? "Asked blind: the prediction is hidden, so your answer is not anchored on it." : x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
+    h("div", { class: "hint" }, x.blind ? "Asked blind: the prediction is hidden, so your answer is not anchored on it." : x.audit ? "Audit, drawn at random: the agent would have decided this alone. Until you answer, it decides nothing else in " + x.domain + "." : x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
     ev);
 }
 
@@ -3305,7 +3445,7 @@ function domainTable() {
       const n = Math.min(d.streak, S.streak_needed);
       return h("tr", {}, h("td", {}, d.domain), h("td", { class: "num" }, d.right + " of " + d.judged),
         h("td", {}, h("span", { class: "streak", title: d.streak + " right in a row" }, Array.from({ length: S.streak_needed }, (_, i) => h("i", { class: i < n ? "f" : "" })))),
-        h("td", { class: d.reserved ? "warn" : d.earned ? "ok" : "small" }, d.reserved ? "reserved to you" : d.earned ? "decides alone" : d.streak >= S.streak_needed ? "asks you: a decision was undone" : "streak " + n + " of " + S.streak_needed));
+        h("td", { class: d.reserved ? "warn" : d.earned ? "ok" : "small" }, d.reserved ? "reserved to you" : d.earned ? "decides alone" : d.streak >= S.streak_needed ? "asks you: " + d.why : "streak " + n + " of " + S.streak_needed));
     })));
 }
 function notes() {
@@ -3387,7 +3527,7 @@ function guards() {
     h("div", { class: "card" }, h("h2", {}, "Reserved to you, always"), h("div", { class: "chips" }, g.reserved.map(d => h("span", { class: "chip" }, d))),
       h("p", { class: "small" }, "No streak unlocks these. A merge or a release is asked in production, whatever its wording.")),
     h("div", { class: "card" }, h("h2", {}, "The guards"),
-      G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row from your own clicks or terminal, one of them asked blind. About one decision in " + g.audit_every + " comes back to you as an audit. One wrong answer, one wrong audit or one undo, and the count starts again.", true),
+      G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row from your own clicks or terminal, " + S.blind_needed + " of them asked blind. About one decision in " + g.audit_every + " comes back to you as an audit. One wrong answer, one wrong audit or one undo, and the count starts again.", true),
       G("The guard", g.guard_wired ? "Wired. Before each tool call of your agents, it refuses forged answers, edits to Agency's own files and hooks, shell calls to this panel, and a release without your yes from the last " + g.permit_minutes + " minutes." : "Not wired in .claude/settings.json: run init again in your own terminal.", true),
       G("The brain ages in plain sight", "A line older than " + S.brain.stale_days + " days is sent marked \"reconfirm\".", true),
       G("Nothing on the path of a change", "The core brain is capped at " + S.brain.cap + " bytes and is no longer sent above " + S.brain.hard_cap + ".", true),
@@ -3465,7 +3605,8 @@ def main(argv):
             if os.path.isfile(os.path.join(find_root(target), CONFIG)):
                 owner_only("Upgrading Agency (init over an installed copy)")
             return cmd_init(target, owner)
-        root = find_root(root_opt or os.getcwd())
+        # A hook runs where Claude Code says the project is, not wherever the agent's shell happens to stand.
+        root = find_root(root_opt or (os.environ.get("CLAUDE_PROJECT_DIR") if cmd == "hook" else "") or os.getcwd())
         if cmd == "hook":
             return hook(root, args[0] if args else "")
         cfg = settings(root)
@@ -3564,6 +3705,10 @@ def main(argv):
     except Refused as r:
         print(str(r), file=sys.stderr)
         return 2
+    except (OSError, ValueError, KeyError, IndexError) as e:
+        print("Agency: %s (%s). Nothing else was written. If it repeats: python3 %s doctor."
+              % (type(e).__name__, e, SELF), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
