@@ -12,7 +12,7 @@ For every question an agent asks the founder, the agent writes its predicted ans
 
 **Accuracy** is right divided by judged, per domain and per ISO week (`python3 .agency/agency.py stats --json`). Questions in the domain `production` (merges and releases) are reported apart, because a founder who agrees to most merges inflates accuracy without saying anything about taste.
 
-**Autonomy** follows from the same ledger: a domain is earned at five consecutive `right` verdicts; one `wrong`, or one decision the founder undoes, resets it. Reserved domains never unlock.
+**Autonomy** follows from the same ledger: a domain is earned at five consecutive `right` verdicts from the founder's own channel, with the lower end of the 95 % Wilson interval of its counted answers at 0.5 or more; one `wrong`, or one decision the founder undoes, resets it; one decision in five is audited. Reserved domains never unlock. The deployments below ran the earlier rule: five in a row, any channel.
 
 ## Observations so far
 
@@ -47,7 +47,7 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 
 1. **Selection.** The agent chooses what to ask. The rise from 57 % to 87 % coincides with a growing brain, but also with the agent learning which questions are worth asking, and with the founder learning the queue. These effects are not separated.
 2. **Self-judging.** 115 of 307 answers in deployment 1 were free text, scored by the session that asked. Those verdicts are the weakest in the ledger.
-3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; it cannot be told apart from individual clicks in the data.
+3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; in these deployments it cannot be told apart from individual clicks. From this version on, every verdict records its channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a real terminal extends a streak, and one question in five is asked blind.
 4. **No baseline.** There is no period without Agency and no comparison with an agent that predicts without a brain.
 5. **Small samples.** Weekly counts are between 6 and 61 judgements; per-domain counts between 1 and 32.
 

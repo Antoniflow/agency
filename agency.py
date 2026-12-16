@@ -7,6 +7,7 @@ Setup
   python3 agency.py init [<project>] --owner "<name>"     install or upgrade Agency in a git repository
   python3 .agency/agency.py doctor                         say what is wired and what is not
   python3 .agency/agency.py on | off                       switch Agency on or off for this clone (local, never committed)
+  python3 .agency/agency.py brain add rule|taste|proof "<the rule>" "<the owner's words>"   one dated line in the brain
 
 The decision queue (everything that waits for the owner, in one place)
   ask <domain> "<question>" --predict "<answer>" [--choice "<other>"]... [--evidence <https or path>] [--blocking]
@@ -55,9 +56,16 @@ Exit 0: done. Exit 2: refused, nothing written. Exit 3: room ask found nothing w
 Rules: .agency/CHARTER.md. Test clock: AGENCY_TODAY=YYYY-MM-DD, AGENCY_NOW=<epoch seconds>.
 Transcripts read for the Teams measures: AGENCY_TRANSCRIPTS=<dir>, else ~/.claude/projects/<this repository>/.
 """
-import fcntl
+import sys
+try:
+    import fcntl
+except ImportError:  # Windows
+    sys.stderr.write("Agency runs on macOS and Linux (it locks files with fcntl). Windows is not supported; WSL is untested.\n")
+    raise SystemExit(2)
 import glob
+import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -86,6 +94,18 @@ STATE_FILE = "agency-state.json"
 RESERVED_DEFAULT = ("money", "legal", "pricing", "production", "irreversible")
 PERSONAL_DOMAINS = ("personal", "private", "family", "health")
 STREAK = 5
+# A streak alone is a weak test: a mediocre agent reaches five in a row sooner or later. A domain is earned only when the
+# lower end of the 95 % Wilson interval of its counted answers also clears this floor (5 right of 5 gives 0.57).
+MIN_BOUND = 0.5
+# One decision in five that an earned domain would take alone goes to the owner instead: the agent no longer picks the
+# whole exam, and a lucky streak meets a real answer again.
+AUDIT_EVERY = 5
+# One question in five is shown without its prediction, so the owner's answer is not anchored on the agent's guess.
+BLIND_EVERY = 5
+# The channels whose "right" counts toward a streak: the owner clicked one answer in the panel, or typed in `review` or
+# `answer` from a real terminal. Bulk clicks, answers relayed from the conversation, answers typed by a script and free
+# answers judged by the session are recorded and measured, but they never extend a streak. A wrong one always resets it.
+COUNTED = ("panel", "terminal")
 BRAIN_CAP = 12000
 BRAIN_HARD_CAP = 18000
 ANNEX_CAP = 32000
@@ -104,6 +124,15 @@ KEEP_DONE = 20
 # itself. The list is short on purpose and matched on unaccented lower-case text; the rule holds for any wording.
 RELEASE = re.compile(r"\b(merg\w*|deploy\w*|ship|shipping|go live|goes live|to production|in production|to prod|"
                      r"into main|on main|to main|the main branch)\b")
+# What an agent may never decide alone, whatever domain it files the decision under. Matched on unaccented lower case.
+RESERVED_TOPICS = [
+    ("pricing", re.compile(r"\b(price|prices|pricing|priced|discount\w*|coupon\w*|refund\w*|per month|a month|per year|"
+                           r"a year|free trial|subscription fee\w*)\b")),
+    ("legal", re.compile(r"\b(contract\w*|terms of service|terms and conditions|privacy policy|gdpr|licen[cs]e\w*|"
+                         r"lawyer\w*|legal)\b")),
+    ("money", re.compile(r"\b(payout\w*|bank account|wire transfer|ad spend|budget\w*|salar\w*)\b")),
+    ("irreversible", re.compile(r"\b(delete all|permanently|drop table|wipe\w*|cannot be undone|irreversibl\w*)\b")),
+]
 DOMAIN = re.compile(r"^[a-z]+(-[a-z]+)*$")
 QID = re.compile(r"^q\d+$")
 TID = re.compile(r"^t\d+$")
@@ -128,8 +157,19 @@ SECRETS = [
 ]
 PERSONAL_DATA = [
     ("an e-mail address", re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")),
-    ("a phone number", re.compile(r"(?<![\w])\+\d{1,3}(?:[\s.-]?\d){8,}|(?<![\d])0[1-9](?:[\s.-]?\d{2}){4}(?![\d])")),
+    ("a phone number", re.compile(r"(?<![\w])\+\d{1,3}(?:[\s.-]?\d){8,}|(?<![\d])0[1-9](?:[\s.-]?\d{2}){4}(?![\d])|"
+                                  r"\(\d{3}\)\s?\d{3}[\s.-]\d{4}\b")),
+    ("a bank account number (IBAN)", re.compile(r"\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){3,7}(?:[ ]?[A-Z0-9]{1,3})?\b")),
 ]
+CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+
+
+def luhn(digits):
+    total = 0
+    for i, c in enumerate(reversed(digits)):
+        n = int(c) * (2 if i % 2 else 1)
+        total += n - 9 if n > 9 else n
+    return total % 10 == 0
 STOP = set("""a an and are as at be but by can could did do does for from has have how i if in into is it its may
 more most must no not of on or our should so than that the their them then there these they this to was we were what
 when where which who why will with would you your yes""".split())
@@ -233,6 +273,10 @@ def leak(text, personal=True):
     for label, pattern in SECRETS + (PERSONAL_DATA if personal else []):
         if pattern.search(text or ""):
             return label
+    if personal:
+        for m in CARD.finditer(text or ""):
+            if luhn(re.sub(r"\D", "", m.group(0))):
+                return "a payment card number"
     return ""
 
 
@@ -340,6 +384,7 @@ def fold(evts, cfg):
                 "blocking": e.get("blocking") is True, "reserved": str(e.get("domain", "")) in cfg["reserved"],
                 "session": str(e.get("session", "")), "branch": str(e.get("branch", "")),
                 "answer": "", "via": "", "verdict": "", "tsAnswer": 0, "delivered": False, "scored": False,
+                "how": "", "audit": e.get("audit") is True, "blind": e.get("blind") is True,
             }
             continue
         x = by.get(i)
@@ -347,10 +392,10 @@ def fold(evts, cfg):
             continue
         if t == "answer" and x["state"] == "open":
             x.update(state="answered", answer=str(e.get("text", "")), via=str(e.get("via", "")),
-                     verdict=str(e.get("verdict", "")), tsAnswer=int(e.get("ts", 0) or 0))
+                     verdict=str(e.get("verdict", "")), tsAnswer=int(e.get("ts", 0) or 0), how=str(e.get("how", "")))
         elif t == "undo" and x["state"] == "decided":
             x.update(state="undone", answer="Undone by the owner", via=str(e.get("via", "")), verdict="wrong",
-                     tsAnswer=int(e.get("ts", 0) or 0))
+                     tsAnswer=int(e.get("ts", 0) or 0), how="undo")
         elif t == "withdraw" and x["state"] == "open":
             x["state"] = "withdrawn"
         elif t == "delivered":
@@ -386,8 +431,13 @@ def lookup(by, ident, pat=QID, what="queue"):
 
 
 def ledger(root, cfg):
-    """Prediction lines on the main branch, then this folder's, by date. A rewritten line (an undone decision) counts
-    when it is rewritten, not at the question's date: otherwise five rights written after an undo would hide it."""
+    return [(day, dom, v) for day, dom, v, _ in ledger_rows(root, cfg)]
+
+
+def ledger_rows(root, cfg):
+    """Prediction lines on the main branch, then this folder's, by date, with the channel of the verdict (empty on a
+    line written before channels existed). A rewritten line (an undone decision) counts when it is rewritten, not at
+    the question's date: otherwise five rights written after an undo would hide it."""
     texts = [git(root, "show", "%s:%s" % (cfg["main_ref"], PREDICTIONS)) or "", read(os.path.join(root, PREDICTIONS))]
     by_key, seen, latest, order = {}, set(), "", 0
     for line in "\n".join(texts).split("\n"):
@@ -395,16 +445,40 @@ def ledger(root, cfg):
         if not PRED_LINE.match(line):
             continue
         f = [c.strip() for c in line[2:].split(" | ")]
-        if len(f) != 6 or f[5] not in ("right", "wrong", "pending", "self"):
+        if len(f) not in (6, 7) or f[5] not in ("right", "wrong", "pending", "self"):
             continue
-        key, verdict = (f[0], f[1], f[2]), f[5]
+        key, verdict, how = (f[0], f[1], f[2]), f[5], (f[6] if len(f) == 7 else "")
         if (key, verdict) in seen:
             continue
         seen.add((key, verdict))
         order += 1
-        by_key[key] = (max(f[0], latest) if key in by_key else f[0], order, f[0], f[1], verdict)
+        by_key[key] = (max(f[0], latest) if key in by_key else f[0], order, f[0], f[1], verdict, how)
         latest = max(latest, f[0])
-    return [(day, dom, v) for _, _, day, dom, v in sorted(by_key.values())]
+    return [(day, dom, v, how) for _, _, day, dom, v, how in sorted(by_key.values())]
+
+
+def counted(how):
+    """A right extends a streak only from a counted channel. A line without a channel predates them and counts."""
+    tags = (how or "").split()
+    return not tags or tags[0] in COUNTED
+
+
+def wilson_low(right, n, z=1.96):
+    if not n:
+        return 0.0
+    p = right / n
+    return (p + z * z / (2 * n) - z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / (1 + z * z / n)
+
+
+def gate(rows):
+    """rows: (verdict, channel) of one domain, oldest first. Returns the streak and the counted right/judged."""
+    streak, right, n = 0, 0, 0
+    for v, how in rows:
+        if v == "wrong":
+            streak, n = 0, n + 1
+        elif v == "right" and counted(how):
+            streak, right, n = streak + 1, right + 1, n + 1
+    return streak, right, n
 
 
 def streak_of(verdicts):
@@ -422,9 +496,12 @@ def earned(root, cfg, domain, by):
         return False, "the domain '%s' is reserved to %s" % (domain, cfg["owner"])
     if any(x["domain"] == domain and x["state"] == "undone" and not x["scored"] for x in by.values()):
         return False, "a decision in this domain was just undone"
-    n = streak_of([v for (_, d, v) in ledger(root, cfg) if d == domain and v in ("right", "wrong")])
+    n, right, judged = gate([(v, how) for (_, d, v, how) in ledger_rows(root, cfg) if d == domain])
     if n < STREAK:
-        return False, "streak of %d out of %d in '%s'" % (n, STREAK, domain)
+        return False, "streak of %d out of %d counted answers in '%s'" % (n, STREAK, domain)
+    if wilson_low(right, judged) < MIN_BOUND:
+        return False, ("'%s' has %d right of %d counted answers: too many misses so far to decide alone "
+                       "(the lower bound is %.2f, %.2f needed)" % (domain, right, judged, wilson_low(right, judged), MIN_BOUND))
     return True, ""
 
 
@@ -458,19 +535,25 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
                     print("Already in the queue: nothing written twice.")
                 return x["id"]
         evt = base_event(root, "question", domain, question, predict, evidence, session, evts)
-        evt.update(choices=choices, blocking=bool(blocking))
+        asked = sum(1 for e in evts if e["t"] == "question" and not e.get("audit") and e.get("domain") not in cfg["reserved"])
+        blind = domain not in cfg["reserved"] and (asked + 1) % BLIND_EVERY == 0
+        evt.update(choices=choices, blocking=bool(blocking), blind=blind)
         append(qpath, evt)
     if not quiet:
         print(evt["id"])
-        print("In the queue, rank: %s." % RANKS[0 if blocking else 1 if domain in cfg["reserved"] else 2])
+        print("In the queue, rank: %s.%s" % (RANKS[0 if blocking else 1 if domain in cfg["reserved"] else 2],
+              " Shown to %s without your prediction (one question in %d), so the answer is not anchored on it."
+              % (cfg["owner"], BLIND_EVERY) if evt["blind"] else ""))
     return evt["id"]
 
 
-def write_prediction(root, day, domain, question, predict, actual, verdict):
+def write_prediction(root, day, domain, question, predict, actual, verdict, how=""):
     path = os.path.join(root, PREDICTIONS)
     if not os.path.isfile(path):
         return False
     line = "- %s | %s | %s | predicted: %s | actual: %s | %s" % (day, domain, question, predict, actual, verdict)
+    if how:
+        line += " | " + how
     with open(path, "rb") as f:
         content = f.read()
     if (line + "\n").encode("utf-8") in content + b"\n":
@@ -489,11 +572,28 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session):
         raise Refused("Refused: say what was done (--decision). Nothing written.")
     decision = clean(decision, "the decision", MAX_PREDICT, cfg)
     evidence, session = check_evidence(evidence), check_session(session)
+    said = flat(question + " " + decision)
+    if RELEASE.search(said):
+        raise Refused("Refused: a merge or a release is never decided alone; ask it in production. Nothing written.")
+    for topic, pattern in RESERVED_TOPICS:
+        if pattern.search(said):
+            raise Refused("Refused: this reads like %s, which is never decided alone, whatever the domain it is filed "
+                          "under. Ask it with `ask %s`. Nothing written." % (topic, topic))
     with Lock(qpath):
         evts = events(qpath, QID)
         ok, why = earned(root, cfg, domain, fold(evts, cfg))
         if not ok:
             raise Refused("Refused: %s. Ask the question with `ask`. Nothing written." % why)
+        taken = sum(1 for e in evts if e.get("domain") == domain and (e["t"] == "decision" or e.get("audit")))
+        if (taken + 1) % AUDIT_EVERY == 0:
+            evt = base_event(root, "question", domain, question, decision, evidence, session, evts)
+            evt.update(choices=[], blocking=False, audit=True)
+            append(qpath, evt)
+            print(evt["id"])
+            print("Not decided: audit. One decision in %d that '%s' would take alone goes to %s first, with yours as "
+                  "the prediction. Do not apply it yet; keep working, the answer arrives at your next turn."
+                  % (AUDIT_EVERY, domain, cfg["owner"]))
+            return 0
         evt = base_event(root, "decision", domain, question, decision, evidence, session, evts)
         append(qpath, evt)
     wrote = write_prediction(root, evt["date"], domain, question, decision, "", "self")
@@ -512,8 +612,19 @@ def verdict_of(x, text):
     return ""
 
 
-def q_answer(qpath, cfg, ident, text, via, session):
+def channel(via, bulk=False):
+    """Where an answer really came from. Only `panel` (one click, with the panel's key) and `terminal` (typed in
+    `review` or `answer` with a real terminal attached) extend a streak; see COUNTED."""
+    if via == "panel":
+        return "bulk" if bulk else "panel"
+    if via == "chat":
+        return "chat"
+    return "terminal" if sys.stdin.isatty() else "script"
+
+
+def q_answer(qpath, cfg, ident, text, via, session, bulk=False):
     via, text, session = check_via(via), plain(text, MAX_ANSWER), check_session(session)
+    how = channel(via, bulk)
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
         if x["type"] != "question":
@@ -521,11 +632,13 @@ def q_answer(qpath, cfg, ident, text, via, session):
         if x["state"] != "open":
             raise Refused("Refused: %s no longer waits for an answer (%s)." % (ident, x["state"]))
         v = verdict_of(x, text)
-        append(qpath, {"t": "answer", "id": ident, "text": text, "via": via, "verdict": v, "ts": now()})
+        append(qpath, {"t": "answer", "id": ident, "text": text, "via": via, "verdict": v, "how": how, "ts": now()})
         # Answered in the very session that asked: it already has the answer, sending it back would be noise.
         if via == "chat" and session and session == x["session"]:
             append(qpath, {"t": "delivered", "id": ident, "ts": now()})
-    print("%s: answer recorded%s." % (ident, ", prediction %s" % v if v else ", prediction to be judged on the words"))
+    print("%s: answer recorded%s.%s" % (ident, ", prediction %s" % v if v else ", prediction to be judged on the words",
+          "" if how in COUNTED else " Recorded as %s: measured, but it never extends a streak." % {
+              "bulk": "a bulk click", "chat": "relayed from the conversation", "script": "typed by a script, not in a terminal"}[how]))
     return 0
 
 
@@ -576,6 +689,7 @@ def q_score(root, cfg, qpath, ident, verdict):
         if x["verdict"] and verdict and verdict != x["verdict"]:
             raise Refused("Refused: %s is already judged '%s' from the owner's click; that verdict does not change."
                           % (ident, x["verdict"]))
+        judged_by_session = not x["verdict"]
         verdict = x["verdict"] or verdict
         if verdict not in ("right", "wrong"):
             raise Refused("Refused: a free answer needs --verdict right or --verdict wrong, judged on the owner's words, "
@@ -584,7 +698,9 @@ def q_score(root, cfg, qpath, ident, verdict):
             actual = '"%s"' % clean(x["answer"], "the answer", MAX_ANSWER, cfg)
         except Refused:
             actual = "answer not copied"
-        if not write_prediction(root, x["date"], x["domain"], x["question"], x["predict"], actual, verdict):
+        how = "judged" if judged_by_session and x["type"] == "question" else (x["how"] or "")
+        how = " ".join([how] + [t for t in ("audit", "blind") if x.get(t)]).strip()
+        if not write_prediction(root, x["date"], x["domain"], x["question"], x["predict"], actual, verdict, how):
             raise Refused("Refused: no prediction ledger (%s) in this folder. Nothing written." % PREDICTIONS)
         if not x["scored"]:
             append(qpath, {"t": "scored", "id": ident, "verdict": verdict, "ts": now()})
@@ -620,8 +736,12 @@ def q_review(qpath, cfg):
           % len(opened))
     for x in opened:
         print("[%s] %s%s . %s" % (x["id"], x["domain"], " (reserved)" if x["reserved"] else "", x["question"]))
-        print("    predicted: %s" % x["predict"])
-        for n, c in enumerate(x["choices"], 1):
+        options = sorted([x["predict"]] + x["choices"], key=flat) if x["blind"] else x["choices"]
+        if x["blind"]:
+            print("    asked blind: the prediction is hidden; pick a number or type your words.")
+        else:
+            print("    predicted: %s" % x["predict"])
+        for n, c in enumerate(options, 1):
             print("    %d. %s" % (n, c))
         if x["evidence"]:
             print("    evidence: %s" % x["evidence"])
@@ -633,13 +753,15 @@ def q_review(qpath, cfg):
             return 0
         if got == "s":
             continue
+        if got == "" and x["blind"]:
+            continue
         if got == "" and x["reserved"]:
             got = input("    reserved: type y to confirm the predicted answer, or your own words > ").strip()
             if got.lower() == "y":
                 got = ""
             elif not got:
                 continue
-        text = x["predict"] if got == "" else x["choices"][int(got) - 1] if got.isdigit() and 0 < int(got) <= len(x["choices"]) else got
+        text = x["predict"] if got == "" else options[int(got) - 1] if got.isdigit() and 0 < int(got) <= len(options) else got
         q_answer(qpath, cfg, x["id"], text, "review", "")
         print()
     return 0
@@ -649,19 +771,21 @@ def q_review(qpath, cfg):
 
 def domain_table(root, cfg):
     rows = {}
-    for day, dom, v in ledger(root, cfg):
+    for day, dom, v, how in ledger_rows(root, cfg):
         r = rows.setdefault(dom, {"domain": dom, "right": 0, "wrong": 0, "self": 0, "pending": 0, "seq": []})
         r[v] += 1
         if v in ("right", "wrong"):
-            r["seq"].append(v)
+            r["seq"].append((v, how))
     out = []
     for r in rows.values():
         n = r["right"] + r["wrong"]
         r["judged"] = n
         r["accuracy"] = round(r["right"] / n, 3) if n else None
-        r["streak"] = streak_of(r.pop("seq"))
+        r["streak"], cr, cn = gate(r.pop("seq"))
+        r["counted"] = {"right": cr, "judged": cn}
+        r["bound"] = round(wilson_low(cr, cn), 3)
         r["reserved"] = r["domain"] in cfg["reserved"]
-        r["earned"] = not r["reserved"] and r["streak"] >= STREAK
+        r["earned"] = not r["reserved"] and r["streak"] >= STREAK and r["bound"] >= MIN_BOUND
         out.append(r)
     return sorted(out, key=lambda r: (-r["judged"], r["domain"]))
 
@@ -707,8 +831,19 @@ def cmd_stats(root, cfg, as_json):
             weeks.setdefault(key, [0, 0])
             weeks[key][0] += hit
             weeks[key][1] += 1
+    by_how = {}
+    for day, dom, v, how in ledger_rows(root, cfg):
+        if v not in ("right", "wrong") or dom == "production":
+            continue
+        tags = how.split()
+        for key in [(tags[0] if tags else "unrecorded")] + [t for t in tags[1:] if t in ("blind", "audit")]:
+            c = by_how.setdefault(key, [0, 0])
+            c[0] += v == "right"
+            c[1] += 1
     res = {"ok": True, "totals": {k: {"right": a, "judged": n, "accuracy": round(a / n, 3) if n else None}
                                   for k, (a, n) in totals.items()},
+           "by_channel_excluding_production": {k: {"right": a, "judged": n, "accuracy": round(a / n, 3)}
+                                               for k, (a, n) in sorted(by_how.items())},
            "weeks_excluding_production": [{"week": k, "right": a, "judged": n, "accuracy": round(a / n, 3)}
                                           for k, (a, n) in sorted(weeks.items())],
            "domains": domain_table(root, cfg)}
@@ -720,6 +855,10 @@ def cmd_stats(root, cfg, as_json):
         print("%-22s %s  (%d right of %d judged)" % (k.replace("_", " "), acc, t["right"], t["judged"]))
     for w in res["weeks_excluding_production"]:
         print("  %s  %5.1f %%  n=%d" % (w["week"], 100 * w["accuracy"], w["judged"]))
+    if by_how:
+        print("by channel, excluding production (blind and audit are the least biased):")
+        for k, t in res["by_channel_excluding_production"].items():
+            print("  %-12s %5.1f %%  n=%d" % (k, 100 * t["accuracy"], t["judged"]))
     return 0
 
 
@@ -1204,6 +1343,9 @@ def hook(root, which):
 
 # Setup ----------------------------------------------------------------------------------------------------------------
 
+# The brief is sent when a session starts, after /clear and after a compaction, never again on a resumed session.
+MATCHERS = {"SessionStart": "startup|clear|compact"}
+UNION = [".agency/predictions.md", ".agency/scores.md", ".agency/reports.md"]
 HOOKS = {
     "SessionStart": 'python3 "$CLAUDE_PROJECT_DIR/.agency/agency.py" hook session-start',
     "UserPromptSubmit": 'python3 "$CLAUDE_PROJECT_DIR/.agency/agency.py" hook turn',
@@ -1224,7 +1366,10 @@ def wire_hooks(root):
         entries = hooks.setdefault(event, [])
         if any(".agency/agency.py" in h.get("command", "") for e in entries for h in e.get("hooks", [])):
             continue
-        entries.append({"hooks": [{"type": "command", "command": command, "timeout": 15}]})
+        entry = {"hooks": [{"type": "command", "command": command, "timeout": 15}]}
+        if event in MATCHERS:
+            entry = {"matcher": MATCHERS[event], "hooks": entry["hooks"]}
+        entries.append(entry)
         changed = True
     if changed:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -1270,25 +1415,40 @@ def cmd_init(target, owner):
             json.dump(cfg, f, indent=2, ensure_ascii=False)
             f.write("\n")
     wired = wire_hooks(root)
+    # Two branches that each add ledger lines merge without a conflict: git keeps both sides.
+    attrs = os.path.join(root, ".gitattributes")
+    have = read(attrs)
+    missing = [p for p in UNION if "%s merge=union" % p not in have]
+    if missing:
+        with open(attrs, "a", encoding="utf-8") as f:
+            if have and not have.endswith("\n"):
+                f.write("\n")
+            f.write("".join("%s merge=union\n" % p for p in missing))
+    with open(os.path.abspath(__file__), "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
     print("Agency %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
     for rel in created:
         print("  + %s" % rel)
     for rel in kept:
         print("  = %s (kept, already there)" % rel)
-    print("  + %s (framework, replaced on every init)" % SELF)
+    print("  + %s (framework, replaced on every init; sha256 %s)" % (SELF, digest))
+    if missing:
+        print("  + .gitattributes (ledgers merge without conflict)")
     print("  %s .claude/settings.json hooks (SessionStart, UserPromptSubmit)" % ("+" if wired else "="))
-    print("\nNext: write a few lines of the owner's own words in %s, then open Claude Code in this folder." % BRAIN)
-    print("Check: python3 %s doctor" % SELF)
+    print("\nNext:\n  1. Three of your rules, in your own words, for example:\n"
+          "     python3 %s brain add rule \"New users reach the first result in two minutes\" \"two minutes, no more\"\n"
+          "  2. Commit: git add .agency .claude .gitattributes && git commit -m \"Agency\"\n"
+          "  3. Check: python3 %s doctor, then open Claude Code in this folder." % (SELF, SELF))
     return 0
 
 
 def cmd_doctor(root):
     cfg, ok = settings(root), True
 
-    def line(good, text):
+    def line(good, text, warn=False):
         nonlocal ok
-        ok = ok and good
-        print("%s %s" % ("ok  " if good else "FIX ", text))
+        ok = ok and (good or warn)
+        print("%s %s" % ("ok  " if good else "warn" if warn else "FIX ", text))
 
     try:
         cd = common_dir(root)
@@ -1300,7 +1460,8 @@ def cmd_doctor(root):
     size = len(read(os.path.join(root, BRAIN)).encode("utf-8"))
     line(0 < size <= BRAIN_CAP, "%s is %d bytes (cap %d, not sent above %d)" % (BRAIN, size, BRAIN_CAP, BRAIN_HARD_CAP))
     lines = [l for l in read(os.path.join(root, BRAIN)).split("\n") if BRAIN_LINE.match(l)]
-    line(len(lines) > 0, "%d dated brain line(s) in the owner's words" % len(lines))
+    line(len(lines) > 0, "%d dated brain line(s) in the owner's words%s" % (len(lines), "" if lines else
+         ": add your first with python3 %s brain add rule \"<the rule>\" \"<your words>\"" % SELF), warn=True)
     for p in glob.glob(os.path.join(root, ANNEX_DIR, "*.md")):
         n = len(read(p).encode("utf-8"))
         line(n <= ANNEX_CAP, "%s is %d bytes (cap %d)" % (os.path.relpath(p, root), n, ANNEX_CAP))
@@ -1314,7 +1475,55 @@ def cmd_doctor(root):
          any(c.endswith("hook turn") and ".agency/agency.py" in c for c in wired), ".claude/settings.json wires the two hooks")
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
     line(enabled(root), "Agency is %s for this clone" % ("on" if enabled(root) else "off (python3 %s on)" % SELF))
+    line(all("%s merge=union" % p in read(os.path.join(root, ".gitattributes")) for p in UNION),
+         ".gitattributes merges the ledgers without conflict", warn=True)
+    for event, arg in (("SessionStart", "session-start"), ("UserPromptSubmit", "turn")):
+        got = subprocess.run([sys.executable, os.path.join(root, SELF), "hook", arg], input='{"session_id":"doctor"}',
+                             capture_output=True, text=True, cwd=root, env=dict(os.environ, AGENCY_NO_PANEL="1"))
+        line(got.returncode == 0, "the %s hook runs (%d bytes sent to the session)" % (event, len(got.stdout.encode("utf-8"))))
     return 0 if ok else 1
+
+
+def cmd_brain_add(root, cfg, args):
+    """One dated line under the first heading that still says "Nothing yet", else at the end of the core."""
+    if len(args) != 3 or args[0] not in ("rule", "taste", "proof"):
+        raise Refused('Refused: brain add rule|taste|proof "<the rule, one sentence>" "<the owner\'s words, short>".')
+    kind = args[0]
+    rule = clean(args[1], "the rule", 240, cfg)
+    words = clean(args[2], "the owner's words", 160, cfg).replace('"', "'")
+    path = os.path.join(root, BRAIN)
+    text = read(path)
+    if not text:
+        raise Refused("Refused: %s is missing. Run init first." % BRAIN)
+    line = '- [%s] (%s) %s "%s"' % (kind, today(), rule.rstrip(".") + ".", words)
+    if len((text + line).encode("utf-8")) > BRAIN_CAP:
+        raise Refused("Refused: the brain would pass %d bytes. Move a domain's detail to an annex first." % BRAIN_CAP)
+    head = "## What the facts contradicted" if kind == "proof" else ""
+    parts = text.split("\n")
+    at = None
+    for i, l in enumerate(parts):
+        if l.startswith("## ") and (not head or l == head):
+            j = i + 1
+            while j < len(parts) and not parts[j].strip():
+                j += 1
+            if j < len(parts) and parts[j].strip() == "Nothing yet.":
+                parts[j] = line
+                at = j
+                break
+            if head:
+                k = j
+                while k < len(parts) and parts[k].strip() and not parts[k].startswith("## "):
+                    k += 1
+                parts.insert(k, line)
+                at = k
+                break
+    if at is None:
+        parts = (text.rstrip("\n") + "\n" + line).split("\n")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(parts).rstrip("\n") + "\n")
+    print("Written in %s: %s" % (BRAIN, line))
+    print("Commit it; from now on, change the brain in a pull request.")
+    return 0
 
 
 def cmd_switch(root, on):
@@ -2127,7 +2336,9 @@ def panel_write(root, action, body):
             x = fold(events(qpath, QID), cfg).get(ident)
             if x and x["reserved"] and body.get("confirm") is not True:
                 raise Refused("Refused: %s is reserved to %s; it is confirmed on its own, never in bulk." % (ident, cfg["owner"]))
-            q_answer(qpath, cfg, ident, text, "panel", "")
+            if x and x["blind"] and body.get("bulk") is True:
+                raise Refused("Refused: %s is asked blind; it is answered on its own, never in bulk." % ident)
+            q_answer(qpath, cfg, ident, text, "panel", "", bulk=body.get("bulk") is True)
         elif action == "undo":
             q_undo(qpath, cfg, str(body.get("id", "")), "panel")
         elif action == "switch":
@@ -2234,7 +2445,7 @@ def cmd_panel(root, port, open_browser, transcripts=None):
     print("This machine only. The link is the key: do not share it. Ctrl+C to stop.", flush=True)
     if os.environ.get("AGENCY_TRANSCRIPTS"):
         print("Measures read from %s." % os.environ["AGENCY_TRANSCRIPTS"], flush=True)
-    if open_browser:
+    if open_browser and not os.environ.get("AGENCY_NO_PANEL"):
         webbrowser.open(url)
     marker = os.path.join(cd, PANEL_FILE)
     try:
@@ -2558,13 +2769,13 @@ function doneRow(x) {
     x.state === "decided" ? h("button", { class: "b", disabled: busy, onclick: () => act("/api/undo", { id: x.id }) }, "Undo") : h("span", { class: "small err" }, "Undone"));
 }
 function decide() {
-  const q = S.queue.open, easy = q.filter(x => !x.reserved);
+  const q = S.queue.open, easy = q.filter(x => !x.reserved && !x.blind);
   const blocking = q.filter(x => x.blocking).length;
   const cards = [];
   cards.push(h("div", { class: "card" },
     q.length ? h("p", { class: "lead" + (blocking ? " err" : "") }, plural(q.length, "question") + (q.length === 1 ? " is" : " are") + " waiting" + (blocking ? ", " + blocking + " blocking a session." : ".")) : h("p", { class: "lead" }, "Nothing waits for you."),
     h("p", { class: "small" }, "Everything your sessions ask lands here, blocking first. Sessions keep working; each gets your answer at its next turn. The first button is the answer the agent predicted."),
-    easy.length > 1 ? h("div", { class: "btns" }, h("button", { class: "b", disabled: busy, onclick: followAll }, "Follow the " + easy.length + " recommendations"), h("span", { class: "small" }, "Except what is reserved to you.")) : null));
+    easy.length > 1 ? h("div", { class: "btns" }, h("button", { class: "b", disabled: busy, onclick: followAll }, "Follow the " + easy.length + " recommendations"), h("span", { class: "small" }, "Except what is reserved to you or asked blind. Recorded as bulk clicks: they never extend a streak.")) : null));
   if (q.length) cards.push(h("div", { class: "card" }, q.map(question)));
   const decided = S.queue.decisions.filter(x => x.state === "decided");
   if (decided.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Decided for you · " + decided.length), h("p", { class: "small" }, "Taken alone in a domain the agent earned. Undo puts the count of that domain back to zero."), decided.map(doneRow)));
@@ -2582,10 +2793,10 @@ function decide() {
   return h("div", {}, cards);
 }
 async function followAll() {
-  const easy = S.queue.open.filter(x => !x.reserved);
+  const easy = S.queue.open.filter(x => !x.reserved && !x.blind);
   busy = true; render();
   let n = 0;
-  for (const x of easy) { try { await api("/api/answer", { id: x.id, text: x.predict }); n++; } catch (e) { toast(e.message, true); } }
+  for (const x of easy) { try { await api("/api/answer", { id: x.id, text: x.predict, bulk: true }); n++; } catch (e) { toast(e.message, true); } }
   busy = false; toast(plural(n, "answer") + " recorded."); await load();
 }
 function question(x) {
@@ -2600,14 +2811,17 @@ function question(x) {
   return h("div", { class: "q" },
     h("div", { class: "meta" }, h("span", { class: "tag " + tag[0] }, tag[1]), h("span", {}, x.id + " · " + x.domain + " · " + ago(x.ts))),
     h("div", { class: "text" }, x.question),
-    confirming ? h("div", { class: "btns" }, h("button", { class: "b primary", disabled: busy, onclick: () => answer(x.predict) }, "Confirm: " + x.predict), h("button", { class: "b link", onclick: () => { confirmFor = ""; render(); } }, "Cancel"))
+    x.blind ? h("div", { class: "btns" },
+        [x.predict].concat(x.choices).sort((a, b) => a.localeCompare(b)).map(c => h("button", { class: "b", disabled: busy, onclick: () => act("/api/answer", { id: x.id, text: c }) }, c)),
+        h("button", { class: "b link", onclick: () => { openFree[x.id] = !free; render(); } }, free ? "Close" : "Other answer"))
+    : confirming ? h("div", { class: "btns" }, h("button", { class: "b primary", disabled: busy, onclick: () => answer(x.predict) }, "Confirm: " + x.predict), h("button", { class: "b link", onclick: () => { confirmFor = ""; render(); } }, "Cancel"))
       : h("div", { class: "btns" },
         h("button", { class: "b primary", disabled: busy, onclick: () => answer(x.predict) }, x.predict),
         x.choices.map(c => h("button", { class: "b", disabled: busy, onclick: () => act("/api/answer", { id: x.id, text: c, confirm: x.reserved || undefined }) }, c)),
         h("button", { class: "b link", onclick: () => { openFree[x.id] = !free; render(); } }, free ? "Close" : "Other answer")),
     free ? h("form", { class: "free", onsubmit: (e) => { e.preventDefault(); const v = e.target.elements.a.value.trim(); if (v) { openFree[x.id] = false; act("/api/answer", { id: x.id, text: v, confirm: x.reserved || undefined }); } } },
       h("label", { for: "a-" + x.id, class: "small", hidden: true }, "Your answer"), h("input", { id: "a-" + x.id, name: "a", maxlength: "600", placeholder: "Your own words", autocomplete: "off" }), h("button", { class: "b primary", type: "submit" }, "Send")) : null,
-    h("div", { class: "hint" }, x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
+    h("div", { class: "hint" }, x.blind ? "Asked blind: the prediction is hidden, so your answer is not anchored on it." : x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
     ev);
 }
 
@@ -2899,6 +3113,10 @@ def main(argv):
         cfg = settings(root)
         if cmd == "doctor":
             return cmd_doctor(root)
+        if cmd == "brain":
+            if not args or args.pop(0) != "add":
+                raise Refused('Refused: brain add rule|taste|proof "<the rule>" "<the owner\'s words>".')
+            return cmd_brain_add(root, cfg, args)
         if cmd in ("on", "off"):
             return cmd_switch(root, cmd == "on")
         if cmd == "panel":

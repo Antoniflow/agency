@@ -14,6 +14,8 @@ expect() { # expect <exit code> <description> <command...>
   if [ "$got" = "$want" ]; then ok; else ko "$what (exit $got, wanted $want): $OUT"; fi
 }
 has() { case "$OUT" in *"$1"*) ok ;; *) ko "$2: output lacks '$1': $OUT" ;; esac; }
+# The owner at a real terminal: the command runs with a terminal on its standard input, as `review` does.
+term() { python3 -c 'import pty,subprocess,sys; m,s=pty.openpty(); sys.exit(subprocess.run(sys.argv[1:],stdin=s).returncode)' "$@"; }
 
 cd "$TMP" && git init -q -b main project && cd project || exit 1
 export AGENCY_TODAY=2026-12-01
@@ -27,6 +29,14 @@ expect 0 "init again keeps the brain" python3 "$HERE/agency.py" init .
 has "= .agency/brain.md (kept" "second init"
 grep -q '"owner": "Mara"' .agency/config.json && ok || ko "owner written in config"
 grep -q 'hook session-start' .claude/settings.json && ok || ko "session hook wired"
+grep -q '"matcher": "startup|clear|compact"' .claude/settings.json && ok || ko "the brief is not sent again on a resumed session"
+grep -q '.agency/predictions.md merge=union' .gitattributes && ok || ko "the ledgers merge without conflict"
+expect 0 "doctor passes on a fresh install, the empty brain is a warning" python3 .agency/agency.py doctor
+has "warn 0 dated brain line" "doctor warns about the empty brain"
+has "the SessionStart hook runs" "doctor runs the hooks"
+expect 0 "brain add" python3 .agency/agency.py brain add rule "New users reach a first invoice in two minutes" "two minutes, no more"
+grep -q '^- \[rule\] (2026-12-01) New users reach a first invoice in two minutes. "two minutes, no more"$' .agency/brain.md && ok || ko "brain add writes one dated line"
+expect 2 "brain add refuses an unknown type" python3 .agency/agency.py brain add wish "x" "y"
 [ "$(grep -c 'agency.py' .claude/settings.json)" = 2 ] && ok || ko "hooks wired once, not twice"
 
 # The brain and the session brief.
@@ -46,6 +56,11 @@ expect 2 "a question needs a prediction" $A ask copy "Which headline?"
 expect 2 "a merge is asked in production only" $A ask copy "Should we merge the onboarding branch?" --predict "Yes"
 expect 2 "no secret in the queue" $A ask copy "Use key sk-ant-abcdefghijklmnopqrstuvwxyz0123?" --predict "No"
 expect 2 "no e-mail address in the queue" $A ask copy "Write to someone@example.com?" --predict "No"
+expect 2 "no IBAN in the queue" $A ask copy "Refund to FR76 3000 6000 0112 3456 7890 189?" --predict "No"
+expect 2 "no card number in the queue" $A ask copy "Charge 4111 1111 1111 1111 again?" --predict "No"
+expect 2 "no US phone number in the queue" $A ask copy "Call (415) 555-0132 back?" --predict "No"
+expect 0 "an invoice number is not a card" $A ask copy "Show invoice 2026-0001234 in the list?" --predict "Yes" --session s0
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
 expect 2 "no personal domain" $A ask personal "Which flat?" --predict "The first"
 expect 2 "duplicate choices refused" $A ask copy "Which headline?" --predict "A" --choice "a"
 expect 0 "a release question in production" $A ask production "Merge the onboarding branch?" --predict "Yes" --session s1
@@ -55,11 +70,14 @@ has "rank: reserved" "production is reserved"
 for i in 1 2 3 4 5; do
   expect 0 "ask $i" $A ask copy "Headline variant $i?" --predict "Short one" --choice "Long one" --session s1
   id="$(echo "$OUT" | head -1)"
-  expect 0 "answer $i" $A answer "$id" "Short one" --via review
+  expect 0 "answer $i" term $A answer "$id" "Short one" --via review
   has "prediction right" "accepting the prediction is right"
   expect 0 "score $i" $A score "$id"
 done
 expect 2 "production can never be decided alone" $A decide production "Merge it?" --decision "Merged"
+expect 2 "a price is never decided alone, whatever the domain" $A decide copy "Button label: Pro at 12 per month?" --decision "Pro, 12 a month"
+expect 2 "a merge is never decided alone, whatever the domain" $A decide copy "Merge the new upgrade flow?" --decision "Merged"
+expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short"
 expect 0 "copy is earned" $A decide copy "Button label for signup?" --decision "Start now" --session s1
 grep -q '| self$' .agency/predictions.md && ok || ko "a self line is written"
 expect 0 "domains" $A domains
@@ -95,7 +113,57 @@ import json,sys
 d=json.loads(sys.argv[1])
 t=d["totals"]["excluding_production"]
 assert t["judged"]==7 and t["right"]==5, t
+assert "terminal" in d["by_channel_excluding_production"], d["by_channel_excluding_production"]
 ' "$OUT" && ok || ko "stats totals: $OUT"
+
+# Only the owner's own channel earns: answers typed by a script, relayed from the chat or judged by the session never do.
+for i in 1 2 3 4 5; do
+  $A ask ui "Corner radius $i?" --predict "8px" --session s3 >/dev/null
+  id="$($A queue --json | python3 -c 'import json,sys; print([x["id"] for x in json.load(sys.stdin)["items"] if x["state"]=="open"][-1])')"
+  if [ "$i" -le 3 ]; then $A answer "$id" "8px" --via review >/dev/null; else $A answer "$id" "8px" --via chat >/dev/null; fi
+  $A score "$id" >/dev/null
+done
+expect 2 "five rights from a script and the chat earn nothing" $A decide ui "Corner radius of cards?" --decision "8px"
+has "streak of 0 out of 5 counted answers" "the refusal says why"
+grep -q '| script$' .agency/predictions.md && ok || ko "a script answer is tagged in the ledger"
+grep -q '| chat$' .agency/predictions.md && ok || ko "a chat answer is tagged in the ledger"
+
+# A streak is not enough when the domain missed a lot before: the lower bound must clear 0.5.
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  $A ask layout "Grid $i?" --predict "Two columns" --choice "One column" --session s3 >/dev/null
+  id="$($A queue --json | python3 -c 'import json,sys; print([x["id"] for x in json.load(sys.stdin)["items"] if x["state"]=="open"][-1])')"
+  if [ "$i" -le 5 ]; then term $A answer "$id" "One column" --via review >/dev/null; else term $A answer "$id" "Two columns" --via review >/dev/null; fi
+  $A score "$id" >/dev/null
+done
+expect 2 "five right after five wrong is not enough" $A decide layout "Grid of the dashboard?" --decision "Two columns"
+has "too many misses" "the refusal names the bound"
+
+# One decision in five that an earned domain would take alone goes to the owner first.
+for i in 1 2 3 4 5; do
+  $A ask labels "Label $i?" --predict "Send" --session s4 >/dev/null
+  id="$($A queue --json | python3 -c 'import json,sys; print([x["id"] for x in json.load(sys.stdin)["items"] if x["state"]=="open"][-1])')"
+  term $A answer "$id" "Send" --via review >/dev/null
+  $A score "$id" >/dev/null
+done
+for i in 1 2 3 4; do expect 0 "labels decision $i" $A decide labels "Label of button $i?" --decision "Save" --session s4; done
+expect 0 "the fifth goes to the owner" $A decide labels "Label of button 5?" --decision "Save" --session s4
+has "Not decided: audit" "an audit is announced"
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i.get("audit")]; assert len(x)==1 and x[0]["state"]=="open" and x[0]["predict"]=="Save", x' && ok || ko "the audit waits in the queue with the decision as prediction"
+
+# One question in five is asked blind: no prediction shown, never in the bulk button.
+$A queue --json | python3 -c 'import json,sys; b=[i for i in json.load(sys.stdin)["items"] if i.get("blind")]; assert b, "no blind question"' && ok || ko "some questions are asked blind"
+grep -q " blind$" .agency/predictions.md && ok || ko "a blind answer is tagged in the ledger"
+
+# Two branches that each add ledger lines merge without a conflict.
+git add -A >/dev/null && git -c user.name=t -c user.email=t@t commit -qm base >/dev/null
+git checkout -qb side
+echo "- 2026-12-01 | copy | Side question? | predicted: A | actual: A | right | terminal" >> .agency/predictions.md
+git -c user.name=t -c user.email=t@t commit -qam side
+git checkout -q main
+echo "- 2026-12-01 | copy | Main question? | predicted: B | actual: B | right | terminal" >> .agency/predictions.md
+git -c user.name=t -c user.email=t@t commit -qam main
+expect 0 "the ledgers of two branches merge" git -c user.name=t -c user.email=t@t merge -q --no-edit side
+grep -q 'Side question' .agency/predictions.md && grep -q 'Main question' .agency/predictions.md && ok || ko "both lines are kept"
 
 # The room.
 mkdir -p .claude/agents .claude/skills/design
@@ -262,7 +330,14 @@ BODY="{\"id\":\"$pq\",\"text\":\"Round\"}"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 403 ] && ok || ko "another origin is refused"
 [ "$(code -X POST -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 403 ] && ok || ko "a write without the key is refused"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 200 ] && ok || ko "the owner answers from the panel"
-$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["via"]=="panel" and x["verdict"]=="right", x' "$pq" && ok || ko "the panel answer is recorded, via panel, prediction right"
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["via"]=="panel" and x["verdict"]=="right" and x["how"]=="panel", x' "$pq" && ok || ko "the panel answer is recorded, via panel, prediction right"
+bq="$($A ask design "Shadow on cards?" --predict "None" --session s9 | head -1)"
+if $A queue --json | python3 -c 'import json,sys; sys.exit(0 if [i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]["blind"] else 1)' "$bq"; then
+  R="$(curl -s -X POST -H "X-Agency-Key: $KEY" -H "Content-Type: application/json" -d "{\"id\":\"$bq\",\"text\":\"None\",\"bulk\":true}" "$URL/api/answer")"; case "$R" in *"asked blind"*) ok ;; *) ko "a blind question is refused in bulk: $R" ;; esac
+  bq="$($A ask design "Border on cards?" --predict "None" --session s9 | head -1)"
+fi
+R="$(curl -s -X POST -H "X-Agency-Key: $KEY" -H "Content-Type: application/json" -d "{\"id\":\"$bq\",\"text\":\"None\",\"bulk\":true}" "$URL/api/answer")"; case "$R" in *recorded*) ok ;; *) ko "a bulk click is recorded: $R" ;; esac
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["how"]=="bulk", x' "$bq" && ok || ko "a bulk click is tagged bulk: it never extends a streak"
 rq="$($A ask pricing "A yearly plan with two months free?" --predict "Yes" --session s9 | head -1)"
 RB="{\"id\":\"$rq\",\"text\":\"Yes\"}"
 RC="{\"id\":\"$rq\",\"text\":\"Yes\",\"confirm\":true}"

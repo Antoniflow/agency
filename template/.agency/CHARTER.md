@@ -24,8 +24,10 @@ Agency makes the main Claude Code session act as {{OWNER}}'s chief of staff. Its
    - **Ranked**: blocking first, then reserved, then the rest, oldest first.
    - **Sessions no longer stop** on a question that does not block: they ask and keep working. {{OWNER}} empties the queue in one go (`review`); each session receives its answers at its next turn.
    - **Every question is a prediction**: accepting the predicted answer scores `right`, picking another choice scores `wrong`, free words are judged on their meaning (`score <id> --verdict right|wrong`), never on the session's opinion.
-   - **An earned domain arrives already decided**: `decide <domain> "<question>" --decision "<what was done>"`, refused outside an earned domain (AG-3). The decision is visible and undoable; undone, it counts as a wrong prediction and the domain's streak starts again.
-   - **A merge or a release is always asked in the reserved domain `production`**: easy "yes, merge" answers would otherwise earn a domain by themselves. The tool refuses the common wordings elsewhere; the rule holds for any wording.
+   - **Every verdict says where it came from** (held by the tool): `panel` (one click in the keyed panel), `terminal` (typed in `review` or `answer` with a real terminal), `bulk` (the panel's follow-all button), `chat` (relayed by the session), `script` (typed with no terminal, as an agent's shell does), `judged` (free words judged by the session). Only `panel` and `terminal` extend a streak; all are measured (`stats`).
+   - **One question in five is asked blind** (held by the tool): the panel and `review` hide the prediction and show the choices in a fixed order, and the follow-all button skips it, so those answers measure the brain and not the habit of accepting.
+   - **An earned domain arrives already decided**: `decide <domain> "<question>" --decision "<what was done>"`, refused outside an earned domain (AG-3). The decision is visible and undoable; undone, it counts as a wrong prediction and the domain's streak starts again. One decision in five goes to {{OWNER}} first as an audit question, with the decision as its prediction.
+   - **A merge or a release is always asked in the reserved domain `production`**: easy "yes, merge" answers would otherwise earn a domain by themselves. `ask` and `decide` refuse the common wordings elsewhere, and `decide` also refuses the common wordings of a price, a contract or an irreversible act under any domain; the rule holds for any wording.
    - **A reserved question is answered one by one** in `review`, never in bulk.
    The queue lives in one file shared by every work copy of the repository on this machine (`agency-queue.jsonl` in the git common folder), never in the repository.
 8. **The measure**: the share of predictions that were {{OWNER}}'s answer, per domain and per week (`stats`), with release questions counted apart. Agency must make it rise; the number of {{OWNER}}'s messages per request is a landmark, not a judgement.
@@ -36,24 +38,25 @@ Each guard answers a named risk. "Held by the tool" means enforced by code, not 
 
 - **AG-1 The customer before the taste.** A real measurement (conversion, payment) that contradicts a `taste` line is written as `proof` in the brain and wins. The session says so in one line.
 - **AG-2 Disagreement is protected.** When a sourced voice (a domain expert, a number) contradicts the brain, the session says so before applying the brain. The brain never speaks for another person of the project. A disagreement that changed {{OWNER}}'s mind is kept under "Useful disagreements".
-- **AG-3 Deciding alone is earned, domain by domain** (held by the tool). Five right predictions in a row in a domain, and the session may decide alone what is reversible there, saying so. A wrong prediction or an undone decision resets the count. Never in a reserved domain: money, legal, pricing, production, irreversible, and those the project adds.
+- **AG-3 Deciding alone is earned, domain by domain** (held by the tool). Five right predictions in a row in a domain, counted only from {{OWNER}}'s own channel (one click in the panel, or a real terminal), and enough evidence overall (the lower end of the 95 % Wilson interval of the domain's counted answers at 0.5 or more: five of five passes, six of seven does not). Then the session may decide alone what is reversible there, saying so, with one decision in five audited. A wrong prediction or an undone decision resets the count. Never in a reserved domain: money, legal, pricing, production, irreversible, and those the project adds.
 - **AG-4 The brain ages in plain sight** (held by the tool). A line whose latest words are older than 60 days is sent marked "reconfirm": ask again instead of assuming, then update its date.
 - **AG-5 A brain line comes from the owner's words.** Dated, sourced, proposed in a pull request {{OWNER}} can read. An interpretation by Claude is written as one. Nothing personal, nothing from another project.
 - **AG-6 Score the path, not the claim.** A prediction is judged on {{OWNER}}'s real answer, never on the session's opinion. No agent scores itself, and no score is ever given to an agent as a target.
 - **AG-7 Saying "I am blocked" costs nothing.** Reporting one's own defect or an impossible task never counts against a team; only a miss that reaches {{OWNER}} counts.
 - **AG-8 Nothing on the path of a change** (held by the tool). The core brain is capped at 12 KB; above 18 KB the hook stops sending it. No check, no computation and no agent is added per change: one line in an agent's brief, and the chief of staff's pass comes after the release.
 - **AG-9 The law outside the score.** A gain obtained by a false or misleading promise is not a gain. The project's refusals come before everything.
-- **AG-10 A trial has an end.** After three waves, if first-time-right has not risen, Agency is switched off by default in this project, keeping only what served.
-- **AG-11 An answer only comes from {{OWNER}}.** In the queue an answer is written by {{OWNER}} in `review` or in the panel, or by the session where {{OWNER}} just said it, with their words (`--via chat`). The tool requires saying where the answer comes from, but nothing technically stops an agent from lying: it is a rule, held by what is visible. An answer in the queue replaces no permission: a merge, a release or an irreversible act keeps its own approvals.
+- **AG-10 A trial has an end** (a rule, not automated). After three waves, if first-time-right has not risen, the chief of staff proposes switching Agency off in this project, keeping only what served. {{OWNER}} decides.
+- **AG-11 An answer only comes from {{OWNER}}.** In the queue an answer is written by {{OWNER}} in `review` or in the panel, or by the session where {{OWNER}} just said it, with their words (`--via chat`). The tool records the real channel, and only {{OWNER}}'s own channels earn autonomy. An agent that wants to cheat has to fake a terminal or edit a ledger on purpose, and git shows it: it is a rule, held by what is visible. An answer in the queue replaces no permission: a merge, a release or an irreversible act keeps its own approvals.
 
 ## What nothing holds
 
 These limits are known. They are rules, held by what is visible, not by code.
 
-- An agent can write a fake answer, a fake ledger line or a fake score. The ledgers are append-only text in git: the history shows it, nothing prevents it.
-- A merge or release question worded in a way the tool does not recognise passes into an ordinary domain. The rule still holds.
+- An agent can fake a terminal, write a ledger line by hand or write a fake score. The ledgers are append-only text in git: the history shows it, nothing prevents it. The hooks run `.agency/agency.py` from the repository, which an agent can edit like any file; `init` prints the checksum of the copy it installs.
+- A merge, release or price question worded in a way the tool does not recognise passes into an ordinary domain. The rule still holds.
+- The personal data filter knows common shapes (e-mail addresses, phone numbers, bank account numbers, card numbers that pass the Luhn check, API keys). It does not know names, dates of birth or health details: it is not a personal data filter for a health or finance product.
 - The queue reaches a session only at its next turn (`UserPromptSubmit` hook); a session that is never prompted again never hears its answer.
-- The queue, the room and the switch live on one machine (the git common folder). Two machines have two queues.
+- The queue, the room and the switch live on one machine (the git common folder). Two machines have two queues. The ledgers travel with git, and `.gitattributes` makes two branches' lines merge without a conflict.
 - Windows is not supported (file locks use `fcntl`).
 
 ## Not automatic

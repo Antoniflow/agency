@@ -9,6 +9,8 @@ python3 "$HERE/agency.py" init . --owner "Mara" >/dev/null
 cp "$HERE/examples/minimal/brain.md" .agency/brain.md
 printf '{\n  "owner": "Mara",\n  "reserved_domains": ["clients"]\n}\n' > .agency/config.json
 A="python3 .agency/agency.py"
+# Mara answers at her own terminal; a pseudo-terminal stands in for her (only her terminal or one click in her panel counts).
+mara() { python3 -c 'import pty,subprocess,sys; m,s=pty.openpty(); sys.exit(subprocess.run(sys.argv[1:],stdin=s).returncode)' "$@"; }
 mkdir -p .claude/agents
 team() { # name, group, description
   printf -- '---\nname: %s\ngroup: %s\ndescription: "%s"\nmodel: opus\n---\n\nYou are the %s team of Fernbill.\n' "$1" "$2" "$3" "$1" > ".claude/agents/$1.md"
@@ -31,24 +33,30 @@ echo "- $(d 4) | checked the refund flow | Rules: V-2" >> .claude/skills/review/
 python3 -c "import sys;open(sys.argv[1],'a').write(''.join('- B-%d. Fictional rule about invoices, kept long on purpose to pass the cap of the demo.\n' % i for i in range(1, 140)))" .claude/skills/back-end/RULES.md
 
 # Five copy predictions in a row were right: copy is earned.
-for label in "Send invoice" "Mark as paid" "New client" "Download PDF" "Done"; do
-  id="$($A ask copy "Button label on the invoice screen: '$label'?" --predict "Yes, keep it short" --choice "Longer label" | head -1)"
-  $A answer "$id" "Yes, keep it short" --via review >/dev/null; $A score "$id" >/dev/null
-done
+while IFS='|' read -r q p; do
+  id="$($A ask copy "$q" --predict "$p" --choice "Something longer" | head -1)"
+  mara $A answer "$id" "$p" --via review >/dev/null; $A score "$id" >/dev/null
+done <<'Q'
+Main button on a new invoice?|Send invoice
+Button to add a client?|New client
+Link to the PDF?|Download PDF
+Button to remind a client?|Send reminder
+Button to close the editor?|Done
+Q
 # Design: four right, then one miss.
 for i in 1 2 3 4; do
   id="$($A ask design "Money owed first on screen $i?" --predict "Yes" --choice "Invoice list first" | head -1)"
-  $A answer "$id" "Yes" --via review >/dev/null; $A score "$id" >/dev/null
+  mara $A answer "$id" "Yes" --via review >/dev/null; $A score "$id" >/dev/null
 done
 id="$($A ask design "Show the client's logo on the invoice card?" --predict "Yes" --choice "No" | head -1)"
-$A answer "$id" "No" --via review >/dev/null; $A score "$id" >/dev/null
+mara $A answer "$id" "No" --via review >/dev/null; $A score "$id" >/dev/null
 $A decide copy "Label of the cancel link?" --decision "Cancel" --session s1 >/dev/null
 $A decide copy "Subject of the invoice e-mail?" --decision "Your invoice from {business}" --session s1 >/dev/null
 # Answered, not scored yet by the session that asked.
 id="$($A ask copy "Title of the clients page: 'Your clients'?" --predict "Yes" --choice "Customers" --session s5 | head -1)"
-$A answer "$id" "Yes" --via review >/dev/null
+mara $A answer "$id" "Yes" --via review >/dev/null
 id="$($A ask design "Show the due date on the invoice card?" --predict "No, on the invoice page" --choice "Yes" | head -1)"
-$A answer "$id" "Only when it is late" --via review >/dev/null
+mara $A answer "$id" "Only when it is late" --via review >/dev/null
 
 # What waits for Mara now.
 $A ask onboarding "Import: keep spreadsheet rows that have no client e-mail?" --predict "Yes, ask for it before the first invoice" --choice "No, skip the row" --blocking --session s2 >/dev/null
@@ -164,4 +172,5 @@ PY
 echo "Fictional repository: $DEMO"
 echo "Fictional transcripts for the Teams measures: $TX (made up for this demo, read through AGENCY_TRANSCRIPTS)"
 export AGENCY_TRANSCRIPTS="$TX"
+[ -n "${DEMO_STATE_ONLY:-}" ] && { $A queue; $A domains; $A stats; exit 0; }
 exec $A panel "$@"
