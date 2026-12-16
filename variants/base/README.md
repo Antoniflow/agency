@@ -56,10 +56,10 @@ python3 .agency/agency.py doctor && claude
 
 ## The example and the run
 
-`example/kettle/` is Kettle, a fictional tip jar with a fictional founder, Ines. It is a teaching contract, not audited: never deploy it where it could hold real funds.
+`example/kettle/` is Kettle, an example tip jar, and its founder Ines. It is a teaching contract, not audited: never deploy it where it could hold real funds.
 
-`bash variants/base/e2e.sh [<output folder>]` runs the whole thing from a clean install: Agency for Base in a throwaway repository, live reads on Base Sepolia, Kettle's deploy simulated against live Sepolia state, a deploy on a local fork of Base Sepolia with an unlocked dev account (no key, no funds), then a real headless Claude Code session in that repository where one team answers another in the room and the mainnet deploy stops at the founder. `--no-session` skips the Claude Code part, and `--keep` leaves the repository and the fork running. The headless session needs the `claude` command line signed in; without it, agents can work in the kept repository with each command handed first to its guard as Claude Code would (`e2e_guarded.sh`). Nothing is broadcast to Base Sepolia or Base Mainnet. The run of 16 December 2026, with every output, is in [`runs/2026-12-16.md`](runs/2026-12-16.md).
+`bash variants/base/e2e.sh [<output folder>]` runs the whole thing from a clean install: Agency for Base in a temporary repository, live reads on Base Sepolia, Kettle's deploy simulated against live Sepolia state, a deploy on a local fork of Base Sepolia with an unlocked dev account (no key, no funds), then a real headless Claude Code session in that repository where one team answers another in the room and the mainnet deploy stops at the founder. `--no-session` skips the Claude Code part, and `--keep` leaves the repository and the fork running. The headless session needs the `claude` command line signed in; without it, agents can work in the kept repository with each command handed first to its guard as Claude Code would (`e2e_guarded.sh`). Nothing is broadcast to Base Sepolia or Base Mainnet. The run of 16 December 2026, with every output, is in [`runs/2026-12-16.md`](runs/2026-12-16.md).
 
 ## Tests
 
-`bash tests/base_variant_test.sh` installs from scratch in a throwaway repository and checks the teams, the memories' links, the reserved domains and wordings, the guard on mainnet and Sepolia commands, the room, and a second install. No network.
+`bash tests/base_variant_test.sh` installs from scratch in a temporary repository and checks the teams, the memories' links, the reserved domains and wordings, the guard on mainnet and Sepolia commands, the room, and a second install. No network.
