@@ -782,7 +782,7 @@ footer .in { max-width: 720px; margin: 0 auto; padding: 28px 24px 48px; }
       </div>
     </div>
   </article>
-  <p class="shotcap col" style="padding:0">The panel shown here is the founder's side of the reference setup, in the Claude desktop app. The repository ships the same queue, ledgers, room and reports, read from the terminal (<code>agency.py review</code>, <code>stats</code>, <code>room read</code>); the panel itself is not in it yet.</p>
+  <p class="shotcap col" style="padding:0">The panel ships with Agency: <code>python3 .agency/agency.py panel</code> opens it in your browser, on your machine only. To see these eight screens live on Mara's fictional week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code>.</p>
 </section>
 
 <div class="col">
@@ -802,12 +802,12 @@ claude</code></pre>
 <pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
 python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
 
-<span class="c"># You empty the queue in one go</span>
-python3 .agency/agency.py review
+<span class="c"># You empty the queue in one go, in your browser (or in the terminal: review)</span>
+python3 .agency/agency.py panel
 
 <span class="c"># Where the agent stands, domain by domain</span>
 python3 .agency/agency.py domains</code></pre>
-<p>A two-minute tour with the fictional founder: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
+<p>Your panel: <code>python3 .agency/agency.py panel</code>. A two-minute tour with the fictional founder: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
 
 <section class="part" aria-labelledby="science">
   <p class="label">Part two</p>

@@ -17,6 +17,7 @@ The decision queue (everything that waits for the owner, in one place)
   score <id> [--verdict right|wrong]                     write the prediction line in .agency/predictions.md
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
+  panel [--port <n>] [--no-open]                         the owner's panel in the browser, on this machine only
   deliver --session <id>                                 answers not yet delivered to that session
 
 Learning
@@ -282,7 +283,7 @@ def check_session(session):
 
 
 def check_via(via):
-    if via not in ("review", "chat"):
+    if via not in ("review", "chat", "panel"):
         raise Refused("Refused: say where the answer comes from, --via review (the owner, in `agency review`) or --via "
                       "chat (the owner, in the conversation). An answer is only ever the owner's words. Nothing written.")
     return via
@@ -652,12 +653,17 @@ def domain_table(root, cfg):
     return sorted(out, key=lambda r: (-r["judged"], r["domain"]))
 
 
-def cmd_domains(root, cfg, qpath, as_json):
+def domain_rows(root, cfg, qpath):
     rows = domain_table(root, cfg)
     by = fold(events(qpath, QID), cfg) if os.path.isfile(qpath) else {}
     for r in rows:
         if r["earned"] and any(x["domain"] == r["domain"] and x["state"] == "undone" and not x["scored"] for x in by.values()):
             r["earned"] = False
+    return rows
+
+
+def cmd_domains(root, cfg, qpath, as_json):
+    rows = domain_rows(root, cfg, qpath)
     if as_json:
         print(json.dumps({"ok": True, "streak_needed": STREAK, "domains": rows}, ensure_ascii=False))
         return 0
@@ -709,9 +715,9 @@ SIGNALS = {"correction": (-3, -2), "agreement": (2, 2), "miss": (-3, -3), "resul
 BEHAVIOUR = re.compile(r"^([A-Z]{1,3}-\d+|new:[a-z0-9-]+)$")
 
 
-def cmd_scores(root, as_json):
+def scores_data(root):
     """Score a behaviour, never an agent. +4 or more over 3 events and 2 days: reinforce. -4 or less: rewrite its rule.
-    The chief of staff's own opinion counts half. This command proposes; it never edits a rule."""
+    The chief of staff's own opinion counts half. This proposes; it never edits a rule."""
     events_, faults, groups = [], [], {}
     for n, raw in enumerate(read(os.path.join(root, SCORES)).split("\n"), 1):
         line = raw.strip()
@@ -751,6 +757,11 @@ def cmd_scores(root, as_json):
         rows.append({"team": team, "behaviour": beh, "total": total, "events": len(es), "days": days,
                      "verdict": verdict, "last": last["date"], "proof": last["proof"]})
     rows.sort(key=lambda r: ({"rewrite": 0, "reinforce": 1, "keep": 2}[r["verdict"]], -abs(r["total"])))
+    return rows, events_, faults
+
+
+def cmd_scores(root, as_json):
+    rows, events_, faults = scores_data(root)
     if as_json:
         print(json.dumps({"ok": True, "behaviours": rows, "events": len(events_), "faults": len(faults)}, ensure_ascii=False))
         return 0
@@ -1251,6 +1262,538 @@ def cmd_switch(root, on):
     return 0
 
 
+# The panel ------------------------------------------------------------------------------------------------------------
+# The owner's side of Agency in a browser: the same files as the command line, read on each refresh, and three writes
+# (answer, undo, on/off), each one the owner's own click. It listens on 127.0.0.1 only and every call carries a key
+# printed once in the terminal; another site open in the same browser can neither read it nor write to it.
+
+def last_report_text(root):
+    text = read(os.path.join(root, REPORTS))
+    parts = re.split(r"^## (\d{4}-\d{2}-\d{2})[^\n]*\n", text, flags=re.M)
+    if len(parts) < 3:
+        return "", ""
+    return parts[-2], parts[-1].strip()[:20000]
+
+
+def panel_state(root):
+    cfg = settings(root)
+    cd = common_dir(root)
+    qpath, rpath = os.path.join(cd, QUEUE_FILE), os.path.join(cd, ROOM_FILE)
+    by = fold(events(qpath, QID), cfg)
+    opened, rest = ordered(by)
+    for x in opened:
+        x["rank"] = RANKS[rank(x)]
+    decisions = [x for x in rest if x["type"] == "decision"][:KEEP_DONE]
+    answered = [x for x in rest if x["type"] == "question" and x["state"] == "answered"][:KEEP_DONE]
+    domains = domain_rows(root, cfg, qpath)
+    judged = sum(r["judged"] for r in domains)
+    right = sum(r["right"] for r in domains)
+    threads = sorted(room_fold(events(rpath, TID)).values(), key=lambda t: -int(t["id"][1:]))
+    for t in threads:
+        q = owner_answer(cfg, qpath, t)
+        t["owner_answer"] = q["answer"] if q else ""
+    behaviours, scored, faults = scores_data(root)
+    raw = read(os.path.join(root, BRAIN))
+    annexes = [{"name": os.path.relpath(p, root), "bytes": len(read(p).encode("utf-8"))}
+               for p in sorted(glob.glob(os.path.join(root, ANNEX_DIR, "*.md")))]
+    day, report = last_report_text(root)
+    due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
+    return {
+        "ok": True, "version": VERSION, "owner": cfg["owner"], "enabled": enabled(root), "today": today(), "now": now(),
+        "project": os.path.basename(root),
+        "queue": {"open": opened, "decisions": decisions, "answered": answered},
+        "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK,
+        "room": threads, "teams": teams(root),
+        "notes": {"behaviours": behaviours, "events": len(scored), "faults": len(faults)},
+        "brain": {"text": brain_text(root, cfg), "bytes": len(raw.encode("utf-8")), "cap": BRAIN_CAP,
+                  "hard_cap": BRAIN_HARD_CAP, "stale_days": STALE_DAYS, "annexes": annexes, "annex_cap": ANNEX_CAP,
+                  "lines": len([l for l in raw.split("\n") if BRAIN_LINE.match(l)])},
+        "report": {"date": day, "text": report, "due": due, "chief": os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)),
+                   "pass_days": PASS_DAYS},
+        "guards": {"reserved": list(cfg["reserved"]), "refuse_personal": cfg["refuse_personal"],
+                   "refuse_personal_data": cfg["refuse_personal_data"], "main_ref": cfg["main_ref"]},
+    }
+
+
+def panel_write(root, action, body):
+    """One write the owner asked for with a click. Returns the tool's own sentence."""
+    import contextlib
+    import io
+    cfg = settings(root)
+    cd = common_dir(root)
+    qpath = os.path.join(cd, QUEUE_FILE)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        if action == "answer":
+            ident, text = str(body.get("id", "")), str(body.get("text", ""))
+            x = fold(events(qpath, QID), cfg).get(ident)
+            if x and x["reserved"] and body.get("confirm") is not True:
+                raise Refused("Refused: %s is reserved to %s; it is confirmed on its own, never in bulk." % (ident, cfg["owner"]))
+            q_answer(qpath, cfg, ident, text, "panel", "")
+        elif action == "undo":
+            q_undo(qpath, cfg, str(body.get("id", "")), "panel")
+        elif action == "switch":
+            cmd_switch(root, body.get("on") is True)
+        else:
+            raise Refused("Refused: unknown action.")
+    return out.getvalue().strip()
+
+
+def cmd_panel(root, port, open_browser):
+    import hmac
+    import secrets
+    import webbrowser
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    settings(root)
+    common_dir(root)
+    key = secrets.token_urlsafe(24)
+    nonce = secrets.token_urlsafe(16)
+    page = PANEL_HTML.replace("{{NONCE}}", nonce).encode("utf-8")
+    csp = ("default-src 'none'; script-src 'nonce-%s'; style-src 'nonce-%s'; connect-src 'self'; img-src 'self' data:; "
+           "base-uri 'none'; form-action 'none'; frame-ancestors 'none'" % (nonce, nonce))
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "agency"
+        sys_version = ""
+
+        def log_message(self, *args):
+            pass
+
+        def send(self, code, body, ctype="application/json; charset=utf-8"):
+            data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Security-Policy", csp)
+            self.end_headers()
+            self.wfile.write(data)
+
+        def trusted(self):
+            # A page of another site served under a name that points here (DNS rebinding) carries its own Host.
+            here = self.server.server_address[1]
+            if self.headers.get("Host", "") not in ("127.0.0.1:%d" % here, "localhost:%d" % here):
+                return False
+            origin = self.headers.get("Origin")
+            if origin and origin not in ("http://127.0.0.1:%d" % here, "http://localhost:%d" % here):
+                return False
+            return True
+
+        def keyed(self):
+            return hmac.compare_digest(self.headers.get("X-Agency-Key", ""), key)
+
+        def do_GET(self):
+            if not self.trusted():
+                return self.send(403, {"ok": False, "error": "Refused: unknown host."})
+            path = self.path.split("?")[0]
+            if path == "/":
+                return self.send(200, page, "text/html; charset=utf-8")
+            if path == "/api/state":
+                if not self.keyed():
+                    return self.send(403, {"ok": False, "error": "Refused: open the link printed by agency.py panel."})
+                try:
+                    return self.send(200, panel_state(root))
+                except Refused as r:
+                    return self.send(500, {"ok": False, "error": str(r)})
+            return self.send(404, {"ok": False, "error": "Not found."})
+
+        def do_POST(self):
+            if not self.trusted() or not self.keyed():
+                return self.send(403, {"ok": False, "error": "Refused: open the link printed by agency.py panel."})
+            if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
+                return self.send(415, {"ok": False, "error": "Refused: JSON only."})
+            path = self.path.split("?")[0]
+            if not path.startswith("/api/"):
+                return self.send(404, {"ok": False, "error": "Not found."})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(min(size, 16384)).decode("utf-8") or "{}") if size else {}
+                if not isinstance(body, dict):
+                    raise ValueError
+            except ValueError:
+                return self.send(400, {"ok": False, "error": "Refused: unreadable request."})
+            try:
+                return self.send(200, {"ok": True, "message": panel_write(root, path[5:], body)})
+            except Refused as r:
+                return self.send(409, {"ok": False, "error": str(r)})
+
+    try:
+        httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    except OSError as e:
+        raise Refused("Refused: port %d is not free (%s). Try --port 0." % (port, e.strerror or e))
+    url = "http://127.0.0.1:%d/?k=%s" % (httpd.server_address[1], key)
+    print("Agency panel for %s: %s" % (os.path.basename(root), url), flush=True)
+    print("This machine only. The link is the key: do not share it. Ctrl+C to stop.", flush=True)
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\nPanel stopped.")
+    finally:
+        httpd.server_close()
+    return 0
+
+
+PANEL_HTML = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Agency</title>
+<style nonce="{{NONCE}}">
+:root { color-scheme: light dark;
+  --bg: #f5f5f3; --panel: #ffffff; --text: #191919; --muted: #5f5f5f; --rule: #e2e2e0; --soft: #f5f5f3;
+  --accent: #1f6fd1; --ok: #23824a; --warn: #a8650a; --err: #c4352b; --chip: #ececea;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #111111; --panel: #1a1a1a; --text: #ececec; --muted: #a3a3a3; --rule: #303030; --soft: #1f1f1f;
+  --accent: #6aa8f0; --ok: #4cc27a; --warn: #e0a243; --err: #ef6b60; --chip: #262626; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--sans); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+header h1 { font-size: 19px; margin: 0; letter-spacing: -0.01em; }
+header .who { color: var(--muted); font-size: 14px; }
+header .count { margin-left: auto; color: var(--warn); font-size: 14px; font-weight: 600; }
+header .count.zero { color: var(--muted); font-weight: 400; }
+nav { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 12px 0 16px; border-bottom: 1px solid var(--rule); }
+nav button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; font-size: 14.5px; padding: 8px 8px 9px; cursor: pointer; min-height: 40px; }
+nav button.on { color: var(--text); font-weight: 650; border-bottom-color: var(--text); }
+nav button .n { display: inline-block; min-width: 18px; margin-left: 5px; padding: 0 5px; border-radius: 9px; background: var(--warn); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+.card h2 { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; font-weight: 650; }
+.card h3 { font-size: 15.5px; margin: 2px 0 8px; }
+.lead { font-weight: 650; font-size: 16px; margin: 0 0 4px; }
+.lead.err { color: var(--err); }
+.small { color: var(--muted); font-size: 13.5px; }
+.row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); }
+.row:first-of-type { border-top: 0; }
+.row .k { font-weight: 600; }
+.row .k button { background: none; border: 0; padding: 0; font: inherit; color: var(--text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.row .v { color: var(--muted); text-align: right; font-size: 14px; }
+.v.err, .err { color: var(--err); } .v.ok, .ok { color: var(--ok); } .v.warn, .warn { color: var(--warn); } .v.acc { color: var(--accent); }
+.q { border-top: 1px solid var(--rule); padding: 12px 0 4px; }
+.q:first-of-type { border-top: 0; padding-top: 2px; }
+.q .meta { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
+.q .meta .tag { font-weight: 600; }
+.q .meta .tag.blocking { color: var(--err); } .q .meta .tag.reserved { color: var(--warn); }
+.q .text { font-weight: 600; margin: 4px 0 8px; }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button.b { font: inherit; font-size: 14px; border-radius: 8px; padding: 8px 12px; min-height: 40px; border: 1px solid var(--rule); background: var(--panel); color: var(--text); cursor: pointer; }
+button.b.primary { background: var(--text); color: var(--panel); border-color: var(--text); font-weight: 600; }
+button.b.link { border: 0; background: none; color: var(--accent); padding: 8px 4px; }
+button.b:disabled { opacity: .5; cursor: default; }
+.free { display: flex; gap: 8px; margin-top: 8px; }
+.free input { flex: 1; font: inherit; font-size: 14.5px; padding: 8px 10px; min-height: 40px; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); color: var(--text); }
+.hint { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.ev { font-size: 13px; margin-top: 6px; word-break: break-all; }
+.ev a { color: var(--accent); }
+.done { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--rule); font-size: 14px; }
+.done:first-of-type { border-top: 0; }
+.done .what { min-width: 0; }
+.done .what b { display: block; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 6px; border-top: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12.5px; border-top: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.streak { display: inline-flex; gap: 3px; vertical-align: middle; }
+.streak i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); display: block; }
+.streak i.f { background: var(--ok); border-color: var(--ok); }
+.brain { font-size: 14.5px; }
+.brain h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+.brain p { margin: 6px 0; }
+.brain .line { padding: 6px 0; border-top: 1px solid var(--rule); }
+.brain .line .t { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-right: 6px; color: var(--accent); }
+.brain .line .t.proof { color: var(--ok); } .brain .line .t.taste { color: var(--warn); }
+.brain .line .d { color: var(--muted); font-size: 13px; margin-right: 6px; }
+.brain .line.stale { opacity: .75; }
+.brain .line .old { color: var(--warn); font-size: 13px; }
+.meter { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; margin: 6px 0 4px; }
+.meter i { display: block; height: 100%; background: var(--ok); }
+.meter i.warn { background: var(--warn); } .meter i.err { background: var(--err); }
+.thread { border-top: 1px solid var(--rule); padding: 10px 0; }
+.thread:first-of-type { border-top: 0; padding-top: 2px; }
+.thread .head { font-size: 13.5px; color: var(--muted); }
+.thread .head b { color: var(--text); }
+.thread .qq { font-weight: 600; margin: 3px 0; }
+.answer { border-left: 3px solid var(--rule); padding: 2px 0 2px 10px; margin: 6px 0 0 2px; font-size: 14px; }
+.answer .src { color: var(--muted); font-size: 13px; }
+.state { font-size: 13px; font-weight: 600; }
+.state.waiting { color: var(--accent); } .state.owner { color: var(--warn); } .state.closed, .state.answered { color: var(--ok); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--chip); border-radius: 6px; padding: 3px 9px; font-size: 13.5px; }
+.report { font-size: 14.5px; white-space: pre-wrap; }
+.report b { display: block; margin-top: 10px; }
+.guard { padding: 9px 0; border-top: 1px solid var(--rule); }
+.guard:first-of-type { border-top: 0; }
+.guard .h { font-weight: 600; }
+.guard .held { font-size: 12px; color: var(--ok); font-weight: 650; margin-left: 6px; }
+code { font-family: var(--mono); font-size: 12.5px; background: var(--chip); border-radius: 4px; padding: 1px 5px; }
+.empty { color: var(--muted); font-size: 14px; padding: 4px 0; }
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--text); color: var(--panel); padding: 10px 16px; border-radius: 10px; font-size: 14px; max-width: 90vw; box-shadow: 0 6px 24px rgba(0,0,0,.2); }
+.toast.err { background: var(--err); color: #fff; }
+.off { background: var(--soft); border: 1px dashed var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
+.foot { color: var(--muted); font-size: 12.5px; margin-top: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="small">Loading the panel...</p></div>
+<script nonce="{{NONCE}}">
+"use strict";
+const params = new URLSearchParams(location.search);
+if (params.get("k")) { sessionStorage.setItem("agencyKey", params.get("k")); history.replaceState(null, "", "/" + location.hash); }
+const KEY = sessionStorage.getItem("agencyKey") || "";
+const TABS = [["overview", "Overview"], ["decide", "To decide"], ["brain", "Brain"], ["room", "Room"], ["notes", "Notes"], ["report", "Report"], ["guards", "Guardrails"]];
+let S = null, tab = (location.hash || "#overview").slice(1), busy = false, confirmFor = "", openFree = {};
+if (!TABS.some(t => t[0] === tab)) tab = "overview";
+
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat(Infinity)) { if (c === null || c === undefined || c === false) continue; e.append(c instanceof Node ? c : String(c)); }
+  return e;
+}
+function ago(ts) {
+  if (!ts || !S) return "";
+  const s = Math.max(0, S.now - ts);
+  if (s < 60) return "just now";
+  if (s < 3600) return Math.round(s / 60) + " min";
+  if (s < 86400) return Math.round(s / 3600) + " h";
+  return Math.round(s / 86400) + " d";
+}
+function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+function toast(text, bad) {
+  const t = h("div", { class: "toast" + (bad ? " err" : ""), role: "status" }, text);
+  document.body.append(t); setTimeout(() => t.remove(), bad ? 6000 : 2600);
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "X-Agency-Key": KEY, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined, cache: "no-store" });
+  const d = await r.json().catch(() => ({ ok: false, error: "No answer from the panel." }));
+  if (!d.ok) throw new Error(d.error || "Refused.");
+  return d;
+}
+async function act(path, body, quiet) {
+  busy = true;
+  try { const d = await api(path, body); if (!quiet) toast(d.message || "Done."); await load(); }
+  catch (e) { toast(e.message, true); }
+  finally { busy = false; }
+}
+async function load() {
+  try { S = await api("/api/state"); render(); }
+  catch (e) {
+    document.getElementById("app").replaceChildren(h("div", { class: "card" }, h("p", { class: "lead" }, "The panel cannot read Agency."), h("p", { class: "small" }, e.message), h("p", { class: "small" }, "Start it again with ", h("code", {}, "python3 .agency/agency.py panel"), " and open the link it prints.")));
+  }
+}
+function go(t) { tab = t; location.hash = t; render(); window.scrollTo(0, 0); }
+
+function render() {
+  const open = S.queue.open.length;
+  const app = document.getElementById("app");
+  const view = { overview, decide, brain, room, notes, report, guards }[tab]();
+  app.replaceChildren(...[
+    h("header", {}, h("h1", {}, "Agency"), h("span", { class: "who" }, S.project + " · " + S.owner + "'s chief of staff"),
+      h("span", { class: "count" + (open ? "" : " zero") }, open ? open + " to decide" : "Nothing waits for you")),
+    h("nav", { "aria-label": "Panel" }, TABS.map(([id, label]) => h("button", { class: tab === id ? "on" : "", "aria-current": tab === id ? "page" : null, onclick: () => go(id) }, label, id === "decide" && open ? h("span", { class: "n" }, open) : null))),
+    S.enabled ? null : h("div", { class: "off" }, "Agency is off for this clone: new sessions do not read the brain. ", h("button", { class: "b link", onclick: () => act("/api/switch", { on: true }) }, "Turn it on")),
+    view,
+    h("p", { class: "foot" }, "Agency " + S.version + " · read from this repository's files, on this machine only · refreshed every few seconds")].filter(Boolean));
+}
+
+function overview() {
+  const q = S.queue.open, blocking = q.filter(x => x.blocking).length, sessions = new Set(q.filter(x => x.blocking).map(x => x.session)).size;
+  const earned = S.domains.filter(d => d.earned).length;
+  const rewrite = S.notes.behaviours.filter(b => b.verdict === "rewrite").length, reinforce = S.notes.behaviours.filter(b => b.verdict === "reinforce").length;
+  const waiting = S.room.filter(t => t.state === "to wake" || t.state === "woken" || t.state === "raised").length;
+  const woken = S.room.filter(t => t.state === "woken").length;
+  const rows = [
+    ["decide", "To decide", q.length ? plural(q.length, "question") + (blocking ? " · " + plural(sessions || 1, "session") + " blocked" : "") : "nothing waits", blocking ? "err" : q.length ? "warn" : "ok"],
+    ["brain", "Brain", plural(S.brain.lines, "line") + " in the core" + (S.brain.annexes.length ? ", " + plural(S.brain.annexes.length, "annex", "annexes") : ""), S.brain.bytes > S.brain.cap ? "warn" : "ok"],
+    ["notes", "Notes", S.notes.behaviours.length ? (rewrite ? rewrite + " to rewrite · " : "") + reinforce + " to reinforce" : "no behaviour scored yet", rewrite ? "warn" : ""],
+    ["room", "Room", S.room.length ? plural(S.room.length, "thread") + (waiting ? " · " + waiting + " waiting" : "") + (woken ? " · " + woken + " team woken" : "") : "no thread yet", waiting ? "acc" : ""],
+    ["report", "Chief of staff", S.report.date ? "last pass on " + S.report.date + (S.report.due ? " · due" : "") : "no pass yet", S.report.due ? "warn" : ""],
+    ["overview", "Predictions", S.judged ? S.judged + " judged · " + plural(earned, "domain") + " earned" : "none judged yet", earned ? "ok" : ""],
+  ];
+  const decided = S.queue.decisions.filter(x => x.state === "decided");
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "The system at a glance"),
+      rows.map(([t, k, v, c]) => h("div", { class: "row" }, h("span", { class: "k" }, h("button", { onclick: () => go(t) }, k)), h("span", { class: "v " + c }, v)))),
+    h("div", { class: "card" }, h("h2", {}, "Predictions of your answers"),
+      S.judged ? h("p", { class: "lead" }, S.right + " right of " + S.judged + (q.length ? ", " + q.length + " waiting" : "")) : null,
+      S.domains.length ? domainTable() : h("p", { class: "empty" }, "No prediction scored yet. Each answer you give scores the one the agent made; five right in a row in a domain, and the agent decides there alone.")),
+    h("div", { class: "card" }, h("h2", {}, "Decided for you"),
+      decided.length ? decided.map(doneRow) : h("p", { class: "empty" }, "Nothing decided alone yet. It starts in a domain once five predictions in a row were right.")));
+}
+function domainTable() {
+  return h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Domain"), h("th", { class: "num" }, "Right"), h("th", {}, "Streak"), h("th", {}, "State"))),
+    h("tbody", {}, S.domains.map(d => {
+      const n = Math.min(d.streak, S.streak_needed);
+      return h("tr", {}, h("td", {}, d.domain), h("td", { class: "num" }, d.right + " of " + d.judged),
+        h("td", {}, h("span", { class: "streak", title: d.streak + " right in a row" }, Array.from({ length: S.streak_needed }, (_, i) => h("i", { class: i < n ? "f" : "" })))),
+        h("td", { class: d.reserved ? "warn" : d.earned ? "ok" : "small" }, d.reserved ? "reserved to you" : d.earned ? "decides alone" : d.streak >= S.streak_needed ? "asks you: a decision was undone" : "asks you"));
+    })));
+}
+function doneRow(x) {
+  return h("div", { class: "done" },
+    h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, x.id + " · " + x.domain + " · " + x.date + " · decided: " + x.predict)),
+    x.state === "decided" ? h("button", { class: "b", disabled: busy, onclick: () => act("/api/undo", { id: x.id }) }, "Undo") : h("span", { class: "small err" }, "Undone"));
+}
+
+function decide() {
+  const q = S.queue.open, easy = q.filter(x => !x.reserved);
+  const blocking = q.filter(x => x.blocking).length;
+  const cards = [];
+  cards.push(h("div", { class: "card" },
+    q.length ? h("p", { class: "lead" + (blocking ? " err" : "") }, plural(q.length, "question") + (q.length === 1 ? " is" : " are") + " waiting" + (blocking ? ", " + blocking + " blocking a session." : ".")) : h("p", { class: "lead" }, "Nothing waits for you."),
+    h("p", { class: "small" }, "Everything your sessions ask lands here, blocking first. Sessions keep working; each gets your answer at its next turn. The first button is the answer the agent predicted."),
+    easy.length > 1 ? h("div", { class: "btns" }, h("button", { class: "b", disabled: busy, onclick: followAll }, "Follow the " + easy.length + " recommendations"), h("span", { class: "small" }, "Except what is reserved to you.")) : null));
+  if (q.length) cards.push(h("div", { class: "card" }, q.map(question)));
+  const answered = S.queue.answered.slice(0, 8), decided = S.queue.decisions;
+  if (decided.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Decided for you · " + decided.length), decided.map(doneRow)));
+  if (answered.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Answered lately"), answered.map(x => h("div", { class: "done" },
+    h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, "Your answer: " + x.answer)),
+    h("span", { class: "small " + (x.verdict === "right" ? "ok" : x.verdict === "wrong" ? "err" : "") }, x.verdict === "right" ? "prediction right" : x.verdict === "wrong" ? "prediction wrong" : "to be judged")))));
+  return h("div", {}, cards);
+}
+async function followAll() {
+  const easy = S.queue.open.filter(x => !x.reserved);
+  busy = true; render();
+  let n = 0;
+  for (const x of easy) { try { await api("/api/answer", { id: x.id, text: x.predict }); n++; } catch (e) { toast(e.message, true); } }
+  busy = false; toast(plural(n, "answer") + " recorded."); await load();
+}
+function question(x) {
+  const tag = x.blocking ? ["blocking", "Blocks a session"] : x.reserved ? ["reserved", "Reserved to you"] : ["", "Can wait"];
+  const confirming = confirmFor === x.id;
+  const answer = (text) => {
+    if (x.reserved && !confirming) { confirmFor = x.id; render(); return; }
+    confirmFor = ""; act("/api/answer", { id: x.id, text, confirm: x.reserved || undefined });
+  };
+  const ev = x.evidence ? h("div", { class: "ev" }, "Evidence: ", /^https:\/\//.test(x.evidence) ? h("a", { href: x.evidence, target: "_blank", rel: "noopener noreferrer" }, x.evidence) : h("code", {}, x.evidence)) : null;
+  const free = openFree[x.id];
+  return h("div", { class: "q" },
+    h("div", { class: "meta" }, h("span", { class: "tag " + tag[0] }, tag[1]), h("span", {}, x.id + " · " + x.domain + " · " + ago(x.ts))),
+    h("div", { class: "text" }, x.question),
+    confirming ? h("div", { class: "btns" }, h("button", { class: "b primary", disabled: busy, onclick: () => answer(x.predict) }, "Confirm: " + x.predict), h("button", { class: "b link", onclick: () => { confirmFor = ""; render(); } }, "Cancel"))
+      : h("div", { class: "btns" },
+        h("button", { class: "b primary", disabled: busy, onclick: () => answer(x.predict) }, x.predict),
+        x.choices.map(c => h("button", { class: "b", disabled: busy, onclick: () => act("/api/answer", { id: x.id, text: c, confirm: x.reserved || undefined }) }, c)),
+        h("button", { class: "b link", onclick: () => { openFree[x.id] = !free; render(); } }, free ? "Close" : "Other answer")),
+    free ? h("form", { class: "free", onsubmit: (e) => { e.preventDefault(); const v = e.target.elements.a.value.trim(); if (v) { openFree[x.id] = false; act("/api/answer", { id: x.id, text: v, confirm: x.reserved || undefined }); } } },
+      h("label", { for: "a-" + x.id, class: "small", hidden: true }, "Your answer"), h("input", { id: "a-" + x.id, name: "a", maxlength: "600", placeholder: "Your own words", autocomplete: "off" }), h("button", { class: "b primary", type: "submit" }, "Send")) : null,
+    h("div", { class: "hint" }, x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
+    ev);
+}
+
+function brain() {
+  const b = S.brain, pct = Math.min(100, Math.round(100 * b.bytes / b.cap));
+  const lines = b.text.split("\n"), out = [];
+  for (const l of lines) {
+    const m = l.match(/^- \[([a-z]+)\] \((\d{4}-\d{2}-\d{2})\) (.*)$/);
+    if (m) {
+      const stale = / \(older than \d+ days: reconfirm before relying on it\)$/.test(m[3]);
+      out.push(h("div", { class: "line" + (stale ? " stale" : "") }, h("span", { class: "t " + m[1] }, m[1]), h("span", { class: "d" }, m[2]), m[3].replace(/ \(older than \d+ days: reconfirm before relying on it\)$/, ""), stale ? h("span", { class: "old" }, " · older than " + b.stale_days + " days, to reconfirm") : null));
+    } else if (/^# /.test(l)) out.push(h("h3", {}, l.slice(2)));
+    else if (/^##+ /.test(l)) out.push(h("h4", {}, l.replace(/^#+ /, "")));
+    else if (l.trim()) out.push(h("p", { class: "small" }, l.replace(/^> /, "")));
+  }
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "Size"), h("p", { class: "small" }, "Every session starts by reading this file, whole. " + b.bytes + " bytes of " + b.cap + "; above " + b.hard_cap + " it is no longer sent."),
+      h("div", { class: "meter" }, (() => { const i = h("i", { class: pct >= 100 ? "err" : pct > 85 ? "warn" : "" }); i.style.width = pct + "%"; return i; })()),
+      b.annexes.length ? h("div", { class: "chips" }, b.annexes.map(a => h("span", { class: "chip" }, a.name.replace(/^\.agency\/brain\//, "") + " · " + Math.round(a.bytes / 100) / 10 + " KB"))) : null),
+    h("div", { class: "card brain" }, b.lines || b.text.trim() ? out : h("p", { class: "empty" }, "The brain is empty. Write your first rules in .agency/brain.md, in your own words, dated.")));
+}
+
+function room() {
+  const t = S.room;
+  const label = { "to wake": ["waiting", "to wake"], "to review": ["waiting", "already written?"], woken: ["waiting", "team woken, answer expected"], raised: ["waiting", "with the chief of staff"], answered: ["answered", "answered"], "with owner": ["owner", "in your queue"], closed: ["closed", "closed"] };
+  const waiting = t.filter(x => ["to wake", "woken", "raised", "to review"].includes(x.state));
+  const answered = t.filter(x => x.answers.length).length;
+  return h("div", {},
+    h("div", { class: "card" }, h("p", { class: "lead" }, t.length ? plural(t.length, "thread") + " · " + answered + " answered" + (waiting.length ? " · " + waiting.length + " waiting" : "") : "The room is quiet."),
+      h("p", { class: "small" }, "A team that is blocked or unsure writes its question here instead of guessing. The answer is first searched in what is already written, waking nobody; otherwise only the team asked is woken, once."),
+      S.teams.length ? h("div", { class: "chips" }, S.teams.map(x => h("span", { class: "chip" }, x))) : h("p", { class: "small" }, "No team yet: each agent in .claude/agents/ is a team of the room.")),
+    t.length ? h("div", { class: "card" }, t.slice(0, 40).map(x => h("div", { class: "thread" },
+      h("div", { class: "head" }, h("b", {}, x.from), " to ", h("b", {}, x.to), " · " + x.date + " · " + x.id + " · ", h("span", { class: "state " + (label[x.state] || ["", ""])[0] }, (label[x.state] || ["", x.state])[1])),
+      h("div", { class: "qq" }, x.question),
+      x.answers.map(a => h("div", { class: "answer" }, h("div", {}, h("b", {}, a.team), a.source ? h("span", { class: "src" }, " · source: " + a.source) : null), a.text)),
+      x.known ? h("div", { class: "answer" }, h("span", { class: "src" }, "Known so far: "), x.known) : null,
+      x.owner_answer ? h("div", { class: "answer" }, h("b", {}, S.owner), h("span", { class: "src" }, " · in the queue"), h("div", {}, x.owner_answer)) : null,
+      x.source ? h("div", { class: "small" }, "Settled by: " + x.source) : null))) : null);
+}
+
+function notes() {
+  const n = S.notes;
+  const label = { rewrite: ["err", "rewrite its rule"], reinforce: ["ok", "reinforce"], keep: ["", "keep watching"] };
+  return h("div", {},
+    h("div", { class: "card" }, h("p", { class: "lead" }, n.behaviours.length ? plural(n.behaviours.length, "behaviour") + " scored from " + plural(n.events, "reaction") : "No behaviour scored yet."),
+      h("p", { class: "small" }, "At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3, with your words as proof. Three events on two days and +4: the rule is reinforced. -4: it is rewritten at its source, in a pull request you can revert."),
+      n.faults ? h("p", { class: "small warn" }, plural(n.faults, "line") + " of .agency/scores.md refused: run agency.py scores to see why.") : null),
+    n.behaviours.length ? h("div", { class: "card" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Behaviour"), h("th", { class: "num" }, "Score"), h("th", {}, "Next"))),
+      h("tbody", {}, n.behaviours.map(b => h("tr", {}, h("td", {}, h("b", {}, b.behaviour), h("div", { class: "small" }, b.team + " · " + plural(b.events, "event") + " · last " + b.last + " · " + b.proof)),
+        h("td", { class: "num" }, (b.total > 0 ? "+" : "") + b.total), h("td", { class: (label[b.verdict] || [""])[0] }, (label[b.verdict] || ["", b.verdict])[1])))))) : null);
+}
+
+function report() {
+  const r = S.report;
+  const body = r.text ? r.text.split("\n").map(l => /^#+ /.test(l) ? h("b", {}, l.replace(/^#+ /, "")) : l + "\n") : null;
+  return h("div", {},
+    h("div", { class: "card" }, h("p", { class: "lead" + (r.due ? " warn" : "") }, r.date ? "Last pass on " + r.date + (r.due ? ": a new one is due" : "") : "No pass of the chief of staff yet."),
+      h("p", { class: "small" }, "At the end of a wave of work, after the release, the chief of staff reads your real reactions, scores behaviours, keeps the brain current and writes one page here. It proposes; you merge or revert." + (r.chief ? "" : " The agent .claude/agents/chief-of-staff.md is missing: run agency.py init again."))),
+    r.text ? h("div", { class: "card" }, h("h2", {}, "Report of " + r.date), h("div", { class: "report" }, body)) : null);
+}
+
+function guards() {
+  const g = S.guards;
+  const G = (title, text, held) => h("div", { class: "guard" }, h("span", { class: "h" }, title), held ? h("span", { class: "held" }, "held by the tool") : null, h("div", { class: "small" }, text));
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "This clone"),
+      h("div", { class: "btns" }, h("span", {}, S.enabled ? "Agency is on: every new session reads the brain." : "Agency is off: sessions work as before."),
+        h("button", { class: "b", disabled: busy, onclick: () => act("/api/switch", { on: !S.enabled }) }, S.enabled ? "Turn Agency off" : "Turn Agency on")),
+      h("p", { class: "small" }, "Applies to sessions opened next. Local to this clone, never committed.")),
+    h("div", { class: "card" }, h("h2", {}, "Reserved to you, always"), h("div", { class: "chips" }, g.reserved.map(d => h("span", { class: "chip" }, d))),
+      h("p", { class: "small" }, "No streak unlocks these. A merge or a release is asked in production, whatever its wording.")),
+    h("div", { class: "card" }, h("h2", {}, "The guards"),
+      G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row. One wrong prediction or one undo, and the count starts again.", true),
+      G("The brain ages in plain sight", "A line older than " + S.brain.stale_days + " days is sent marked \"reconfirm\".", true),
+      G("Nothing on the path of a change", "The core brain is capped at " + S.brain.cap + " bytes and is no longer sent above " + S.brain.hard_cap + ".", true),
+      G("Nothing personal in the queue", (g.refuse_personal ? "Personal questions are refused" : "Personal questions are allowed") + "; " + (g.refuse_personal_data ? "e-mail addresses, phone numbers and secrets too." : "personal data checks are off."), true),
+      G("The room wakes one team, once", "A woken team wakes nobody. Every answer from another team cites its source.", true),
+      G("An answer only comes from you", "From this panel, the terminal (review) or your own words in a session (--via chat). An answer replaces no permission: a merge or a release keeps its own approval.", false),
+      G("Score the path, not the claim", "A prediction is judged on your real answer, never on the agent's opinion of it.", false),
+      h("p", { class: "small" }, "All the rules: .agency/CHARTER.md.")));
+}
+
+if (!KEY) {
+  document.getElementById("app").replaceChildren(h("div", { class: "card" }, h("p", { class: "lead" }, "Open the panel from its link."), h("p", { class: "small" }, "Run ", h("code", {}, "python3 .agency/agency.py panel"), " in your project: it prints a link that carries the key.")));
+} else {
+  load();
+  setInterval(() => {
+    if (document.hidden || busy || confirmFor) return;
+    const a = document.activeElement;
+    if (a && a.tagName === "INPUT" && a.value) return;
+    if (Object.values(openFree).some(Boolean)) return;
+    load();
+  }, 4000);
+  window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (TABS.some(x => x[0] === t) && t !== tab) { tab = t; render(); } });
+}
+</script>
+</body>
+</html>
+"""
+
+
 # Command line ---------------------------------------------------------------------------------------------------------
 
 def take(args, name, default=None):
@@ -1300,6 +1843,11 @@ def main(argv):
             return cmd_doctor(root)
         if cmd in ("on", "off"):
             return cmd_switch(root, cmd == "on")
+        if cmd == "panel":
+            port = take(args, "--port", "0")
+            if not str(port).isdigit() or int(port) > 65535:
+                raise Refused("Refused: --port is a number.")
+            return cmd_panel(root, int(port), not flag(args, "--no-open"))
         if cmd == "search":
             if not args:
                 raise Refused("Refused: search needs words.")

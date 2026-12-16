@@ -132,6 +132,40 @@ expect 1 "scores reports the malformed line" $A scores
 has "reinforce copy" "three events on two days reach reinforce"
 has "LINE" "the bad line is named"
 
+# The panel: this machine only, the key on every call, the owner's clicks only.
+LOG="$TMP/panel.log"
+$A panel --port 0 --no-open > "$LOG" 2>&1 &
+PANEL=$!
+for i in $(seq 1 50); do grep -q 'http://127.0.0.1' "$LOG" && break; sleep 0.1; done
+URL="$(sed -n 's/.*\(http:\/\/127\.0\.0\.1:[0-9]*\)\/?k=.*/\1/p' "$LOG" | head -1)"
+KEY="$(sed -n 's/.*?k=\([A-Za-z0-9_-]*\).*/\1/p' "$LOG" | head -1)"
+[ -n "$URL" ] && [ -n "$KEY" ] && ok || ko "panel prints its link: $(cat "$LOG")"
+code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+[ "$(code "$URL/")" = 200 ] && ok || ko "panel page served"
+[ "$(code "$URL/api/state")" = 403 ] && ok || ko "state refused without the key"
+[ "$(code -H "X-Agency-Key: wrong" "$URL/api/state")" = 403 ] && ok || ko "state refused with a wrong key"
+[ "$(code -H "X-Agency-Key: $KEY" -H "Host: evil.example:80" "$URL/api/state")" = 403 ] && ok || ko "another host is refused"
+OUT="$(curl -s -H "X-Agency-Key: $KEY" "$URL/api/state")"
+python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["owner"]=="Mara" and d["queue"]["open"] and any(r["domain"]=="copy" for r in d["domains"]), d' "$OUT" && ok || ko "state carries queue and domains: $OUT"
+expect 0 "ask for the panel" $A ask design "Round or square avatars?" --predict "Round" --choice "Square" --session s9
+pq="$(echo "$OUT" | head -1)"
+BODY="{\"id\":\"$pq\",\"text\":\"Round\"}"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: text/plain' -d "$BODY" "$URL/api/answer")" = 415 ] && ok || ko "a form post is refused"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 403 ] && ok || ko "another origin is refused"
+[ "$(code -X POST -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 403 ] && ok || ko "a write without the key is refused"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 200 ] && ok || ko "the owner answers from the panel"
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["via"]=="panel" and x["verdict"]=="right", x' "$pq" && ok || ko "the panel answer is recorded, via panel, prediction right"
+rq="$($A ask pricing "Ten lessons for the price of nine?" --predict "Yes" --session s9 | head -1)"
+RB="{\"id\":\"$rq\",\"text\":\"Yes\"}"
+RC="{\"id\":\"$rq\",\"text\":\"Yes\",\"confirm\":true}"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$RB" "$URL/api/answer")" = 409 ] && ok || ko "a reserved answer needs its own confirmation"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$RC" "$URL/api/answer")" = 200 ] && ok || ko "a confirmed reserved answer is recorded"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"on":false}' "$URL/api/switch")" = 200 ] && ok || ko "switch off from the panel"
+OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
+[ -z "$OUT" ] && ok || ko "off from the panel sends nothing"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"on":true}' "$URL/api/switch")" = 200 ] && ok || ko "switch on from the panel"
+kill "$PANEL" 2>/dev/null; wait "$PANEL" 2>/dev/null
+
 # Search, switch, doctor.
 expect 0 "search" $A search buttons mobile
 has "RULES.md" "search finds the rule"

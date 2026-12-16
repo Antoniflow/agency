@@ -44,7 +44,7 @@ Each guard answers a named risk. "Held by the tool" means enforced by code, not 
 - **AG-8 Nothing on the path of a change** (held by the tool). The core brain is capped at 12 KB; above 18 KB the hook stops sending it. No check, no computation and no agent is added per change: one line in an agent's brief, and the chief of staff's pass comes after the release.
 - **AG-9 The law outside the score.** A gain obtained by a false or misleading promise is not a gain. The project's refusals come before everything.
 - **AG-10 A trial has an end.** After three waves, if first-time-right has not risen, Agency is switched off by default in this project, keeping only what served.
-- **AG-11 An answer only comes from {{OWNER}}.** In the queue an answer is written by {{OWNER}} in `review`, or by the session where {{OWNER}} just said it, with their words (`--via chat`). The tool requires saying where the answer comes from, but nothing technically stops an agent from lying: it is a rule, held by what is visible. An answer in the queue replaces no permission: a merge, a release or an irreversible act keeps its own approvals.
+- **AG-11 An answer only comes from {{OWNER}}.** In the queue an answer is written by {{OWNER}} in `review` or in the panel, or by the session where {{OWNER}} just said it, with their words (`--via chat`). The tool requires saying where the answer comes from, but nothing technically stops an agent from lying: it is a rule, held by what is visible. An answer in the queue replaces no permission: a merge, a release or an irreversible act keeps its own approvals.
 
 ## What nothing holds
 

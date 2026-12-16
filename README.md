@@ -39,14 +39,22 @@ claude
 
 To see it work in two minutes, with a fictional founder: `bash ~/.agency/examples/minimal/demo.sh`.
 
+## The panel
+
+```sh
+python3 .agency/agency.py panel
+```
+
+The founder's side of Agency, in the browser: seven tabs (Overview, To decide, Brain, Room, Notes, Report, Guardrails) read from the same files as the command line and refreshed every few seconds. You answer the queue there (one click accepts the prediction, a reserved question asks for its own confirmation), undo a decision taken alone, and switch Agency on or off. The panel listens on this machine only (127.0.0.1) and every call carries a key printed once in the terminal, so another website open in the same browser can neither read it nor write to it. To see it on a fictional week, with nothing of yours in it: `bash ~/.agency/examples/minimal/panel-demo.sh`.
+
 ## How a question travels
 
 ```sh
 # The agent asks, with its prediction. It does not wait: it keeps working.
 python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now" --choice "Create account"
 
-# The founder empties the queue in one go. Enter accepts the prediction.
-python3 .agency/agency.py review
+# The founder empties the queue in one go: in the panel, or in the terminal (Enter accepts the prediction).
+python3 .agency/agency.py panel     # or: python3 .agency/agency.py review
 
 # At the agent's next turn, the answer arrives; the prediction is scored.
 python3 .agency/agency.py score q1
@@ -93,7 +101,7 @@ The queue also refuses what should never be written there: secrets, e-mail addre
 
 ## One queue, many sessions
 
-The queue lives in a single file in the repository's git common folder, so every Claude Code session and every work copy of the repository writes to the same place, under a file lock. Questions are ranked: blocking first, then reserved, then the rest, oldest first. A session that asks a non-blocking question keeps working; the `UserPromptSubmit` hook hands it its answers at its next turn, once. The founder answers in the terminal with `review` (Enter accepts the prediction, a number picks a choice, any text is a free answer) or in the conversation, where the session records the answer with `--via chat`. Reserved questions are answered one at a time, never in bulk.
+The queue lives in a single file in the repository's git common folder, so every Claude Code session and every work copy of the repository writes to the same place, under a file lock. Questions are ranked: blocking first, then reserved, then the rest, oldest first. A session that asks a non-blocking question keeps working; the `UserPromptSubmit` hook hands it its answers at its next turn, once. The founder answers in the panel (`panel`), in the terminal with `review` (Enter accepts the prediction, a number picks a choice, any text is a free answer) or in the conversation, where the session records the answer with `--via chat`. Reserved questions are answered one at a time, never in bulk.
 
 ## A room where teams staff each other
 
