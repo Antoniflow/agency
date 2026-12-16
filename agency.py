@@ -42,7 +42,7 @@ Learning
 The room (teams staff each other; trial)
   room ask <from> <team> "<question>"                    prints "Already written" or "TO WAKE: <team> (thread tN)"
   room wake <thread> --by <who>                          marks the wake and prints the woken agent's brief
-  room answer <thread> <team> "<answer>" [--source "<rule, file or PR>"]
+  room answer <thread> <team> "<answer>" --source "<rule, file or PR>"
   room raise <thread> <team> "<what is known>"           the team does not know: the thread goes to the chief of staff
   room escalate <thread> --domain <d> --predict "<answer>" [--choice ...]   the thread goes to the owner's queue
   room close <thread> --source "<what settled it>" [--by <who>]
@@ -1270,8 +1270,9 @@ def room_cmd(root, cfg, args, opts):
             if x["state"] == "closed":
                 raise Refused("Refused: %s is closed." % x["id"])
             source = opts.get("--source") or ""
-            if team != x["to"] and not source:
-                raise Refused("Refused: an answer from another team than the one asked cites its source (--source).")
+            if not source:
+                raise Refused("Refused: an answer in the room cites its source (--source: the rule, file, commit or PR "
+                              "it comes from). An answer with no source is an opinion; raise the thread instead.")
             text = check_text(text, "the answer", cfg, "the room")
             append(rpath, {"t": "answer", "id": x["id"], "team": team, "text": text,
                            "source": check_text(source, "the source", cfg, "the room") if source else "", "ts": now()})
@@ -1795,7 +1796,7 @@ def cmd_doctor(root):
 
 def cmd_brain_add(root, cfg, args):
     """One dated line under the first heading that still says "Nothing yet", else at the end of the core. The owner's
-    own act: an agent proposes a brain line in a pull request (AG-7), it never writes one in the owner's name."""
+    own act: an agent proposes a brain line in a pull request (AG-5), it never writes one in the owner's name."""
     owner_only("brain add")
     if len(args) != 3 or args[0] not in ("rule", "taste", "proof"):
         raise Refused('Refused: brain add rule|taste|proof "<the rule, one sentence>" "<the owner\'s words, short>".')
@@ -2628,7 +2629,9 @@ def panel_state(root):
         "report": {"date": day, "text": report, "due": due, "chief": os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)),
                    "pass_days": PASS_DAYS},
         "guards": {"reserved": list(cfg["reserved"]), "refuse_personal": cfg["refuse_personal"],
-                   "refuse_personal_data": cfg["refuse_personal_data"], "main_ref": cfg["main_ref"]},
+                   "refuse_personal_data": cfg["refuse_personal_data"], "main_ref": cfg["main_ref"],
+                   "guard_wired": "hook guard" in read(os.path.join(root, ".claude", "settings.json")),
+                   "permit_minutes": PERMIT_MINUTES, "audit_every": AUDIT_EVERY, "blind_every": BLIND_EVERY},
     }
 
 
@@ -3384,13 +3387,14 @@ function guards() {
     h("div", { class: "card" }, h("h2", {}, "Reserved to you, always"), h("div", { class: "chips" }, g.reserved.map(d => h("span", { class: "chip" }, d))),
       h("p", { class: "small" }, "No streak unlocks these. A merge or a release is asked in production, whatever its wording.")),
     h("div", { class: "card" }, h("h2", {}, "The guards"),
-      G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row. One wrong prediction or one undo, and the count starts again.", true),
+      G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row from your own clicks or terminal, one of them asked blind. About one decision in " + g.audit_every + " comes back to you as an audit. One wrong answer, one wrong audit or one undo, and the count starts again.", true),
+      G("The guard", g.guard_wired ? "Wired. Before each tool call of your agents, it refuses forged answers, edits to Agency's own files and hooks, shell calls to this panel, and a release without your yes from the last " + g.permit_minutes + " minutes." : "Not wired in .claude/settings.json: run init again in your own terminal.", true),
       G("The brain ages in plain sight", "A line older than " + S.brain.stale_days + " days is sent marked \"reconfirm\".", true),
       G("Nothing on the path of a change", "The core brain is capped at " + S.brain.cap + " bytes and is no longer sent above " + S.brain.hard_cap + ".", true),
       G("Nothing personal in the queue", (g.refuse_personal ? "Personal questions are refused" : "Personal questions are allowed") + "; " + (g.refuse_personal_data ? "e-mail addresses, phone numbers and secrets too." : "personal data checks are off."), true),
-      G("The room wakes one team, once", "A woken team wakes nobody. Every answer from another team cites its source.", true),
+      G("The room wakes one team, once", "A woken team wakes nobody. Every answer in the room cites its source.", true),
       G("Upkeep never merges", "Even at level 3, the team upkeep is a draft pull request; a rule's meaning, an agent's creation or deletion and every merge stay yours.", true),
-      G("An answer only comes from you", "From this panel, the terminal (review) or your own words in a session (--via chat). An answer replaces no permission: a merge or a release keeps its own approval.", false),
+      G("An answer only comes from you", "From this panel, your own terminal (review) or your own words in a session (--via chat, which never earns). An answer typed from an agent's shell counts for nothing.", true),
       G("Score the path, not the claim", "A prediction is judged on your real answer, never on the agent's opinion of it.", false),
       h("p", { class: "small" }, "All the rules: .agency/CHARTER.md.")));
 }

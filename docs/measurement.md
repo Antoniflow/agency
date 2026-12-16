@@ -12,11 +12,13 @@ For every question an agent asks the founder, the agent writes its predicted ans
 
 **Accuracy** is right divided by judged, per domain and per ISO week (`python3 .agency/agency.py stats --json`). Questions in the domain `production` (merges and releases) are reported apart, because a founder who agrees to most merges inflates accuracy without saying anything about taste.
 
-**Autonomy** follows from the same ledger: a domain is earned at five consecutive `right` verdicts from the founder's own channel, with the lower end of the 95 % Wilson interval of its counted answers at 0.5 or more; one `wrong`, or one decision the founder undoes, resets it; one decision in five is audited. Reserved domains never unlock. The deployments below ran the earlier rule: five in a row, any channel.
+**Autonomy** follows from the same answers, read from the queue: a domain is earned at five consecutive `right` verdicts from the founder's own channel, one of them asked blind, with the lower end of the 95 % Wilson interval of its counted answers at 0.5 or more; one `wrong` from any channel, a wrong audit or one decision the founder undoes resets it; about one decision in five is audited, at random. Reserved domains never unlock.
+
+**Baselines** (`stats`): on questions answered by a click among offered answers, the accuracy of a uniform guess among them; accuracy on blind questions against accuracy with the prediction shown; and questions and decisions per ISO week.
 
 ## Observations so far
 
-Source: the prediction ledgers and the decision queue of two private deployments, both software products built by one founder with Claude Code, read on 16 December 2026. The ledgers are not public. Counts only; no question text is reproduced here. The deployments ran an earlier, French-language version of this framework with the same rules.
+Source: the prediction ledgers and the decision queue of two private deployments, both software products built by one founder with Claude Code, read on 16 December 2026. The ledgers are not public. Counts only; no question text is reproduced here. The deployments ran an earlier, French-language version of this framework, under an earlier rule: five right in a row on any channel, no blind questions, no audits, no channel recorded.
 
 ### Deployment 1 (24 November to 15 December 2026)
 
@@ -47,8 +49,8 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 
 1. **Selection.** The agent chooses what to ask. The rise from 57 % to 87 % coincides with a growing brain, but also with the agent learning which questions are worth asking, and with the founder learning the queue. These effects are not separated.
 2. **Self-judging.** 115 of 307 answers in deployment 1 were free text, scored by the session that asked. Those verdicts are the weakest in the ledger.
-3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; in these deployments it cannot be told apart from individual clicks. From this version on, every verdict records its channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a real terminal extends a streak, and one question in five is asked blind.
-4. **No baseline.** There is no period without Agency and no comparison with an agent that predicts without a brain.
+3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; in these deployments it cannot be told apart from individual clicks. From this version on, every verdict records its channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a terminal no Claude Code process started extends a streak, and about one question in five is asked blind.
+4. **No baseline.** These deployments had no period without Agency, no chance baseline and no blind questions. This version reports chance and blind against shown in `stats`; a period without Agency and a comparison with an agent that predicts without a brain are still to run.
 5. **Small samples.** Weekly counts are between 6 and 61 judgements; per-domain counts between 1 and 32.
 
 ## What we will measure next
@@ -56,4 +58,4 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 - **Held-out replay.** Freeze a set of past questions with their real answers; ask each new version of the brain to predict them without seeing the answer. Accuracy on the frozen set measures the brain, not the choice of questions.
 - **Blind second judge.** A second model scores every free-text answer without seeing the prediction; we report its agreement with the asking session's verdict.
 - **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, before and after Agency is switched on.
-- **Calibration of autonomy.** For each earned domain, the share of decisions taken alone that the founder later undoes.
+- **Calibration of autonomy.** For each earned domain, the share of audited decisions the founder changes, and the share of decisions taken alone that the founder later undoes. The audits are built; the first numbers will come from use.

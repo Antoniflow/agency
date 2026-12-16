@@ -306,6 +306,7 @@ expect 0 "wake" $A room wake "$t" --by copy
 has "You wake nobody" "wake prints the brief"
 expect 2 "a question wakes once" $A room wake "$t" --by main
 expect 2 "the woken team wakes nobody (depth 1)" $A room wake t1 --by design
+expect 2 "a room answer cites its source" $A room answer "$t" design "Line drawings"
 expect 0 "the woken team raises" $A room raise "$t" design "No rule on illustrations yet."
 expect 0 "escalate to the owner" $A room escalate "$t" --domain design --predict "Line drawings"
 expect 2 "a thread with the owner takes no room answer" $A room answer "$t" design "Photos"

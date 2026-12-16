@@ -8,7 +8,7 @@
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-You are building a product on your own. With [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon; what you cannot staff is the company around them. Agency is that company: it turns the main session into your chief of staff, gives your team a room to help itself before it interrupts you, and gives you one queue for the decisions that are yours. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies and installs into any git repository in a few commands. An earlier, French-language version has run daily since November 2026 on two private software products built by one founder; the numbers below come from it. This English release is new.
+You are building a product on your own. With [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon; what you cannot staff is the company around them. Agency is that company: it turns the main session into your chief of staff, gives your team a room to help itself before it interrupts you, and gives you one queue for the decisions that are yours. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row from the founder's own clicks, one of them asked without the prediction on screen, and never in money, legal, pricing, production or anything irreversible. A hook that Claude Code runs before each tool call holds those lines in code. It is one Python file with no dependencies and installs into any git repository in a few commands. An earlier, French-language version has run daily since November 2026 on two private software products built by one founder; the numbers below come from it. This English release is new.
 
 In plain words: a **domain** is a kind of decision (copy, design, pricing). A **prediction** is the answer the agent bets you will give. A **streak** is how many predictions in a row matched your answer in one domain. The **brain** is a short file of your rules, in your words. The **queue** is the list of questions waiting for you. A **ledger** is a plain text file in git where every scored prediction is kept.
 
@@ -18,7 +18,7 @@ Building a product alone with a team of agents, the founder becomes its bottlene
 
 ## The solution
 
-Agency makes every question a measurement. Before asking, the agent writes the answer it predicts the founder will give. The founder answers in one place, a queue shared by every session. Each answer scores the prediction right or wrong, and the score accumulates per domain (copy, design, onboarding, method). When the agent has predicted five answers in a row correctly in a domain, it may decide reversible matters there alone, visibly and undoably; a single undo resets the count. The founder's corrections become dated lines in the brain, so the next session starts from what the last one learned.
+Agency makes every question a measurement. Before asking, the agent writes the answer it predicts the founder will give. The founder answers in one place, a queue shared by every session. Each answer scores the prediction right or wrong, and the score accumulates per domain (copy, design, onboarding, method). When the agent has predicted five answers in a row correctly in a domain, it may decide reversible matters there alone, visibly and undoably. About one of those decisions in five goes back to the founder first, drawn at random, and a single wrong answer or undo resets the count. The founder's corrections become dated lines in the brain, so the next session starts from what the last one learned.
 
 ## Install
 
@@ -41,19 +41,20 @@ python3 .agency/agency.py doctor
 claude
 ```
 
-`init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, two hooks in `.claude/settings.json` and a `.gitattributes` line so ledgers from two branches merge without a conflict. It prints the checksum of the copy it installs. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade. `doctor` runs both hooks once and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
+`init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
 To see it work, with a fictional founder, in a throwaway repository: `bash ~/.agency/examples/minimal/demo.sh`.
 
 ## Data and network
 
-Agency makes no network call: no telemetry, no server, only `git` on your machine. The panel listens on 127.0.0.1 with a key. What it writes:
+Agency makes no network call: no telemetry, no server, only `git` on your machine. The panel listens on 127.0.0.1. What it reads and writes:
 
-- **Committed with your product** (`.agency/*.md`): the brain, and one line per scored prediction, with the question's text. On a public repository, those lines are public.
-- **Kept out of git** (in the git common folder): the queue with your answers, the room, the on/off switch.
+- **Committed with your product** (`.agency/*.md`): the brain; one line per scored prediction, with the question, the predicted answer and your answer in full (`predictions.md`); behaviour scores that quote your words (`scores.md`); the chief of staff's reports (`reports.md`); bets (`bets.md`). On a public repository, all of it is public.
+- **Kept out of git** (in the git common folder): the queue with your answers, the room, projects, settings and the on/off switch.
+- **Read, never copied**: the panel's Results read this repository's Claude Code transcripts in `~/.claude/projects`, on your machine, to count requests, corrections and tokens.
 - **Sent to the model**: the hooks add the brain and the chief of staff's instructions to every Claude Code session, and each answer to the session that asked. Like everything in a session, they reach the model provider.
 
-The queue refuses common secrets (API keys, private keys, database URLs) and common personal data shapes (e-mail addresses, phone numbers, bank account numbers, card numbers). It is not a personal data filter: it does not recognise names, dates of birth or health details, so a health or finance product should keep patient and customer data out of questions.
+The queue refuses common secrets (API keys, private keys, database URLs) and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs (checked with their checksum, so a product code is not one) and card numbers (checked with Luhn). The guard refuses the same shapes written into a committed `.agency/*.md` file. It is not a personal data filter: names, dates of birth and health details pass, so a health or finance product should keep patient and customer data out of questions.
 
 ## The panel
 
@@ -68,7 +69,7 @@ The founder's side of Agency, in the browser, read from the same files as the co
 - **Teams**: Team (the agents of `.claude/agents/`, grouped by a `group:` line, active or at rest, missions in 14 days), Health (a log or a rules file over its cap, an agent at rest; safe to fix or needs you), Results (first-try success and messages per request over 14 days against the 14 before, cost per first-try success priced at public API list prices, which is not what a subscription costs, where the resource went by team; read from this repository's Claude Code transcripts, and when there are none the screen says what it will measure instead of a number), Settings (autonomy 1 See, 2 Propose, 3 Automatic upkeep, which never merges; open the panel at session start).
 - **Learning**: the system at a glance and the predictions by domain, Notes (to review, to reinforce, under observation), Room, Bets (`agency.py bet add`, a new idea written before it is tried, with how we will know and how we undo it), the chief of staff's Report, Brain, Guardrails.
 
-Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1) and every call carries a key printed once in the terminal, so another website open in the same browser can neither read it nor write to it. To see it on a fictional week, with nothing of yours in it and fictional transcripts for the measures: `bash ~/.agency/examples/minimal/panel-demo.sh`.
+Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1). Its link carries a token that works once: the page trades it for a session key kept in the tab, so a copied link opens nothing, and another website open in the same browser can neither read the panel nor write to it. Started from a shell that Claude Code runs, the panel opens in your browser and prints no link, so an agent never holds it. To see it on a fictional week, with nothing of yours in it and fictional transcripts for the measures: `bash ~/.agency/examples/minimal/panel-demo.sh`.
 
 ## How a question travels
 
@@ -82,19 +83,21 @@ python3 .agency/agency.py panel     # or: python3 .agency/agency.py review
 # At the agent's next turn, the answer arrives; the prediction is scored.
 python3 .agency/agency.py score q1
 
-# Five right in a row in "copy", from your own clicks or terminal: the agent may now decide copy alone, and says so.
+# Five right in a row in "copy", from your own clicks or terminal, one of them asked blind:
+# the agent may now decide copy alone, says so, and says how to undo it.
 python3 .agency/agency.py domains
-python3 .agency/agency.py decide copy "Label of the cancel link?" --decision "Cancel"
+python3 .agency/agency.py decide copy "Label of the cancel link?" --decision "Cancel" --undo "Back to Close"
 ```
 
-Agency is built around six ideas:
+Agency is built around seven ideas:
 
 1. **[A brain in the founder's words](#a-brain-in-the-founders-words):** decision rules are dated quotations, not summaries, loaded at the start of every session and capped at 12 KB so they never crowd out the work.
 2. **[Every question is a prediction](#every-question-is-a-prediction):** a question cannot enter the queue without the agent's predicted answer, so every interruption of the founder produces a labelled data point.
-3. **[Autonomy is earned per domain](#autonomy-is-earned-per-domain):** five right predictions in a row from your own answers, with enough evidence overall, unlock reversible decisions in that domain only; one in five is still audited; one undo resets it; reserved domains never unlock.
+3. **[Autonomy is earned per domain](#autonomy-is-earned-per-domain):** five right predictions in a row from your own answers, one of them asked blind, with enough evidence overall, unlock reversible decisions in that domain only; about one in five is still audited, at random; one wrong or one undo resets it; reserved domains never unlock.
 4. **[One queue, many sessions](#one-queue-many-sessions):** questions from every session and work copy wait in one ranked queue; sessions never block on a question that does not block them.
 5. **[A room where teams staff each other](#a-room-where-teams-staff-each-other):** a blocked agent asks the team that knows; what is already written answers first; nothing is a dead end, because the last step is the founder's queue.
 6. **[A reinforcement pass, not a reward model](#a-reinforcement-pass-not-a-reward-model):** after each release a chief-of-staff agent scores behaviours with the founder's words as proof and proposes rule changes in a pull request the founder can read and revert.
+7. **[A guard the agent does not run](#a-guard-the-agent-does-not-run):** a hook that Claude Code calls before each tool call refuses forged answers, edits to Agency's own state and releases without the founder's fresh yes.
 
 ## A brain in the founder's words
 
@@ -113,20 +116,36 @@ The core (`.agency/brain.md`) holds what is true for all work and is sent by the
 `ask` refuses a question without `--predict`. The founder's answer scores it: accepting the prediction is `right`, picking another proposed choice is `wrong`, and free words are judged afterwards on their meaning (`score q7 --verdict right|wrong`), never on the agent's opinion of its own work. Each judged prediction becomes one line of `.agency/predictions.md`, a plain append-only ledger in git:
 
 ```
-- 2026-12-03 | copy | Label of the signup button? | predicted: Start now | actual: "Start now" | right | panel
+- 2026-12-03 | copy | Label of the signup button? | predicted: Start now | actual: "Start now" | right | panel | q12
 ```
 
-The last field says where the answer came from: `panel` (one click), `terminal` (typed by you), `bulk` (the follow-all button), `chat` (relayed by the session), `script` (typed with no terminal, as an agent's shell does) or `judged` (free words judged by the session), with `blind` or `audit` added when they apply. One question in five is asked **blind**: the panel and `review` hide the prediction and show the choices in a fixed order, so those answers say how good the brain is, not how often you accept a default.
+The seventh field says where the answer came from: `panel` (one click), `terminal` (typed by you), `bulk` (the follow-all button), `chat` (relayed by the session), `script` (typed from a shell with no terminal, or from any shell Claude Code started) or `judged` (free words judged by the session), with `blind` or `audit` added when they apply. The last field is the question's id in the queue. The ledger is the readable record; the gate reads the queue, where each answer carries the channel it really came through, so a line typed into the ledger by hand earns nothing. About one question in five is asked **blind**, drawn at random when it is asked: the panel and `review` hide the prediction and show the choices in a fixed order, so those answers say how good the brain is, not how often you accept a default.
 
 The queue also refuses what should never be written there: secrets, common personal data shapes, personal questions, and any merge or release question outside the reserved domain `production`.
 
 ## Autonomy is earned per domain
 
-`decide` checks the ledger. It needs two things in the domain: five consecutive `right` verdicts from the founder's own channel (`panel` or `terminal`; bulk clicks, chat relays, script answers and session judgements are measured but never extend a streak, and any `wrong` resets it), and enough evidence overall: the lower end of the 95 % Wilson interval of the domain's counted answers at 0.5 or more. Five of five passes; one miss followed by five rights (six of seven) does not yet. Then the agent may take a reversible decision there without asking; the decision is written to the queue, shown to the founder and undoable with `undo`. One decision in five is not taken: it goes to the founder as an **audit** question, with the decision as its prediction, so an earned domain keeps being checked. An undo counts as a wrong prediction and resets the streak to zero.
+`decide` reads the domain's answers from the queue, in the order they were given, and lets the agent act alone only when all of these hold:
 
-`decide` also refuses, under any domain, a merge or release and the common wordings of a price, a contract or an irreversible act, so a reserved decision cannot slip in under the label `copy`.
+- the last five verdicts are `right` and came from the founder's own channel: one click in the panel, or typing in a terminal that no Claude Code process started. Bulk clicks, chat relays, script answers and free answers judged by the session never extend a streak; a `wrong` from any channel, an undo, or a wrong audit resets it;
+- at least one of those five was asked blind, so the streak is not only agreement with a prediction already on screen;
+- the lower end of the 95 % Wilson interval of the domain's counted answers is 0.5 or more: five of five passes (0.57); one miss followed by five rights, six of seven, does not yet (0.49);
+- no free answer in the domain waits for its verdict, and no audit in the domain waits for the founder.
 
-The gate is a minimum of evidence, not a proof of accuracy. Simulated with [`tools/gate_sim.py`](tools/gate_sim.py) (100,000 runs per line, 54 counted answers, the non-reserved volume of three weeks in the deployment below): an agent right half the time earns a domain in 58 % of runs with the streak alone and 11 % with the bound; an agent right 70 % of the time still earns it in 89 % of runs. The audits are what keep checking after that. `money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
+Then the agent may take a reversible decision there without asking, and must say how to undo it (`--undo`). The decision is written to the queue, shown to the founder and undoable with `undo`. About one decision in five, drawn at random, is not taken: it goes to the founder as an **audit** question, with the decision as its prediction, and the domain decides nothing else until it is answered. An audit cannot be withdrawn, and the audited question cannot be decided again alone.
+
+`decide` also refuses, under any domain, a merge or release and the common wordings of a price, a contract, a payment or an irreversible act, so a reserved decision cannot slip in under the label `copy`. [`tests/wordings.txt`](tests/wordings.txt) lists the wordings that must be refused and ordinary product questions that must pass; the test suite checks every line.
+
+The gate is a minimum of evidence, not a proof of accuracy. [`tools/gate_sim.py`](tools/gate_sim.py) runs simulated answers through it (100,000 runs per line, seed 1, 54 counted answers, the non-reserved volume of three weeks in the deployment below, the gate checked after every answer as Agency does):
+
+| Accuracy of the agent | Streak alone | Streak and bound | Full gate |
+| ---: | ---: | ---: | ---: |
+| 50 % | 58.3 % | 10.7 % | 8.7 % |
+| 60 % | 85.9 % | 45.1 % | 39.0 % |
+| 70 % | 98.1 % | 88.7 % | 83.2 % |
+| 80 % | 100.0 % | 99.7 % | 98.8 % |
+
+An agent right half the time still earns a domain within 54 answers in 8.7 % of runs. The audits are what keep checking after that, and the same simulation says what they cost: whatever the agent's accuracy, about four wrong decisions are applied without an audit, on average, before an audit catches one and revokes the domain. Each of those decisions is shown to the founder with its undo; undos revoke the domain sooner, and the simulation leaves them out. `money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
 
 ## One queue, many sessions
 
@@ -140,28 +159,45 @@ Projects with several specialised agents (`.claude/agents/*.md`) get a room. A b
 
 Agency changes no weights. At the end of a wave of work, after the release, the `chief-of-staff` agent reads the founder's real feedback since the last pass (queue answers, the founder's messages in the session transcripts, review comments, reverts), scores **behaviours, never agents**, from -3 to +3 with the founder's words as proof (`.agency/scores.md`), and runs `scores`: +4 or more over at least three events on two days means reinforce the rule; -4 or less means rewrite it at its source. The changes land in a draft pull request, so the founder can read, merge or revert every rule the system writes about itself.
 
+## A guard the agent does not run
+
+Anthropic's report on its own agent teams puts it in one line: "Systems outside agents' control decide what agents can do" ([Wang, Favaro and Clark, 2026](https://www.anthropic.com/institute/scaling-agents)). Agency's rules about answers and releases used to be held by the agent's instructions and by git history. They are now held by a `PreToolUse` hook, which Claude Code runs before every Bash, Write and Edit call of the session and of its subagents, before its own permission check; an exit code of 2 blocks the call and hands the agent the reason ([hooks reference](https://code.claude.com/docs/en/hooks)). The guard refuses:
+
+- a write to Agency's own state by any route but `agency.py`: the ledger, the queue, the room, the settings, the panel's file, `agency.py` and its checksum;
+- an edit of `.claude/settings.json` that removes one of Agency's hooks;
+- a command that touches `CLAUDECODE` and the other variables Claude Code sets in the shells it starts, or clears the environment, since those variables are how an answer typed by the agent is told from one typed by the founder;
+- a call to the panel from a shell;
+- personal data written into a committed `.agency/*.md` file;
+- a release command (`gh pr merge`, a force push, a push to the main branch, `npm publish`, `vercel --prod` and their kin; a project adds its own in `.agency/config.json`) unless the founder said yes to a `production` question, from their own channel, in the last 60 minutes. Each yes permits one release.
+
+`doctor` tries the guard on five calls and checks that it refuses three and lets two through. The guard lets a call through when it fails internally, so a bug in Agency never stops your work; `doctor` is how you find out.
+
 ## Measurement
 
-`python3 .agency/agency.py stats` reports the share of predictions that matched the founder's answer, by domain and by ISO week, with release questions counted apart: a "yes, merge it" says little about how well the brain models the founder.
+`python3 .agency/agency.py stats` reports the share of predictions that matched the founder's answer, by domain, by channel and by ISO week, with release questions counted apart: a "yes, merge it" says little about how well the brain models the founder. It also reports three baselines read from the queue:
 
-These numbers come from the earlier French-language version, before verdicts recorded their channel. On the larger of its two private deployments (24 Nov to 15 Dec 2026, one founder), the agent asked 320 questions and took 2 decisions alone: so far it mostly asks, and every merge question (158 of them) will always be asked. Excluding release questions, 96 of 133 predictions were right (72.2 %), rising from 35 of 61 in the first week to 35 of 40 in the third. In reserved domains 53 of 79 were right, against 43 of 54 elsewhere; at this sample size that difference is not significant (Fisher exact test, two-sided p = 0.12). How many questions per week reach the founder, before and after, is not measured yet. These numbers carry biases we cannot yet separate; [docs/measurement.md](docs/measurement.md) gives the method, every count, and what we will measure next.
+- **chance**: on questions answered by a click among offered answers, the accuracy of a uniform guess among them, next to the agent's;
+- **blind against shown**: accuracy on blind questions next to accuracy when the prediction was on screen; the gap is how much the founder's agreement is anchored by the prediction;
+- **load**: questions to the founder and decisions taken alone, per ISO week.
+
+The numbers below come from the earlier French-language version, before verdicts recorded their channel, and before blind questions, audits and these baselines existed. On the larger of its two private deployments (24 Nov to 15 Dec 2026, one founder), the agent asked 320 questions and took 2 decisions alone: so far it mostly asks, and every merge question (158 of them) will always be asked. Excluding release questions, 96 of 133 predictions were right (72.2 %), rising from 35 of 61 in the first week to 35 of 40 in the third. In reserved domains 53 of 79 were right, against 43 of 54 elsewhere; at this sample size that difference is not significant (Fisher exact test, two-sided p = 0.12). How many questions per week reach the founder, before and after, is not measured yet. These numbers carry biases we cannot yet separate; [docs/measurement.md](docs/measurement.md) gives the method, every count, and what we will measure next.
 
 ## Limits
 
-Each limit, and what this version does about it.
+Each limit an earlier version had, and where this version stands. "Tested" means a case in `bash tests/test.sh` fails if the fix breaks.
 
-| Limit | Status | How |
+| Limit | Verdict | How |
 | --- | --- | --- |
-| **The agent writes its own exam**: it chooses what to ask and predicts the answers, so a rising accuracy may measure easy questions. | Mitigated | One decision in five in an earned domain goes back to the founder as an audit, and one question in five is asked blind; `stats` reports both apart. The agent still chooses what it asks. |
-| **Free answers are judged by the session that asked** (115 of 307 in the deployment above). | Fixed for autonomy | Those verdicts are tagged `judged` and never extend a streak; `stats` reports them apart. Their accuracy is still self-judged. |
-| **Bulk acceptance cannot be told apart.** | Fixed | The follow-all button records `bulk`, never extends a streak, and skips blind and reserved questions. Tested. |
-| **A weak agent can reach five in a row by luck.** | Mitigated | The Wilson lower bound and the audits (see [Autonomy](#autonomy-is-earned-per-domain)). A 70 % agent still earns a domain in most simulated runs. |
-| **A reserved decision filed under another domain.** | Mitigated | `decide` refuses common wordings of merges, releases, prices, contracts and irreversible acts under any domain. Tested. Another wording still passes. |
-| **Rules held by visibility, not by code**: an agent can fake an answer. | Mitigated | Answers record their real channel: from an agent's shell they are `script` and count for nothing. An agent that fakes a terminal, edits a ledger line or edits `.agency/agency.py` on purpose is not stopped; git shows it. |
-| **One founder, one machine**: the queue and the switch live on one machine. | Open, by design | No server. The ledgers travel with git and merge without conflict between branches (`.gitattributes`, tested). |
-| **No baseline**: no period without Agency, no held-out set. | Open | The numbers are observations from use. A held-out replay is next. |
+| **The agent writes its own exam**: it chooses what to ask and predicts the answers, so a rising accuracy may measure easy questions. | Fixed for autonomy | What keeps a domain earned is the audit: a random sample of the decisions the agent actually takes alone, drawn with `secrets`, so the agent cannot pick which ones the founder sees. Blind questions measure the brain without the prediction on screen. `stats` reports both apart, with a chance baseline. The overall accuracy in `stats` still reflects the questions the agent chose to ask, and says so. Tested. |
+| **Free answers are judged by the session that asked** (115 of 307 in the deployment below). | Fixed for autonomy | A judged `right` never extends a streak; a judged `wrong` resets it; an answer still waiting for its verdict pauses the domain. Their accuracy in `stats` is still self-judged. Tested. |
+| **Bulk acceptance** could be posted as single clicks. | Fixed | The panel's server records the follow-all button as `bulk` and refuses blind, audit and reserved questions in it. Tested. |
+| **A weak agent reaches five in a row by luck.** | Bounded | The Wilson bound and a blind right in the streak cut a coin-flip agent's chance to 8.7 % within 54 answers; once earned, about four wrong decisions pass unaudited on average before an audit revokes the domain. Simulated, see above. |
+| **A reserved decision filed under another domain.** | Fixed for releases, bounded for the rest | Release commands are held by the guard until the founder's fresh yes, whatever the wording of the question. Prices, contracts, payments and irreversible acts are refused by wording, with symbols spelled out (`$19` reads as dollars), in a fixture of 42 wordings; every decision states its undo, and audits sample them at random. A wording outside the fixture can still pass. Tested. |
+| **Forgery**: an agent could fake an answer through a pseudo-terminal, type a ledger line, call the panel or edit `agency.py`. | Fixed against drift | Answers from any shell Claude Code started are `script`; the gate reads the queue, not the ledger; the guard refuses writes to Agency's state, edits that drop its hooks, shell calls to the panel and touches to the variables that tell the agent apart; the panel link works once; `doctor` checks `agency.py` against its checksum. An agent that sets out to evade on purpose, with the founder's own rights on the founder's machine, can still get around local checks; that is the limit below. Tested. |
+| **No baseline**: no period without Agency, no comparison. | Fixed as measurement | `stats` compares predictions with chance and blind answers with shown ones, and counts questions and decisions per week. A period without Agency, and a held-out replay, are still to run. |
+| **Tested by one founder on one machine so far.** Every number here comes from one person's projects; the queue lives on one machine, and the guard runs with that person's rights. | Open | No server, by design. The ledgers travel with git and merge without conflict between branches. Tested. |
 
-The full list, with the guard that answers each risk, is in the [charter](template/.agency/CHARTER.md).
+The full list, with the rule that answers each risk, is in the [charter](template/.agency/CHARTER.md).
 
 ## Make it yours
 
@@ -181,16 +217,24 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
 | [`examples/minimal/`](examples/minimal) | A fictional founder's brain, a scripted tour and the panel on a fictional week |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts so far, and what comes next |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (233 checks) |
+| [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
 | [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |
-| [`tools/gate_sim.py`](tools/gate_sim.py) | How often an agent of a given accuracy earns a domain, with and without the bound |
+| [`tools/gate_sim.py`](tools/gate_sim.py) | How often an agent of a given accuracy earns a domain, and what the audits let through after |
 
 ## What's next
 
-- **A held-out evaluation:** replay past questions against successive versions of a brain, so accuracy measures the brain and not the choice of questions.
-- **An independent judge for free answers:** a second model scores free-text answers blind to the prediction, and its agreement with the asking session is reported.
-- **A judged first-time-right:** the panel's Results already measure the share of requests the founder accepts without a correction, but a keyword rule decides what counts as a correction; next, a model judges it, and its agreement with the founder is reported.
+- **Does the brain or the choice of questions drive accuracy?** A held-out replay will freeze past questions with their real answers and ask each new version of the brain to predict them blind.
+- **How far can a session's own verdicts be trusted?** A second model will score free answers without seeing the prediction, and its agreement with the asking session will be reported.
+- **What does an earned domain get wrong?** The audits now give, for each earned domain, the share of decisions the founder changes. The first numbers will come from the next weeks of use.
+- **Does Agency save the founder time?** The panel counts requests accepted without a correction and messages per request; a keyword rule still decides what counts as a correction, and a period with Agency switched off is still to run.
+
+## Related work
+
+Deciding when an agent should act and when it should ask is old ground. Mixed-initiative interfaces weigh the expected value of acting against the cost of asking ([Horvitz, 1999](https://doi.org/10.1145/302979.303030)); human factors research hands authority over function by function ([Parasuraman, Sheridan and Wickens, 2000](https://doi.org/10.1109/3468.844354)) and asks that reliance match demonstrated reliability ([Lee and See, 2004](https://doi.org/10.1518/hfes.46.1.50_30392)); selective prediction acts only where it is likely to be right ([Geifman and El-Yaniv, 2017](https://arxiv.org/abs/1705.08500)). Agency applies those ideas per domain, with the founder's own answers as the only labels, and it changes no model weights, unlike learning from human preferences ([Christiano et al., 2017](https://arxiv.org/abs/1706.03741)).
+
+On agent teams, Anthropic's report on its own platform describes agents that check each other's work, settle questions of fact with evidence, and act under limits set outside their control ([Wang, Favaro and Clark, 2026](https://www.anthropic.com/institute/scaling-agents)); a companion study finds that agent teams pile up rules far faster than they retire them and that prescriptive rules worked better than incentives ([Hall et al., 2026](https://www.anthropic.com/research/multi-agent-governance)). Agency took five practices from them: the guard outside the agent's control, random audits of the agent's own decisions, blind questions as a controlled condition, a cost, a cap and a sunset for rules (a brain line comes from the founder's own command or from a pull request the founder merges, the brain stops loading past 18 KB, a line older than 60 days asks to be reconfirmed), and facts settled with evidence rather than by asking (the room requires a source, and the brief keeps lookups out of the founder's queue).
 
 ## License
 
