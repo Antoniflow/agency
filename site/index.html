@@ -96,6 +96,7 @@
   <div class="ba-head">
   <h2 id="problem" data-k="Problem">Your Agents Work Blind</h2>
   <p class="lead">Models do not get the right expert context. It already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.</p>
+  <p class="note trend">Others see the same direction: Anthropic on <a href="https://www.anthropic.com/institute/scaling-agents">running agent teams inside its own company</a>, and a16z on <a href="https://www.a16z.news/p/big-ideas-2027-part-1">applications that learn from each failure and success</a>.</p>
   </div>
   <div class="ba-grid">
     <figure class="ba-side">
@@ -127,7 +128,7 @@
 <section class="ladder-sec wide" aria-labelledby="solution">
 <div>
 <h2 id="solution" data-k="Ladder">The Knowledge Ladder</h2>
-<p class="lead">Before a question reaches you, it climbs four rungs. It stops at the first one that knows. Choose a rung to see where a question stops, and the real output there.</p>
+<p class="lead">Before a question reaches you, it climbs four rungs. It stops at the first one that knows. Choose a rung to see where a question stops, and what Agency answers there.</p>
 </div>
 <figure class="ladder" id="ladder">
   <div class="ladder-body" data-stop="1">
@@ -159,13 +160,12 @@ t3 . copy -> design . with owner . Which illustration for the empty invoices scr
   waiting for Mara in the queue (q1).</code></pre>
     </div>
   </div>
-  <figcaption>Each rung shows the real output of agency.py.</figcaption>
 </figure>
 </section>
 
 <div class="col learn">
 <h2 id="learning" data-k="Learning">Then It Learns How You Decide</h2>
-<p class="lead">Each question carries a prediction: the answer the agent bets you will give. Your answer scores it, one line in a ledger, a plain text file in git. In each domain, a kind of decision such as copy or pricing, that record decides when the agent may stop asking.</p>
+<p class="lead">Each question carries a prediction: the answer the agent bets you will give. Your answer scores it, one line in a ledger, a plain text file in git. In each domain, a kind of decision such as copy or pricing, that record decides when the agent may stop asking. When you correct it, the chief of staff proposes a dated rule for the brain, in your own words.</p>
 <div class="learn-grid">
   <figure class="diag">
     <svg class="dg" viewBox="0 0 400 372" role="img" aria-label="State diagram: a domain starts in Asking. Five right predictions in a row move it to Earned, where the agent decides alone. A wrong answer or an undo sends it back to Asking. Reserved domains stay in Asking.">
@@ -538,7 +538,7 @@ python3 .agency/agency.py domains</code></pre>
 })();
 </script>
 <script>
-// The knowledge ladder: choosing a rung sends the question down, one rung at a time, and shows the real output there.
+// The knowledge ladder: choosing a rung sends the question down, one rung at a time, and shows what Agency answers there.
 (function () {
   var fig = document.getElementById("ladder"); if (!fig) return;
   var body = fig.querySelector(".ladder-body"), where = fig.querySelector(".where");
