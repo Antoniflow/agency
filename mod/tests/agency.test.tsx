@@ -1,6 +1,8 @@
 import type { On } from 'claude-code'
 import { expect, mock, test, type Engine } from 'claude-code/testing'
 
+import { displayName, paneTitle } from '../hooks/name'
+
 // Nothing sits beneath the mod: each hook here stands for the engine, and a small fake of `agency.py pane` stands for
 // the tool, answering `pane state` with a snapshot and recording each `pane write` it is handed.
 
@@ -95,14 +97,17 @@ function snapshot() {
   }
 }
 
-type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean }
+type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number } }
 
 function engine(on: On, fake: Fake) {
   mock.clock(on, { now: 1_060_000 })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: ROOT }))
   on('command.register', () => ({ value: { command: 'agency' } }))
-  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.open', (_, e) => {
+    fake.titles?.push(String(e.title))
+    return { value: { isPlaced: true } }
+  })
   on('ui.panes', () => ({ value: [{ id: 'agency', title: 'Agency', isShown: true, isFocused: true, isPlaced: true }] }))
   on('ui.status', () => ({ value: undefined }))
   on('fs.exists', (_, e) => ({ value: fake.installed && e.path === `${ROOT}/.agency/agency.py` }))
@@ -110,6 +115,10 @@ function engine(on: On, fake: Fake) {
     const argv = [...e.argv]
     fake.argv.push(argv)
     const done = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
+    if (argv[0] === 'git' && argv.includes('--git-common-dir')) {
+      const common = fake.common ?? { stdout: `${ROOT}/.git\n`, exitCode: 0 }
+      return done(common.stdout, common.exitCode)
+    }
     if (argv[0] === 'git') return done(`${ROOT}\n`)
     if (argv.includes('state')) return done(JSON.stringify(snapshot()))
     if (argv.includes('write')) {
@@ -211,4 +220,28 @@ test('without Agency in the project, the pane says how to install it', async ($,
   expect(await ui.find({ type: 'Text', text: /agency.py init/ })).toBeDefined()
   expect(fake.argv.some(a => a[0] === 'python3')).toBe(false)
   await ui.unmount()
+})
+
+// The title names the project: the main repository, the same from each of its work folders.
+const TITLES: [string, { stdout: string; exitCode: number } | undefined, string][] = [
+  ['in the main checkout, its own folder', undefined, 'Agency · Shop'],
+  ['in a work folder of agency-mode, the main repository, words capitalised', { stdout: '/work/agency-mode/.git\n', exitCode: 0 }, 'Agency · Agency Mode'],
+  ['with a git too old for the common folder, the work folder', { stdout: '', exitCode: 129 }, 'Agency · Shop'],
+  ['in a bare layout, the work folder', { stdout: '/srv/shop.git\n', exitCode: 0 }, 'Agency · Shop'],
+]
+for (const [when, common, title] of TITLES) {
+  test(`the title names the project: ${when}`, async ($, on) => {
+    const fake: Fake = { writes: [], argv: [], installed: true, titles: [], common }
+    engine(on, fake)
+    await opened($)
+    expect(fake.titles?.length).toBeGreaterThan(0)
+    expect(fake.titles?.every(t => t === title)).toBe(true)
+  })
+}
+
+test('displayName capitalises each word of the folder', async () => {
+  expect(displayName('agency-mode')).toBe('Agency Mode')
+  expect(displayName('my_shop')).toBe('My Shop')
+  expect(displayName('fernbill')).toBe('Fernbill')
+  expect(paneTitle('/')).toBe('Agency')
 })

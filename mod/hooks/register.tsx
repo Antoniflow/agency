@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Measure, Moment, Place, Snapshot, View } from '../types'
+import { paneTitle } from './name'
 import { pane, type Actions } from './view'
 
 // Agency beside the chat. Everything the pane shows comes from `agency.py pane state`, the same data the browser panel
@@ -29,6 +30,7 @@ let isReading = false
 let isMeasuring = false
 let measuredAt = 0
 let statusShown: string | undefined | null = null
+let title = 'Agency'
 
 async function rootOf($: EngineInterface, dir: string): Promise<string> {
   try {
@@ -41,10 +43,24 @@ async function rootOf($: EngineInterface, dir: string): Promise<string> {
   return dir
 }
 
+// The main checkout of the repository, the same from every work folder (git worktree) of it, so the title names the
+// project and not the work folder. A bare or unusual layout falls back to the work folder's own top.
+async function mainOf($: EngineInterface, dir: string, root: string): Promise<string> {
+  try {
+    const ran = await $.process.run(['git', '-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { timeoutMs: 5_000 })
+    const common = ran.stdout.trim()
+    if (ran.exitCode === 0 && common.endsWith('/.git')) return common.slice(0, -'/.git'.length)
+  } catch {
+    // No git, or an old one: the work folder's top.
+  }
+  return root
+}
+
 // Where the open project keeps Agency, read again when the session's folder changes.
 async function locate($: EngineInterface): Promise<View> {
   const dir = cwd || (await $.session.cwd())
   const root = await rootOf($, dir)
+  title = paneTitle(await mainOf($, dir, root))
   const installed = await $.fs.exists(`${root}/.agency/agency.py`)
   return update($, viewA, v => (v.root === root && v.installed === installed ? v : { ...EMPTY_VIEW, root, installed }))
 }
@@ -153,7 +169,7 @@ async function click($: EngineInterface, body: Record<string, unknown>) {
 
 async function show($: EngineInterface) {
   const v = await locate($)
-  const opened = await $.ui.open({ id: PANE, title: 'Agency' })
+  const opened = await $.ui.open({ id: PANE, title })
   // The first read is awaited, so the pane opens on the queue as it is; the measures follow in the background.
   await refresh($)
   void measure($)
@@ -167,7 +183,7 @@ export const register: Register = on => {
     await $.command.register({ name: 'agency', description: 'Open Agency beside the chat: in progress, to decide, teams, learning' })
     const v = await locate($)
     if (v.installed) {
-      void $.ui.open({ id: PANE, title: 'Agency' })
+      void $.ui.open({ id: PANE, title })
       void refresh($)
     }
     $.clock.every(TICK_MS, () => void tick($))
