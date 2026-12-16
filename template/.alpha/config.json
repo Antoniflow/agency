@@ -1,0 +1,7 @@
+{
+  "owner": "{{OWNER}}",
+  "reserved_domains": [],
+  "refuse_personal": true,
+  "refuse_personal_data": true,
+  "main_ref": "origin/main"
+}
