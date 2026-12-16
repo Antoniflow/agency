@@ -12,9 +12,9 @@ For every question an agent asks the founder, the agent writes its predicted ans
 
 **Accuracy** is right divided by judged, per domain and per ISO week (`python3 .agency/agency.py stats --json`). Questions in the domain `production` (merges and releases) are reported apart, because a founder who agrees to most merges inflates accuracy without saying anything about taste.
 
-**Autonomy** follows from the same answers, read from the queue: a domain is earned at five consecutive `right` verdicts from the founder's own channel, one of them asked blind, with the lower end of the 95 % Wilson interval of its counted answers at 0.5 or more; one `wrong` from any channel, a wrong audit or one decision the founder undoes resets it; about one decision in five is audited, at random. Reserved domains never unlock.
+**Autonomy** follows from the same answers, read from the queue: a domain is earned at five consecutive `right` verdicts from the founder's own channel, at least two of them asked blind, with the lower end of the 95 % Wilson interval of its counted answers at 0.5 or more; one `wrong` from any channel, a wrong audit or one decision the founder undoes resets it; about one decision in five is audited, at random. An audit offers two answers, the decision and "No, not this"; any other words count as "No", and no session judges them. Which open questions are blind is shown to the founder, never to the agent, and a blind question the agent withdraws counts as a miss. Reserved domains never unlock.
 
-**Baselines** (`stats`): on questions answered by a click among offered answers, the accuracy of a uniform guess among them; accuracy on blind questions against accuracy with the prediction shown; and questions and decisions per ISO week.
+**Baselines** (`stats`): on questions answered by a click among offered answers, the accuracy of a uniform guess among them and of always giving each domain's most frequent answer, next to the agent's (a founder who says yes to almost everything makes the majority baseline high, and the agent has to beat that one, not chance); in the domains that can be earned, accuracy on blind questions against accuracy with the prediction shown; and questions and decisions per ISO week.
 
 ## Observations so far
 
@@ -29,6 +29,8 @@ Source: the prediction ledgers and the decision queue of two private deployments
 | All other questions | 133 | 96 | 72.2 % |
 | of which reserved domains (money, legal, pricing, irreversible, one organisational) | 79 | 53 | 67.1 % |
 | of which other domains (product, design, growth, method, support, accounts) | 54 | 43 | 79.6 % |
+
+"Right" means the prediction matched the answer recorded. That version did not record whether an answer was a click, a bulk click or free words judged by the session, so an unknown share of those matches were judged by the agent itself. The difference between reserved and other domains is not significant at these sample sizes (Fisher exact test, two-sided p = 0.12).
 
 Excluding release questions, by ISO week:
 
@@ -47,10 +49,10 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 
 ## What these numbers cannot show
 
-1. **Selection.** The agent chooses what to ask. The rise from 57 % to 87 % coincides with a growing brain, but also with the agent learning which questions are worth asking, and with the founder learning the queue. These effects are not separated.
+1. **Selection.** The agent chooses what to ask. The rate went from 57 % to 87 % while the mix of domains asked also changed; the change of mix alone could move that rate. Over the same weeks the agent learned which questions are worth asking and the founder learned the queue. These effects are not separated, so the rise is not evidence that the brain improved.
 2. **Self-judging.** 115 of 307 answers in deployment 1 were free text, scored by the session that asked. Those verdicts are the weakest in the ledger.
 3. **Bulk acceptance.** The panel had a "follow the recommendations" button for non-reserved questions. One click accepts several predictions at once; in these deployments it cannot be told apart from individual clicks. From this version on, every verdict records its channel (`panel`, `terminal`, `bulk`, `chat`, `script`, `judged`), only one click or a terminal no Claude Code process started extends a streak, and about one question in five is asked blind.
-4. **No baseline.** These deployments had no period without Agency, no chance baseline and no blind questions. This version reports chance and blind against shown in `stats`; a period without Agency and a comparison with an agent that predicts without a brain are still to run.
+4. **No baseline.** These deployments had no period without Agency, no chance baseline and no blind questions. This version reports chance, each domain's majority answer, and blind against shown within the domains that can be earned, in `stats`; a period without Agency and a comparison with an agent that predicts without a brain are still to run.
 5. **Small samples.** Weekly counts are between 6 and 61 judgements; per-domain counts between 1 and 32.
 
 ## What we will measure next

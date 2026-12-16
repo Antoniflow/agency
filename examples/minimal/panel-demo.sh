@@ -33,7 +33,7 @@ echo "- $(d 4) | checked the refund flow | Rules: V-2" >> .claude/skills/review/
 # The back-end rules grew past their cap (Health shows it as needing Mara).
 python3 -c "import sys;open(sys.argv[1],'a').write(''.join('- B-%d. Fictional rule about invoices, kept long on purpose to pass the cap of the demo.\n' % i for i in range(1, 140)))" .claude/skills/back-end/RULES.md
 
-# Copy predictions right in a row, one of them asked blind: copy is earned.
+# Copy predictions right in a row, two of them asked blind: copy is earned.
 earned() { $A domains --json | python3 -c 'import json,sys; sys.exit(0 if any(r["domain"]=="copy" and r["earned"] for r in json.load(sys.stdin)["domains"]) else 1)'; }
 while IFS='|' read -r q p; do
   earned && break

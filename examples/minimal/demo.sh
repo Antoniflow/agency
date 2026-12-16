@@ -39,7 +39,7 @@ ask "Empty invoice list says?" "No invoices yet" "No invoices yet"
 ask "Button to remind a client?" "Send reminder" "Send reminder"
 ask "Button to close the editor?" "Done" "Done"
 
-# Five right in a row, but one miss before: not enough evidence yet (or none of the five was asked blind).
+# Five right in a row, but one miss before: not enough evidence yet (or fewer than two of the five were asked blind).
 set +e
 step $A decide copy "Label of the cancel link?" --decision "Cancel" --undo "Back to Close"
 set -e

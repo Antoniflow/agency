@@ -127,7 +127,7 @@ if bad:
     sys.exit(1)
 PY
 
-# A domain is earned by the owner's own answers: five rights in a row, one of them blind, a bound over 0.5.
+# A domain is earned by the owner's own answers: five rights in a row, two of them blind, a bound over 0.5.
 earn copy && ok || ko "copy is earned by the owner's answers at a terminal"
 expect 2 "production can never be decided alone" $A decide production "Merge it?" --decision "Merged" --undo "Revert"
 expect 2 "a price is never decided alone, whatever the domain" $A decide copy "Button label: Pro at 12 per month?" --decision "Pro, 12 a month" --undo "Old label"
