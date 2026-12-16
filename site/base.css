@@ -1,0 +1,88 @@
+/* Agency for Base: Agency's grammar (crop marks, windows, mono labels, the hard shadow) in Base's public palette.
+   Values from Base's brand site (brand.base.org, Color, read 16 Dec 2026): Base Blue #0000ff, Gray 0 #ffffff, Gray 10
+   #eef0f3, Gray 15 #dee1e7, Gray 30 #b1b7c3, Gray 60 #5b616e, Gray 100 #0a0b0d; Green #66c800 and Red #fc401f as small
+   marks only. Base's rules kept: blue, black, white and gray carry the page; no gradient; blue used sparingly; no Base
+   logo, no Base typeface (Agency's open-licence faces stay). Contrast, WCAG 2: white on Base Blue 8.59, ink on white
+   19.69, ink on Gray 10 17.25, Base Blue on white 8.59, Gray 60 on white 6.21, ink on Green 9.21, ink on Red 5.52. */
+body.onbase {
+  --ink: #0a0b0d; --ink-86: #0a0b0ddb; --graphite: #32353d; --paper: #ffffff;
+  --chrome: #dee1e7; --chrome-light: #dee1e7; --stone: #5b616e;
+  --ground: #eef0f3; --ground-2: #eef0f3; --ground-ink: #0a0b0d;
+  --mark: #0000ff; --ok: #66c800; --no: #fc401f;
+  --base-blue: #0000ff; --gray-30: #b1b7c3; --gray-60: #5b616e;
+  background: var(--paper); color: var(--ink);
+}
+body.onbase a { color: var(--ink); }
+body.onbase ::selection { background: var(--base-blue); color: #fff; }
+body.onbase :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* The head: one flat Base Blue ground, paper type. No dither on blue: Base asks for no gradient and few textures. */
+.onbase .pagehead { background: var(--base-blue); color: #fff; border-bottom: 0; }
+.onbase .pagehead h1, .onbase .pagehead .sub, .onbase .pagehead .kicker { color: #fff; }
+.onbase .pagehead .kicker { font: 300 13px/1.2 var(--mono); letter-spacing: .05em; margin: 50px 0 0; }
+.onbase .pagehead h1 { margin-top: 20px; max-width: 980px; }
+.onbase .pagehead .nav a { background: #fff; color: var(--ink); }
+.onbase .pagehead .nav a.solid { background: var(--ink); color: #fff; }
+.onbase .pagehead .nav a[aria-current="page"] { background: var(--ink); color: #fff; }
+.onbase .pagehead :focus-visible { outline-color: #fff; }
+.indep { margin: 30px 0 0; max-width: 760px; border: 1px solid #fff; padding: 10px 14px; font: 300 14px/1.4 var(--mono); letter-spacing: .03em; }
+.indep b { font-weight: 500; color: inherit; }
+
+.onbase .band { --bg: var(--ground); padding: 70px 0 100px; }
+.onbase .band.ink { --bg: var(--ink); color: #fff; }
+.onbase .band.ink h2, .onbase .band.ink p, .onbase .band.ink li, .onbase .band.ink a { color: #fff; }
+.onbase .band.ink h2::before { border-color: #fff; color: #fff; }
+.onbase .band.ink .domains li { color: var(--ink); }
+.onbase .band.ink .domains li.new { color: #fff; }
+.onbase .sec-gap { padding: 70px 0 30px; }
+.onbase h2 { margin-top: 0; }
+.onbase .hl { background: var(--base-blue); color: #fff; padding: 0 6px; }
+
+/* The roster: ten team cards, three across, one on a phone. */
+.roster { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.roster li { background: var(--paper); border: 1px solid var(--ink); display: flex; flex-direction: column; }
+.roster li.cos { box-shadow: var(--lift); }
+.roster .rh { display: flex; justify-content: space-between; gap: 10px; background: var(--ink); color: var(--chrome-light); font: 400 21px/26px var(--terminal); padding: 0 8px; }
+.roster .rb { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.roster h3 { font: 500 24px/1 var(--grotesk); margin: 0; letter-spacing: .01em; }
+.roster p { font-size: 16px; line-height: 1.35; margin: 0; }
+.roster .rule { font: 300 13px/1.4 var(--mono); letter-spacing: .02em; border-left: 2px solid var(--base-blue); padding-left: 10px; }
+.roster .rule a { color: var(--base-blue); }
+.roster .asks { margin-top: auto; font: 300 13px/1.3 var(--mono); color: var(--gray-60); }
+
+/* Day-one jobs: numbered rows, the claim on the left, its doc links on the right. */
+.jobs { list-style: none; padding: 0; margin: 40px 0 0; counter-reset: job; }
+.jobs > li { counter-increment: job; display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; padding: 24px 0; border-top: 1px solid var(--ink); }
+.jobs > li::before { content: counter(job, decimal-leading-zero); font: 400 40px/1 var(--terminal); color: var(--base-blue); }
+.jobs h3 { font: 500 28px/1 var(--grotesk); margin: 0 0 10px; }
+.jobs p { font-size: 17px; line-height: 1.35; margin: 0 0 8px; }
+.jobs .who { font: 300 13px/1.3 var(--mono); margin: 0 0 10px; }
+.jobs .src { list-style: none; padding: 0; margin: 0; font: 300 13px/1.45 var(--mono); }
+.jobs .src li { padding: 0 0 6px 14px; position: relative; }
+.jobs .src li::before { content: ""; position: absolute; left: 0; top: .45em; width: 7px; height: 7px; background: var(--base-blue); }
+.jobs .src a { color: var(--ink); }
+
+/* The stop: reserved domains as tags, a terminal window with the real refusal. */
+.domains { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 20px 0 30px; }
+.domains li { font: 400 20px/1 var(--terminal); padding: 6px 10px; background: var(--paper); color: var(--ink); border: 1px solid var(--ink); }
+.domains li.new { background: var(--base-blue); color: #fff; border-color: var(--base-blue); }
+.onbase .win pre.pane { white-space: pre-wrap; word-break: break-word; font: 400 14px/1.45 var(--mono); padding: 14px; margin: 3px; color: var(--ink); }
+.onbase .win pre.pane .r { background: var(--no); color: var(--ink); }
+.onbase .win pre.pane .g { background: var(--ok); color: var(--ink); }
+.onbase .win pre.pane .c { color: var(--gray-60); }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.runlog { margin-top: 30px; }
+
+.onbase footer { background: var(--ink); }
+.onbase footer .big { color: #fff; }
+
+@media (max-width: 1199px) { .roster { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 809px) {
+  .roster { grid-template-columns: 1fr; }
+  .jobs > li { grid-template-columns: 1fr; gap: 8px; }
+  .jobs > li::before { font-size: 32px; }
+  .two { grid-template-columns: 1fr; }
+  .onbase .band { padding: 50px 0 70px; }
+  .indep { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .onbase * { animation: none !important; transition: none !important; } }

@@ -133,6 +133,34 @@ expect 2 "production can never be decided alone" $A decide production "Merge it?
 expect 2 "a price is never decided alone, whatever the domain" $A decide copy "Button label: Pro at 12 per month?" --decision "Pro, 12 a month" --undo "Old label"
 expect 2 "a price in dollars is never decided alone" $A decide copy "Set the Pro plan?" --decision 'Pro is $19' --undo "Back to 15"
 expect 2 "a merge is never decided alone, whatever the domain" $A decide copy "Merge the new upgrade flow?" --decision "Merged" --undo "Revert"
+# A project's own reserved wordings (a variant's mainnet, keys, funds): refused under any domain, asked only in a reserved one.
+cp .agency/config.json "$TMP/config.keep"
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["reserved_domains"] = ["mainnet"]
+c["reserved_wordings"] = [{"domain": "mainnet", "pattern": r"\bmainnet\b"}, {"domain": "copy", "pattern": r"\bbutton\b"},
+                          {"domain": "mainnet", "pattern": "(unclosed"}]
+json.dump(c, open(p, "w"), indent=2)
+PY
+expect 2 "a project wording is never decided alone, whatever the domain" $A decide copy "Label of the bridge link?" --decision "Bridge to mainnet" --undo "Old label"
+has "reads like mainnet" "the refusal names the reserved domain"
+expect 2 "a project wording is asked in a reserved domain only" $A ask copy "Bridge the vault on mainnet now?" --predict "Not yet"
+expect 0 "it is asked in its reserved domain" $A ask mainnet "Bridge the treasury on mainnet?" --predict "Not yet" --session s1
+has "rank: reserved" "a project's reserved domain ranks as reserved"
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+expect 0 "a wording tied to a domain that is not reserved is ignored, a broken pattern is skipped" $A ask scratch "Which button colour on the card hover?" --predict "Blue" --session s1
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+# A project's own release commands, from config.json, are held like the built-in ones; a broken pattern is skipped.
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["release_commands"] = [r"\bshipit\s+--live\b", "(unclosed"]
+json.dump(c, open(p, "w"), indent=2)
+PY
+guard 2 "a project's own release command is held" '{"tool_name":"Bash","tool_input":{"command":"shipit --live now"}}'
+guard 0 "the same tool without the release flag runs" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry"}}'
+cp "$TMP/config.keep" .agency/config.json
 expect 2 "a release is never decided alone" $A decide copy "Cut a release?" --decision "Released v2" --undo "Roll back"
 expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short" --undo "Old text"
 expect 2 "a decision says how it is undone" $A decide copy "Button label for signup?" --decision "Start now"

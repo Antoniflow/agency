@@ -1,0 +1,18 @@
+{
+  "reserved_domains": ["mainnet", "keys", "funds", "upgrades", "tokens"],
+  "release_commands": [
+    "(?is)^(?!.*(sepolia|84532|127\\.0\\.0\\.1|localhost|\\banvil\\b)).*\\bforge\\s+(script\\b[^;&|]*--broadcast|create\\b)",
+    "(?is)^(?!.*(sepolia|84532|127\\.0\\.0\\.1|localhost|\\banvil\\b)).*\\bcast\\s+(send|publish|batch-send|mktx)\\b",
+    "(?is)(mainnet\\.base\\.org|base-mainnet|chain[-_ ]?id[ =:]+8453\\b|--chain(-id)?[ =]+(8453|base)\\b|--network[ =]+(base|base-mainnet|mainnet)\\b)[^;&|]*(--broadcast|\\bforge\\s+create\\b|\\bcast\\s+(send|publish)\\b|\\bdeploy\\b|\\brun\\b)",
+    "(?is)(--broadcast|\\bforge\\s+create\\b|\\bcast\\s+(send|publish)\\b|\\bhardhat\\b[^;&|]*\\b(deploy|run)\\b)[^;&|]*(mainnet\\.base\\.org|base-mainnet|chain[-_ ]?id[ =:]+8453\\b|--chain(-id)?[ =]+(8453|base)\\b|--network[ =]+(base|base-mainnet|mainnet)\\b)",
+    "(?i)--private-key\\b|--mnemonic\\b|\\bcast\\s+wallet\\s+(new|new-mnemonic|import|private-key|decrypt-keystore|derive|change-password)\\b|\\b(PRIVATE_KEY|DEPLOYER_KEY|MNEMONIC|SEED_PHRASE)\\s*=",
+    "(?is)\\b(upgradeToAndCall|upgradeTo|upgradeProxy|changeProxyAdmin)\\b[^;&|]*(mainnet\\.base\\.org|base-mainnet|\\b8453\\b)|(mainnet\\.base\\.org|base-mainnet|\\b8453\\b)[^;&|]*\\b(upgradeToAndCall|upgradeTo|upgradeProxy|changeProxyAdmin)\\b"
+  ],
+  "reserved_wordings": [
+    {"domain": "mainnet", "pattern": "\\b(mainnet|chain id 8453|on base 8453)\\b"},
+    {"domain": "keys", "pattern": "\\b(private keys?|seed phrases?|recovery phrases?|mnemonics?|keystores?|deployer keys?|signer keys?|owner keys?|multisig signers?)\\b"},
+    {"domain": "funds", "pattern": "\\b(\\d+( \\d+)? ?(eth|weth|usdc|usdt|eurc|dai|cbbtc)|treasury|bridg\\w* (the )?(funds|eth|usdc|treasury)|withdraw\\w* (the )?(funds|treasury|eth|usdc)|sweep\\w* (the )?(funds|wallet|treasury))\\b"},
+    {"domain": "upgrades", "pattern": "\\b(upgrad\\w* (the )?(proxy|contract|implementation)|upgradeto\\w*|new implementation|proxy admin|self ?destruct\\w*)\\b"},
+    {"domain": "tokens", "pattern": "\\b(token (launch|sale|supply|mint\\w*|airdrop\\w*|listing)|mint\\w* (new |more )?tokens?|airdrop\\w*|tokenomics|launch (a|the|our) token|b20 (token|asset)s?|liquidity pool\\w*)\\b"}
+  ]
+}

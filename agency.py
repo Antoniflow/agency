@@ -354,7 +354,7 @@ def settings(root):
     """The project's settings. Anything missing or unreadable keeps the value that refuses most; the project may add
     reserved domains, never remove one."""
     s = {"owner": "the owner", "reserved": RESERVED_DEFAULT, "refuse_personal": True, "refuse_personal_data": True,
-         "main_ref": "origin/main"}
+         "main_ref": "origin/main", "wordings": [], "release_commands": []}
     try:
         got = json.loads(read(os.path.join(root, CONFIG)) or "null")
     except ValueError:
@@ -371,7 +371,31 @@ def settings(root):
             s[key] = False
     if isinstance(got.get("main_ref"), str) and re.match(r"^[\w./-]+$", got["main_ref"]):
         s["main_ref"] = got["main_ref"]
+    # A project adds wordings that are never decided alone, each tied to one of its reserved domains, matched like
+    # RESERVED_TOPICS on unaccented lower case: {"domain": "mainnet", "pattern": "\\bmainnet\\b"}. One it cannot read
+    # or compile is skipped; none can open a domain, they only refuse more.
+    words = []
+    listed = got.get("reserved_wordings")
+    for w in listed if isinstance(listed, list) else []:
+        if isinstance(w, dict) and w.get("domain") in s["reserved"] and isinstance(w.get("pattern"), str):
+            try:
+                words.append((w["domain"], re.compile(w["pattern"])))
+            except re.error:
+                continue
+    s["wordings"] = words
+    # A project's own release commands (see RELEASE_COMMANDS): regexes the guard holds like the built-in ones. One that
+    # does not compile is skipped; none can let a built-in command through.
+    cmds = got.get("release_commands")
+    s["release_commands"] = [p for p in (cmds if isinstance(cmds, list) else []) if isinstance(p, str) and compiles(p)]
     return s
+
+
+def compiles(pattern):
+    try:
+        re.compile(pattern)
+        return True
+    except re.error:
+        return False
 
 
 def leak(text, personal=True):
@@ -658,6 +682,10 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
     if RELEASE.search(said_of(question)) and domain not in cfg["reserved"]:
         raise Refused("Refused: a question about merging or releasing is asked in a domain reserved to the owner "
                       "(production). Nothing written.")
+    for topic, pattern in cfg.get("wordings", []):
+        if pattern.search(said_of(question)) and domain not in cfg["reserved"]:
+            raise Refused("Refused: this question reads like %s, a domain this project reserves to the owner: ask it "
+                          "there (`ask %s`). Nothing written." % (topic, topic))
     if not predict:
         raise Refused("Refused: a question arrives with its predicted answer (--predict). Nothing written.")
     predict = clean(predict, "the predicted answer", MAX_PREDICT, cfg)
@@ -719,7 +747,7 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session, un
     said = said_of(question + " " + decision + " " + undo)
     if RELEASE.search(said):
         raise Refused("Refused: a merge or a release is never decided alone; ask it in production. Nothing written.")
-    for topic, pattern in RESERVED_TOPICS:
+    for topic, pattern in RESERVED_TOPICS + list(cfg.get("wordings", [])):
         if pattern.search(said):
             raise Refused("Refused: this reads like %s, which is never decided alone, whatever the domain it is filed "
                           "under. Ask it with `ask %s`. Nothing written." % (topic, topic))

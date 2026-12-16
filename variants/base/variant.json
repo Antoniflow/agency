@@ -1,0 +1,19 @@
+{
+  "name": "Agency for Base",
+  "kind": "variant",
+  "tagline": "A harness for founders building on Base: ten teams that read the Base docs first, Sepolia first, mainnet always yours.",
+  "author": "Antoniflow",
+  "base": "Antoniflow/agency",
+  "base_version": "0.1.0",
+  "version": "0.1.0",
+  "changes": [
+    "Ten teams for a Base product, each with rules, a log and a memory where every line links the Base docs",
+    "Mainnet, keys, funds, upgrades and tokens are reserved domains: they never unlock",
+    "The guard holds mainnet deploys, transactions and private keys until the founder says yes",
+    "Sepolia first: a deploy or a transaction that does not name Base Sepolia or a local node is held",
+    "Independent: Base and Coinbase did not make, review or endorse it"
+  ],
+  "homepage": "",
+  "keeps_guardrails": true,
+  "install": "python3 ~/.agency/variants/base/install.py --owner \"<name>\""
+}

@@ -154,7 +154,7 @@ Three caveats go with that table. A founder has several domains: with six, each 
 
 After a domain is earned, the audits keep checking. The wrong decisions applied before an audit catches one follow a geometric law with mean (1 - 1/5) / (1/5) = 4, whatever the agent's accuracy: in 10.7 % of earnings ten or more pass, in 1.2 % twenty or more. Per 100 decisions taken alone, that is 40 wrong ones at 50 % accuracy and 8 at 90 %. A revoked domain can be earned again, so over a long run the total has no bound; the numbers are per earning. Each of those decisions is shown to the founder with its undo, and an undo revokes the domain at once; the simulation leaves undos out.
 
-`money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one. In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
+`money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one, and may name wordings that are never decided alone under any domain, each tied to one of its reserved domains (`reserved_wordings`). In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
 
 ## One queue, many sessions
 
@@ -214,6 +214,8 @@ Agency is meant to be forked. A fork that declares itself is listed next to the 
 
 Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+A variant can also live in this repository with its own installer. The first is [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
+
 ## Repository
 
 | Path | What it is |
@@ -222,7 +224,9 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
 | [`examples/minimal/`](examples/minimal) | A fictional founder's brain, a scripted tour and the panel on a fictional week |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (273 checks) |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (283 checks) |
+| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room |
+| [`variants/base/`](variants/base) | Agency for Base, an independent variant for founders building on Base, with its own installer |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |
 | [`tools/variants.py`](tools/variants.py) | Lists the forks and the `agency-variant` repositories for the page, once a week |
