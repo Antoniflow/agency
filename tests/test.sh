@@ -405,6 +405,15 @@ s=[p for p in d["open"] if p["id"]=="signup"][0]
 assert [x["title"] for x in s["steps"]][-2:]==["Check the error message","Ship"], s["steps"]
 assert s["steps"][0]["end"]-s["steps"][0]["start"]==3000 and 0<s["estimate"]["ratio"]<0.95, s
 ' "$OUT" && ok || ko "projects: shared end, lots, point before the release, estimate: $OUT"
+# A card follows the session doing the work, wherever its code is: the brief's board commands carry this repository's
+# full path, so a session working in a separate code repository (or one that moved there) still writes the same card.
+OUT="$(echo '{}' | $A hook session-start)"
+has "The card follows whichever session does the work" "the brief says the card follows the session, not a folder"
+BOARD="$(python3 -c 'import re,sys; m=re.search(r"As it moves: (python3 .*?) project step", sys.argv[1]); print(m.group(1) if m else "")' "$OUT")"
+git init -q -b main "$TMP/code"
+(cd "$TMP/code" && eval "$BOARD project step billing-api 1 doing --news 'Endpoints built in the code repository'") >/dev/null 2>&1 && ok || ko "the brief's board command works from another repository: $BOARD"
+$A project list --json | grep -q 'Endpoints built in the code repository' && ok || ko "the card took the news written from another repository"
+guard 0 "the board's full-path command" "$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]+" project step billing-api 1 doing"}}))' "$BOARD")"
 for n in 2 3 4; do $A project step signup $n done >/dev/null; done
 expect 0 "done once every step is done" $A project done signup
 grep -q '"build": \[' "$(git rev-parse --git-common-dir)/agency-projects.json" && ok || ko "a measured build time is kept"

@@ -72,6 +72,7 @@ import math
 import os
 import re
 import secrets
+import shlex
 import shutil
 import subprocess
 import sys
@@ -1471,6 +1472,9 @@ def brief(root, session=""):
     if not enabled(root) or not raw.strip() or len(raw.encode("utf-8")) > BRAIN_HARD_CAP:
         return ""
     o, run = cfg["owner"], "python3 %s" % SELF
+    # The card is written by the session doing the work, wherever its code and folder are: the board's commands carry
+    # the full path of this repository, so they work from a separate code repository or a moved session too.
+    board = "python3 %s --root %s" % (shlex.quote(os.path.join(root, SELF)), shlex.quote(root))
     sess = " --session %s" % session if session else ""
     try:
         by = fold(events(os.path.join(common_dir(root), QUEUE_FILE), QID), cfg)
@@ -1515,9 +1519,11 @@ def brief(root, session=""):
         "team's file in .claude/agents/), never a general agent for work that has a team. If a session cannot be "
         "opened, do not fall back silently to agents inside this session: propose one card per session and say so to "
         "%s in one line. As it moves: %s project step <id> <n> doing|waiting|done [--news \"<one sentence>\"], and "
-        "%s project done <id> at the end. A small task, or one that touches the same files as the change under way, "
-        "stays in this session and is never written there."
-        % (o, run, o, run, run),
+        "%s project done <id> at the end. The card follows whichever session does the work, wherever its code and "
+        "folder are: these commands carry this repository's full path, so they work as written from another "
+        "repository or folder, and a session that takes the work over writes the same card. A small task, or one that "
+        "touches the same files as the change under way, stays in this session and is never written there."
+        % (o, board, o, board, board),
         "In every agent brief, one more line and nothing else: \"If you are blocked or unsure: %s room ask <you> <team> "
         "\\\"<question>\\\"; read 'Already written'; if the output says TO WAKE, the question is asked: keep working, the "
         "team will be woken without you and its answer reads with %s room read <thread>. If you have the Agent tool you "
