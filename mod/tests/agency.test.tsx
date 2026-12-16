@@ -97,12 +97,13 @@ function snapshot() {
   }
 }
 
-type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number } }
+type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number }; root?: string }
 
 function engine(on: On, fake: Fake) {
   mock.clock(on, { now: 1_060_000 })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.cwd', () => ({ value: ROOT }))
+  on('session.root', () => ({ value: fake.root ?? ROOT }))
   on('command.register', () => ({ value: { command: 'agency' } }))
   on('ui.open', (_, e) => {
     fake.titles?.push(String(e.title))
@@ -110,17 +111,21 @@ function engine(on: On, fake: Fake) {
   })
   on('ui.panes', () => ({ value: [{ id: 'agency', title: 'Agency', isShown: true, isFocused: true, isPlaced: true }] }))
   on('ui.status', () => ({ value: undefined }))
-  on('fs.exists', (_, e) => ({ value: fake.installed && e.path === `${ROOT}/.agency/agency.py` }))
+  on('fs.exists', (_, e) => ({ value: fake.installed && e.path.endsWith('/.agency/agency.py') }))
   on('process.run', (_, e) => {
     const argv = [...e.argv]
     fake.argv.push(argv)
     const done = (stdout: string, exitCode = 0) => ({ value: { exitCode, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } })
     if (argv[0] === 'git' && argv.includes('--git-common-dir')) {
-      const common = fake.common ?? { stdout: `${ROOT}/.git\n`, exitCode: 0 }
+      const common = fake.common ?? { stdout: `${argv[2]}/.git\n`, exitCode: 0 }
       return done(common.stdout, common.exitCode)
     }
-    if (argv[0] === 'git') return done(`${ROOT}\n`)
-    if (argv.includes('state')) return done(JSON.stringify(snapshot()))
+    // git -C <dir> rev-parse --show-toplevel: the folder is its own top.
+    if (argv[0] === 'git') return done(`${argv[2]}\n`)
+    if (argv.includes('state')) {
+      const root = argv[argv.indexOf('--root') + 1]
+      return done(JSON.stringify({ ...snapshot(), project: (root ?? '').split('/').pop() }))
+    }
     if (argv.includes('write')) {
       const body = JSON.parse(e.init?.stdin ?? '{}') as Record<string, unknown>
       fake.writes.push(body)
@@ -244,4 +249,36 @@ test('displayName capitalises each word of the folder', async () => {
   expect(displayName('my_shop')).toBe('My Shop')
   expect(displayName('fernbill')).toBe('Fernbill')
   expect(paneTitle('/')).toBe('Agency')
+})
+
+test('the pane follows the session when it moves to another project: title, queue and clicks', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, titles: [] }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(fake.titles?.at(-1)).toBe('Agency · Shop')
+  expect(await ui.find({ type: 'Text', text: /^shop · / })).toBeDefined()
+
+  // A /cd, a host's directory change or a worktree move: the session's root is now agency-mode.
+  fake.root = '/code/agency-mode'
+  await ui.press({ key: 'refresh' })
+  expect(fake.titles?.at(-1)).toBe('Agency · Agency Mode')
+  const reads = fake.argv.filter(a => a[0] === 'python3' && a.includes('state'))
+  expect(reads.at(-1)?.[1]).toBe('/code/agency-mode/.agency/agency.py')
+  expect(await ui.find({ type: 'Text', text: /^agency-mode · / })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^shop · / })).toBeUndefined()
+
+  // A click now goes to agency-mode's queue, never to the project the session left.
+  await ui.press({ key: 'p-q1' })
+  const written = fake.argv.filter(a => a[0] === 'python3' && a.includes('write'))
+  expect(written.at(-1)?.[1]).toBe('/code/agency-mode/.agency/agency.py')
+  await ui.unmount()
+})
+
+test('without a project root, the pane reads the session directory', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, titles: [], root: '' }
+  engine(on, fake)
+  await opened($)
+  expect(fake.titles?.at(-1)).toBe('Agency · Shop')
+  expect(fake.argv.some(a => a[0] === 'python3' && a[1] === `${ROOT}/.agency/agency.py`)).toBe(true)
 })

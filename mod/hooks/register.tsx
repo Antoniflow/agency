@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Measure, Moment, Place, Snapshot, View } from '../types'
+import { here } from './here'
 import { paneTitle } from './name'
 import { pane, type Actions } from './view'
 
@@ -25,7 +26,7 @@ const MEASURE_MS = 5 * 60_000
 const READ_TIMEOUT_MS = 20_000
 const MEASURE_TIMEOUT_MS = 180_000
 
-let cwd = ''
+let locatedAt = ''
 let isReading = false
 let isMeasuring = false
 let measuredAt = 0
@@ -56,12 +57,26 @@ async function mainOf($: EngineInterface, dir: string, root: string): Promise<st
   return root
 }
 
-// Where the open project keeps Agency, read again when the session's folder changes.
+// Where the open project keeps Agency. The session's folder is read on every refresh, open and click; git is asked
+// again only when that folder changed, or while Agency is not found there yet.
 async function locate($: EngineInterface): Promise<View> {
-  const dir = cwd || (await $.session.cwd())
+  const dir = await here($)
+  const known = await read($, viewA)
+  if (dir === locatedAt && known.installed === true) return known
   const root = await rootOf($, dir)
+  const was = title
   title = paneTitle(await mainOf($, dir, root))
   const installed = await $.fs.exists(`${root}/.agency/agency.py`)
+  locatedAt = dir
+  const moved = known.root !== '' && known.root !== root
+  if (moved) {
+    // Another project: nothing of the last one stays on screen, and its measures are read again.
+    measuredAt = 0
+    await update($, measureA, () => null)
+    await update($, momentA, () => NO_MOMENT)
+  }
+  // An open pane takes the new title in place; a pane the person closed stays closed.
+  if (title !== was && (await isShown($))) void $.ui.open({ id: PANE, title })
   return update($, viewA, v => (v.root === root && v.installed === installed ? v : { ...EMPTY_VIEW, root, installed }))
 }
 
@@ -85,8 +100,7 @@ async function refresh($: EngineInterface) {
   if (isReading) return
   isReading = true
   try {
-    let v = await read($, viewA)
-    if (v.installed !== true) v = await locate($)
+    const v = await locate($)
     if (!v.installed) return
     const ran = await tool($, v.root, ['state'], { timeoutMs: READ_TIMEOUT_MS })
     if (ran.exitCode !== 0) {
@@ -146,8 +160,12 @@ async function tick($: EngineInterface) {
 
 // One click, written by agency.py as the browser panel writes it.
 async function click($: EngineInterface, body: Record<string, unknown>) {
-  const v = await read($, viewA)
-  if (!v.installed || (await read($, momentA)).busy) return
+  // The click goes to the project on screen only: when the session moved, the pane reads the new project instead.
+  const v = await locate($)
+  if (!v.installed || !v.snap || (await read($, momentA)).busy) {
+    if (v.installed && !v.snap) await refresh($)
+    return
+  }
   await update($, momentA, m => ({ ...m, busy: true }))
   let said = ''
   let isError = true
@@ -179,7 +197,6 @@ async function show($: EngineInterface) {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    cwd = e.cwd
     await $.command.register({ name: 'agency', description: 'Open Agency beside the chat: in progress, to decide, teams, learning' })
     const v = await locate($)
     if (v.installed) {
