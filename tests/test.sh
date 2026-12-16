@@ -212,10 +212,10 @@ import json, os, sys
 d = sys.argv[1]
 def user(text, ts): return json.dumps({"type": "user", "timestamp": ts, "message": {"role": "user", "content": text}})
 def bot(rid, ts, model, inp, out): return json.dumps({"type": "assistant", "requestId": rid, "timestamp": ts, "message": {"id": rid, "model": model, "usage": {"input_tokens": inp, "output_tokens": out}}})
-lines = [user("Add a filter for indoor pools", "2026-11-28T09:00:00Z"), bot("r1", "2026-11-28T09:01:00Z", "claude-sonnet-5-5", 1000000, 0),
+lines = [user("Add a filter for unpaid invoices", "2026-11-28T09:00:00Z"), bot("r1", "2026-11-28T09:01:00Z", "claude-sonnet-5-5", 1000000, 0),
          bot("r1", "2026-11-28T09:01:00Z", "claude-sonnet-5-5", 1000000, 0),
          user([{"type": "tool_result", "content": "ok"}], "2026-11-28T09:02:00Z"),
-         user("No, keep the list first", "2026-11-28T09:03:00Z"), user("Show the price per lesson", "2026-11-28T09:05:00Z"),
+         user("No, keep the list first", "2026-11-28T09:03:00Z"), user("Show the VAT on the PDF", "2026-11-28T09:05:00Z"),
          user("<system-reminder>x</system-reminder>", "2026-11-28T09:06:00Z"), user("ok go ahead", "2026-11-28T09:07:00Z"),
          user("Add the address to the e-mail", "2026-11-10T09:00:00Z")]
 open(os.path.join(d, "sess1.jsonl"), "w").write("\n".join(lines) + "\n")
@@ -263,7 +263,7 @@ BODY="{\"id\":\"$pq\",\"text\":\"Round\"}"
 [ "$(code -X POST -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 403 ] && ok || ko "a write without the key is refused"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$BODY" "$URL/api/answer")" = 200 ] && ok || ko "the owner answers from the panel"
 $A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["via"]=="panel" and x["verdict"]=="right", x' "$pq" && ok || ko "the panel answer is recorded, via panel, prediction right"
-rq="$($A ask pricing "Ten lessons for the price of nine?" --predict "Yes" --session s9 | head -1)"
+rq="$($A ask pricing "A yearly plan with two months free?" --predict "Yes" --session s9 | head -1)"
 RB="{\"id\":\"$rq\",\"text\":\"Yes\"}"
 RC="{\"id\":\"$rq\",\"text\":\"Yes\",\"confirm\":true}"
 [ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d "$RB" "$URL/api/answer")" = 409 ] && ok || ko "a reserved answer needs its own confirmation"

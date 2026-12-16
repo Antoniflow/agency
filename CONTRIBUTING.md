@@ -9,13 +9,13 @@ Agency is meant to be forked. This repository is the base; anyone can make their
 
    ```json
    {
-     "name": "Agency for agencies",
+     "name": "Agency for two founders",
      "kind": "variant",
-     "tagline": "One founder, many clients: each client gets its own brain and its own queue.",
+     "tagline": "Two founders, one product: each question goes to the founder who owns its domain.",
      "author": "your name or handle",
      "base": "Antoniflow/agency",
      "base_version": "0.1.0",
-     "changes": ["A brain per client", "Client approvals in the panel"],
+     "changes": ["A brain per founder", "Domains owned by one founder or the other"],
      "homepage": "https://your-page.example",
      "keeps_guardrails": true
    }

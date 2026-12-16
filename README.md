@@ -1,18 +1,18 @@
 <h1 align="center">Agency</h1>
 
 <p align="center">
-  <strong>A team of agents that learns to decide like its founder, from the founder's own words.</strong>
+  <strong>For the solo founder building a product with Claude Code: agents that learn how you decide, from your own words, and stop asking where they have proved it.</strong>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-You build alone. With [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon; what you cannot staff is the company around them. Agency is that company: it turns the main session into your chief of staff, gives your team a room to help itself before it interrupts you, and gives you one queue for the decisions that are yours. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
+You are building a product on your own. With [Claude Code](https://docs.claude.com/en/docs/claude-code/overview) you can staff a designer, a copywriter, a back-end engineer and a reviewer in an afternoon; what you cannot staff is the company around them. Agency is that company: it turns the main session into your chief of staff, gives your team a room to help itself before it interrupts you, and gives you one queue for the decisions that are yours. It keeps a **brain** of the founder's decision rules, written in the founder's own dated words; it attaches a **prediction** of the founder's answer to every question it asks; it scores each prediction against the real answer; and it grants the agent the right to decide alone **domain by domain**, only after five correct predictions in a row, and never in money, legal, pricing, production or anything irreversible. It is one Python file with no dependencies, it installs into any git repository in three commands, and it has run daily since November 2026 on two private software products built by one founder.
 
 ## The problem
 
-Alone with a team of agents, a founder becomes its bottleneck. Every agent stops to ask, the questions arrive one at a time across sessions, and the founder answers the same kind of question again and again: which wording, which screen, whether to merge. The agents do not remember how the founder decides, so the founder's time goes into repeating taste instead of making the few decisions only they can make. The obvious fix, letting the agent decide more, is unsafe without evidence that it decides the way the founder would.
+Building a product alone with a team of agents, the founder becomes its bottleneck. Every agent stops to ask: the label of a button, what an empty screen shows, whether the free plan gets exports, whether to merge. The questions arrive one at a time across sessions, and the founder answers the same kind of question again and again. The agents do not remember how the founder decides, so the founder's time goes into repeating product taste instead of the calls only a founder makes: who the product is for, what it costs, when it launches. The obvious fix, letting the agent decide more, is unsafe without evidence that it decides the way the founder would.
 
 ## The solution
 
@@ -27,7 +27,7 @@ Python 3.8 or later, git, macOS or Linux. Nothing else.
 gh repo clone Antoniflow/agency ~/.agency
 
 # 2. Install it into any git repository, naming whose decisions it learns
-cd your-project
+cd your-product
 python3 ~/.agency/agency.py init --owner "Your name"
 
 # 3. Check the wiring, then work in Claude Code as usual
@@ -85,9 +85,9 @@ Agency is built around six ideas:
 Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [fictional example](examples/minimal/brain.md):
 
 ```
-- [rule] (2026-12-02) The parent books a lesson in under a minute. "one minute, from the app icon to the confirmation"
+- [rule] (2026-12-02) A new user sends a first invoice in under two minutes. "two minutes, from sign-up to a sent invoice"
 - [taste] (2026-12-01) Shorter text wins over complete text. "cut it in half"
-- [proof] (2026-12-09) The calendar view converts better than the list view, so it stays. "the numbers win"
+- [proof] (2026-12-09) The "money owed" dashboard keeps more new users than the invoice list, so it stays the home screen. "the numbers win"
 ```
 
 The core (`.agency/brain.md`) holds what is true for all work and is sent by the `SessionStart` hook, with the instructions that make the session a chief of staff. Domain detail lives in annexes read only when the work touches that domain. A line older than 60 days is sent marked "reconfirm". A `proof` line, a real measurement that contradicted a taste, wins over the taste. Above 18 KB the brain is not sent at all: a brain that grows without pruning stops working loudly rather than slowly.

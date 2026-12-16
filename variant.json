@@ -1,7 +1,7 @@
 {
   "name": "Agency",
   "kind": "base",
-  "tagline": "The base: a team of agents that learns to decide like its founder.",
+  "tagline": "The base: agents that learn how a solo founder decides while the founder builds the product.",
   "author": "Antoniflow",
   "base": "Antoniflow/agency",
   "base_version": "0.1.0",
