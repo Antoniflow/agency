@@ -17,14 +17,26 @@ The decision queue (everything that waits for the owner, in one place)
   score <id> [--verdict right|wrong]                     write the prediction line in .agency/predictions.md
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
-  panel [--port <n>] [--no-open]                         the owner's panel in the browser, on this machine only
+  panel [--port <n>] [--no-open] [--transcripts <dir>]   the owner's panel in the browser, on this machine only
   deliver --session <id>                                 answers not yet delivered to that session
+
+Big projects (the panel's In progress tab; a small task is never written here)
+  project open <id> "<title>" --step "<kind>:<title>"... [--in <project>] [--shared] [--no-ship]
+  project step <id> <n> todo|doing|waiting|done [--left <minutes>] [--news "<one sentence>"]
+  project point <id> "<one more thing not to forget>"
+  project done <id>                                      refused while a step of the project or its lots remains
+  project list [--json]
+    kinds: build, review, merge, check, test, ship, other, point; a leading + means done at the same time as the
+    step before. --in makes a lot of a project; --shared gives it the steps paid once for all its lots.
 
 Learning
   domains [--json]                                       streak per domain, earned or not, reserved or not
   stats [--json]                                         prediction accuracy by domain and by ISO week
   scores [--json]                                        behaviours to reinforce, keep or rewrite (.agency/scores.md)
   search <word> [<word>...]                              what the project already knows, before solving anew
+  bet add <name> --hypothesis "..." --know "..." --undo "..." [--signal "..."]   a new idea, written before it is tried
+  bet set <name> proposed|held|learned|dropped | bet list [--json]
+  settings [--autonomy 1|2|3] [--auto-open on|off] [--reviewed]   this clone's team upkeep level and panel at start
 
 The room (teams staff each other; trial)
   room ask <from> <team> "<question>"                    prints "Already written" or "TO WAKE: <team> (thread tN)"
@@ -41,6 +53,7 @@ Claude Code hooks (wired by init)
 
 Exit 0: done. Exit 2: refused, nothing written. Exit 3: room ask found nothing written, a team is to wake.
 Rules: .agency/CHARTER.md. Test clock: AGENCY_TODAY=YYYY-MM-DD, AGENCY_NOW=<epoch seconds>.
+Transcripts read for the Teams measures: AGENCY_TRANSCRIPTS=<dir>, else ~/.claude/projects/<this repository>/.
 """
 import fcntl
 import glob
@@ -995,12 +1008,29 @@ def room_cmd(root, cfg, args, opts):
 
 # Brief and hooks ------------------------------------------------------------------------------------------------------
 
-def enabled(root):
+def read_state(root):
+    """This clone's switches (agency-state.json in the git common folder): on or off, autonomy, panel at start."""
     try:
         state = json.loads(read(os.path.join(common_dir(root), STATE_FILE)) or "{}")
     except (ValueError, Refused):
-        return True
-    return state.get("enabled", True) is not False
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
+def write_state(root, **changes):
+    path = os.path.join(common_dir(root), STATE_FILE)
+    with Lock(path):
+        state = read_state(root)
+        state.update(changes)
+        tmp = "%s.%d" % (path, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(state, f, sort_keys=True)
+        os.replace(tmp, path)
+    return state
+
+
+def enabled(root):
+    return read_state(root).get("enabled", True) is not False
 
 
 def brain_text(root, cfg):
@@ -1017,6 +1047,26 @@ def brain_text(root, cfg):
 def last_report(root):
     dates = re.findall(r"^## (\d{4}-\d{2}-\d{2})", read(os.path.join(root, REPORTS)), re.M)
     return max(dates) if dates else ""
+
+
+def upkeep_line(root):
+    """Autonomy level 3: once a week, the session prepares the safe team upkeep alone, in one draft pull request."""
+    try:
+        state = read_state(root)
+        if autonomy_of(state) < 3:
+            return ""
+        last = str(state.get("last_review") or "")
+        if last and age(last, today()) < REVIEW_DAYS:
+            return ""
+        safe = [s for s in teams_data(root)["signals"] if s["safe"]]
+        if not safe:
+            return ""
+        write_state(root, last_review=today())
+    except Exception:
+        return ""
+    return ("Automatic upkeep is on (autonomy 3) and due: prepare, alone, in one draft pull request, the safe team "
+            "upkeep below; never merge it, never change what a rule says, never create or delete an agent.\n" +
+            "\n".join("   - %s: %s" % (s["team"], s["fix"]) for s in safe[:6]))
 
 
 def brief(root, session=""):
@@ -1059,6 +1109,11 @@ def brief(root, session=""):
         "When a sourced voice (a domain expert, a measured number) contradicts the brain, tell %s in one line before "
         "applying the brain. A real measurement beats a taste." % o,
         "Before looking for a solution to a problem: %s search <words>." % run,
+        "When a big piece of work starts (several steps, or several lots built side by side), write it for %s's panel: "
+        "%s project open <id> \"<title>\" --step \"build:<what>\" --step \"check:<what>\" (lots: --in <project>; "
+        "the project made of lots takes --shared). Then %s project step <id> <n> doing|waiting|done [--news \"<one "
+        "sentence>\"] as it moves, and %s project done <id> at the end. A small task is never written there."
+        % (o, run, run, run),
         "In every agent brief, one more line and nothing else: \"If you are blocked or unsure: %s room ask <you> <team> "
         "\\\"<question>\\\"; read 'Already written'; if the output says TO WAKE, the question is asked: keep working, the "
         "team will be woken without you and its answer reads with %s room read <thread>. If you have the Agent tool you "
@@ -1079,6 +1134,9 @@ def brief(root, session=""):
                                 "due.") if due else ""))
     steps.append("When feedback from %s teaches something about how they decide, propose the brain line (their words, "
                  "dated) in the session's pull request. Nothing from another project." % o)
+    upkeep = upkeep_line(root)
+    if upkeep:
+        steps.append(upkeep)
     out = ["# Agency mode: %s's chief of staff" % o, "",
            "Agency mode is on for this repository (rules: %s). In the main session you act as %s's chief of staff. "
            "Nothing is added to the verification of a change, and a delegated agent receives only the one line given "
@@ -1131,6 +1189,11 @@ def hook(root, which):
         if not SESSION.match(session or "x"):
             session = ""
         text = brief(root, session) if which == "session-start" else turn_note(root, session)
+        if which == "session-start" and enabled(root) and read_state(root).get("auto_open") is True:
+            try:
+                open_panel_once(root)
+            except Exception:
+                pass
         if text:
             event = "SessionStart" if which == "session-start" else "UserPromptSubmit"
             print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
@@ -1255,16 +1318,736 @@ def cmd_doctor(root):
 
 
 def cmd_switch(root, on):
-    path = os.path.join(common_dir(root), STATE_FILE)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump({"enabled": on, "since": today()}, f)
+    write_state(root, enabled=on, since=today())
     print("Agency is %s for this clone. Sessions opened from now on follow." % ("on" if on else "off"))
     return 0
 
 
+# Big projects ---------------------------------------------------------------------------------------------------------
+# What the owner's sessions are building, one card per big project, with a bar and the time left. One file in the git
+# common folder, so every session and every work copy writes to the same place. A big project has several steps or
+# several lots; a small task is never written here. Lots are built side by side, then the project's own steps are paid
+# once for all of them (merge, full check, real-user test, ship).
+
+PROJECTS_FILE = "agency-projects.json"
+# Starting minutes per kind of step, until three real durations of that kind are measured; then their median.
+KINDS = {"build": 90, "review": 20, "merge": 20, "check": 15, "test": 35, "ship": 5, "other": 30, "point": 1}
+SHARED_END = ("merge:Merge everything", "check:Full check", "+test:Real-user test", "ship:Ship")
+STEP_STATES = ("todo", "doing", "waiting", "done")
+PROJECT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
+MEASURES_MIN = 3
+MEASURES_KEPT = 20
+FINISHED_KEPT = 10
+FINISHED_SHOWN = 2 * 86400
+SILENT = 2 * 3600
+
+
+def projects_read(path):
+    try:
+        d = json.loads(read(path) or "{}")
+    except ValueError:
+        raise Refused("Refused: %s is unreadable. Nothing written." % path)
+    if not isinstance(d, dict):
+        d = {}
+    d.setdefault("projects", [])
+    d.setdefault("measures", {})
+    return d
+
+
+def projects_write(path, d):
+    tmp = "%s.%d" % (path, os.getpid())
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(d, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def kind_minutes(d, kind):
+    seen = sorted(d["measures"].get(kind, []))
+    if len(seen) < MEASURES_MIN:
+        return KINDS[kind]
+    mid = len(seen) // 2
+    return max(1, round(seen[mid] if len(seen) % 2 else (seen[mid - 1] + seen[mid]) / 2))
+
+
+def new_step(d, text, cfg):
+    together = text.startswith("+")
+    kind, colon, title = text.lstrip("+").partition(":")
+    kind = kind.strip()
+    if not colon or kind not in KINDS:
+        raise Refused("Refused: a step is written <kind>:<title>, kinds: %s (a leading + means done at the same time as "
+                      "the step before)." % ", ".join(KINDS))
+    title = check_text(title, "the step title", cfg, "the projects")
+    if len(title) > 60:
+        raise Refused("Refused: a step title is 60 characters at most.")
+    return {"title": title, "kind": kind, "minutes": kind_minutes(d, kind), "state": "todo", "with": together}
+
+
+def find_project(d, ident, open_only=True):
+    for p in d["projects"]:
+        if p["id"] == ident and not (open_only and p.get("finished")):
+            return p
+    names = [p["id"] for p in d["projects"] if not p.get("finished")]
+    raise Refused("Refused: no open project '%s'. Open: %s." % (ident, ", ".join(names) or "none"))
+
+
+def lots_of(d, p):
+    return [x for x in d["projects"] if x.get("parent") == p["id"] and not x.get("finished")]
+
+
+def project_cmd(root, cfg, args, opts):
+    if not args:
+        raise Refused("Refused: project needs a command: open, step, point, done, list.")
+    cmd, rest = args[0], args[1:]
+    need = {"open": 2, "step": 3, "point": 2, "done": 1, "list": 0}
+    if cmd not in need:
+        raise Refused("Refused: unknown project command '%s'." % cmd)
+    if len(rest) != need[cmd]:
+        raise Refused("Refused: project %s takes %d argument(s), %d given." % (cmd, need[cmd], len(rest)))
+    path = os.path.join(common_dir(root), PROJECTS_FILE)
+    if cmd == "list":
+        d = projects_read(path)
+        if opts.get("--json"):
+            print(json.dumps({"ok": True, "file": path, "projects": project_view(d, now())}, ensure_ascii=False))
+            return 0
+        opened = [p for p in d["projects"] if not p.get("finished") and not p.get("parent")]
+        if not opened:
+            print("No big project under way.")
+        for p in opened:
+            for x in [p] + lots_of(d, p):
+                print("%s%s . %s" % ("  lot " if x.get("parent") else "", x["id"], x["title"]))
+                for n, e in enumerate(x["steps"], 1):
+                    print("    %d. [%s] %s (%s%s)" % (n, e["state"], e["title"], e["kind"], ", with the step before" if e["with"] else ""))
+        return 0
+    with Lock(path):
+        d = projects_read(path)
+        t = now()
+        if cmd == "open":
+            ident, title = rest
+            if not PROJECT_ID.match(ident):
+                raise Refused("Refused: a project id is lower-case letters, digits and dashes, 2 to 41 characters.")
+            if any(p["id"] == ident and not p.get("finished") for p in d["projects"]):
+                raise Refused("Refused: '%s' is already open: use step or point." % ident)
+            title = check_text(title, "the title", cfg, "the projects")
+            if len(title) > 70:
+                raise Refused("Refused: a project title is 70 characters at most.")
+            parent = opts.get("--in") or ""
+            steps = [new_step(d, s, cfg) for s in opts.get("--step") or []]
+            if parent:
+                up = find_project(d, parent)
+                if up.get("parent"):
+                    raise Refused("Refused: '%s' is itself a lot; a lot belongs to a project." % parent)
+                if not steps:
+                    raise Refused("Refused: a lot has its own steps (--step \"build:<what>\").")
+            else:
+                if opts.get("--shared"):
+                    steps += [new_step(d, s, cfg) for s in SHARED_END]
+                if len(steps) < 2:
+                    raise Refused("Refused: a big project has at least two steps (or --shared, for one made of lots); "
+                                  "a small task is not written here.")
+                if not opts.get("--no-ship") and not any(e["kind"] == "ship" for e in steps):
+                    steps.append(new_step(d, "ship:Ship", cfg))
+            steps[0]["with"] = False
+            d["projects"] = [p for p in d["projects"] if p["id"] != ident]
+            p = {"id": ident, "title": title, "parent": parent, "steps": steps, "created": t, "updated": t,
+                 "finished": 0, "news": ""}
+            d["projects"].append(p)
+            if parent:
+                up["updated"] = t
+            said = "%s: open, %d step(s)%s." % (ident, len(steps), ", lot of %s" % parent if parent else "")
+        else:
+            p = find_project(d, rest[0])
+        if cmd == "step":
+            n, state = rest[1], rest[2]
+            if not n.isdigit() or not 1 <= int(n) <= len(p["steps"]):
+                raise Refused("Refused: %s has %d steps." % (p["id"], len(p["steps"])))
+            if state not in STEP_STATES:
+                raise Refused("Refused: a step is %s." % ", ".join(STEP_STATES))
+            e = p["steps"][int(n) - 1]
+            if state == "doing" and e["state"] != "doing":
+                e["start"] = t
+                e.pop("end", None)
+            elif state == "done" and e["state"] != "done":
+                e["end"] = t
+                # A step that waited for the owner does not measure the team's work.
+                if e.get("start") and e["state"] == "doing" and not e.get("waited") and e["kind"] != "point":
+                    took = round((t - e["start"]) / 60)
+                    if took >= 1:
+                        d["measures"][e["kind"]] = (d["measures"].get(e["kind"], []) + [took])[-MEASURES_KEPT:]
+            elif state == "waiting":
+                e["waited"] = True
+            elif state == "todo":
+                e.pop("start", None)
+                e.pop("end", None)
+            e["state"] = state
+            left = opts.get("--left")
+            if left is not None:
+                if state != "doing" or not str(left).isdigit() or int(left) < 1:
+                    raise Refused("Refused: --left is said of a step in progress, in minutes.")
+                e["minutes"] = max(1, round((t - e["start"]) / 60) + int(left))
+            news = opts.get("--news")
+            if news:
+                news = check_text(news, "the news", cfg, "the projects")
+                p["news"] = news[:160]
+            said = "%s: step %s is %s." % (p["id"], n, state)
+        elif cmd == "point":
+            # Before the release when it is still to come: a thing not to forget is done before shipping.
+            at = len(p["steps"])
+            if at and p["steps"][-1]["kind"] == "ship" and p["steps"][-1]["state"] != "done":
+                at -= 1
+            e = new_step(d, "+point:" + rest[1], cfg)
+            e["with"] = at > 0
+            p["steps"].insert(at, e)
+            said = "%s: one more thing not to forget, step %d." % (p["id"], at + 1)
+        elif cmd == "done":
+            if p.get("parent"):
+                raise Refused("Refused: %s is a lot of %s; done is said of the project." % (p["id"], p["parent"]))
+            group = [p] + lots_of(d, p)
+            left = [e["title"] for x in group for e in x["steps"] if e["state"] != "done"]
+            if left:
+                raise Refused("Refused: steps remain: %s." % ", ".join(left))
+            for x in group:
+                x["finished"] = t
+            said = "%s: finished." % p["id"]
+        p["updated"] = t
+        if p.get("parent"):
+            find_project(d, p["parent"], open_only=False)["updated"] = t
+        finished = sorted((x for x in d["projects"] if x.get("finished") and not x.get("parent")), key=lambda x: x["finished"])
+        for old in finished[:-FINISHED_KEPT]:
+            d["projects"] = [x for x in d["projects"] if x is not old and x.get("parent") != old["id"]]
+        projects_write(path, d)
+    print(said)
+    return 0
+
+
+def step_work(steps, t):
+    """Minutes of the whole way and minutes left: steps done at the same time count once, by the longest; a step in
+    progress keeps at least a seventh of its time, so a bar is never full before the work is."""
+    way = rest = gway = grest = 0
+    late = False
+    for e in steps:
+        elapsed = max(0, (t - e["start"]) / 60) if e.get("start") else 0
+        left = 0 if e["state"] == "done" else e["minutes"]
+        if e["state"] == "doing":
+            left = max(e["minutes"] - elapsed, e["minutes"] * 0.15)
+            late = late or elapsed > e["minutes"] * 1.25
+        if not e["with"]:
+            way, rest, gway, grest = way + gway, rest + grest, 0, 0
+        gway, grest = max(gway, e["minutes"]), max(grest, left)
+    return way + gway, rest + grest, late
+
+
+def estimate(p, lots, t):
+    way, rest, late = step_work(p["steps"], t)
+    theirs = [step_work(x["steps"], t) for x in lots]
+    way += max([w[0] for w in theirs], default=0)
+    rest += max([w[1] for w in theirs], default=0)
+    late = late or any(w[2] for w in theirs)
+    steps = [e for x in [p] + lots for e in x["steps"]]
+    news = max(x.get("updated", 0) for x in [p] + lots)
+    done = all(e["state"] == "done" for e in steps)
+    mood = ("ready" if done else "waiting" if any(e["state"] == "waiting" for e in steps) else
+            "stopped" if not any(e["state"] == "doing" for e in steps) else "silent" if t - news > SILENT else
+            "late" if late else "moving")
+    ratio = 1 - rest / way if way else 0
+    if not done:
+        ratio, rest = min(ratio, 0.95), max(rest, 1)
+    return {"ratio": round(ratio, 3), "rest": round(rest), "mood": mood, "news_at": news}
+
+
+def project_view(d, t):
+    def card(x, lots):
+        return {"id": x["id"], "title": x["title"], "news": x.get("news", ""), "steps": x["steps"],
+                "estimate": estimate(x, lots, t), "updated": x.get("updated", 0)}
+    out = {"open": [], "finished": []}
+    for p in d["projects"]:
+        if p.get("parent"):
+            continue
+        if not p.get("finished"):
+            lots = lots_of(d, p)
+            c = card(p, lots)
+            c["lots"] = [card(x, []) for x in lots]
+            out["open"].append(c)
+        elif t - p["finished"] < FINISHED_SHOWN:
+            out["finished"].append({"id": p["id"], "title": p["title"], "finished": p["finished"]})
+    out["open"].sort(key=lambda c: (not c["lots"], -c["updated"]))
+    out["finished"].sort(key=lambda c: -c["finished"])
+    return out
+
+
+# Bets -----------------------------------------------------------------------------------------------------------------
+# A counterweight to a system that reinforces what already worked: a new idea, written before it is tried, with how we
+# will know and how we undo it, judged on what it teaches. One or two per wave at most.
+
+BETS = DIR + "/bets.md"
+BET_STATES = ("proposed", "held", "learned", "dropped")
+BETS_HEAD = ("# Bets\n\nOne line per bet, written before it is tried: `- date | name | state | hypothesis | signal | "
+             "how we will know | how we undo`. States: proposed, held, learned, dropped. Written with "
+             "`python3 .agency/agency.py bet`.\n\n")
+
+
+def bets_data(root):
+    out = []
+    for line in read(os.path.join(root, BETS)).split("\n"):
+        line = line.strip()
+        if not PRED_LINE.match(line):
+            continue
+        f = [c.strip() for c in line[2:].split(" | ")]
+        if len(f) == 7 and f[2] in BET_STATES:
+            out.append({"date": f[0], "name": f[1], "state": f[2], "hypothesis": f[3],
+                        "signal": "" if f[4] == "-" else f[4], "know": f[5], "undo": f[6]})
+    return out
+
+
+def bet_cmd(root, cfg, args, opts):
+    if not args or args[0] not in ("add", "set", "list"):
+        raise Refused("Refused: bet needs a command: add, set, list.")
+    cmd, rest = args[0], args[1:]
+    path = os.path.join(root, BETS)
+    if cmd == "list":
+        rows = bets_data(root)
+        if opts.get("--json"):
+            print(json.dumps({"ok": True, "bets": rows}, ensure_ascii=False))
+            return 0
+        if not rows:
+            print("No bet yet.")
+        for b in rows:
+            print("%-10s %s . %s" % (b["state"], b["name"], b["hypothesis"]))
+        return 0
+    if len(rest) != (1 if cmd == "add" else 2):
+        raise Refused("Refused: bet add <name> --hypothesis ... --know ... --undo ..., or bet set <name> <state>.")
+    if not NAME.match(rest[0]):
+        raise Refused("Refused: a bet's name is lower-case words with dashes.")
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with Lock(path):
+        known = {b["name"]: b for b in bets_data(root)}
+        if cmd == "add":
+            if rest[0] in known:
+                raise Refused("Refused: the bet '%s' exists; change its state with bet set." % rest[0])
+            fields = []
+            for opt, what in (("--hypothesis", "the hypothesis"), ("--know", "how we will know"), ("--undo", "how we undo it")):
+                if not opts.get(opt):
+                    raise Refused("Refused: a bet is written before it is tried, with %s (%s). Nothing written." % (what, opt))
+                fields.append(check_text(opts[opt], what, cfg, "the bets"))
+            signal = check_text(opts["--signal"], "the signal", cfg, "the bets") if opts.get("--signal") else "-"
+            text = read(path) or BETS_HEAD
+            line = "- %s | %s | proposed | %s | %s | %s | %s" % (today(), rest[0], fields[0], signal, fields[1], fields[2])
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text + ("" if text.endswith("\n") else "\n") + line + "\n")
+            print("Bet %s: proposed." % rest[0])
+            return 0
+        name, state = rest
+        if name not in known:
+            raise Refused("Refused: no bet named '%s'." % name)
+        if state not in BET_STATES:
+            raise Refused("Refused: a bet is %s." % ", ".join(BET_STATES))
+        out = []
+        for line in read(path).split("\n"):
+            f = [c.strip() for c in line.strip()[2:].split(" | ")] if PRED_LINE.match(line.strip()) else []
+            if len(f) == 7 and f[1] == name:
+                f[2] = state
+                line = "- " + " | ".join(f)
+            out.append(line)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(out))
+    print("Bet %s: %s." % (name, state))
+    return 0
+
+
+# Teams ----------------------------------------------------------------------------------------------------------------
+# The project's agents (.claude/agents/*.md), their memory (.claude/skills/<team>/RULES.md and LOG.md), what they cost
+# and how often the owner had to correct what came back. Read only: from the repository and from the Claude Code
+# transcripts on this machine (~/.claude/projects/<this project>/), never written.
+
+REST_DAYS = 21
+MISSION_DAYS = 14
+LOG_CAP = 30
+RULES_CAP = 8 * 1024
+REVIEW_DAYS = 7
+ON_REQUEST = re.compile(r"only when|on request|on demand|when the owner asks", re.I)
+DATED = re.compile(r"^\s*[-*]\s+(\d{4}-\d{2}-\d{2})\b")
+# Public Claude API prices in dollars per million tokens: (input, output, cache read). A 5-minute cache write costs
+# 1.25 x the input price, a 1-hour one 2 x. Source: Anthropic's model table (cached 2026-11-03); the first key found in
+# the model name wins. An unknown model is priced like Opus 5.5 and counted apart.
+PRICES = [
+    ("fable-5-2", (8.0, 40.0, 0.20)), ("mythos-5-2", (8.0, 40.0, 0.20)),
+    ("fable", (10.0, 50.0, 1.0)), ("mythos", (10.0, 50.0, 1.0)),
+    ("opus-5-5", (4.0, 20.0, 0.20)), ("opus", (5.0, 25.0, 0.50)),
+    ("sonnet-5-5", (2.0, 10.0, 0.10)), ("sonnet-5", (2.0, 10.0, 0.20)), ("sonnet", (3.0, 15.0, 0.30)),
+    ("haiku-5-5", (0.10, 0.50, 0.01)), ("haiku", (1.0, 5.0, 0.10)),
+]
+DEFAULT_PRICE = (4.0, 20.0, 0.20)
+REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+# The owner's messages are told apart by their first words, the same three kinds the measure needs: a correction of
+# what was delivered, an approval, a question; anything else is a new request.
+CORRECTION = re.compile(r"^(no|nope|not|wrong|still|again|redo|undo|revert|broken|oops|that s not|this is not|this isn t|"
+                        r"it doesn t|it does not|doesn t|didn t|you forgot|you missed|why did you|too (long|short|big|small|"
+                        r"much|many)|fix (it|this|that))\b|not what i|doesn t work|does not work|didn t work|not working|"
+                        r"still broken|try again|do it again|is broken")
+APPROVAL = re.compile(r"^(yes|yep|yeah|ok|okay|go|go ahead|do it|ship it|merge it|merge|thanks|thank you|perfect|great|"
+                      r"good|nice|lgtm|looks good|approved|sounds good)\b")
+QUESTION = re.compile(r"^(what|why|how|where|when|which|who|is|are|does|do|did|should)\b")
+
+
+def frontmatter(text):
+    m = re.match(r"^---\n(.*?)\n---", text or "", re.S)
+    fields = {}
+    for line in (m.group(1).split("\n") if m else []):
+        kv = re.match(r"^([A-Za-z_-]+):\s*(.*)$", line)
+        if kv:
+            fields[kv.group(1)] = kv.group(2).strip().strip("\"'")
+    return fields
+
+
+def age(day, ref):
+    try:
+        return (date.fromisoformat(ref) - date.fromisoformat(day)).days
+    except ValueError:
+        return 10 ** 6
+
+
+def skill_dir(root, ident, text):
+    for name in [ident, ident + "-team"] + re.findall(r"\.claude/skills/([a-z0-9-]+)/", text):
+        if os.path.isdir(os.path.join(root, ".claude/skills", name)):
+            return ".claude/skills/%s/" % name
+    return ""
+
+
+def transcript_dirs(root):
+    forced = os.environ.get("AGENCY_TRANSCRIPTS", "").strip()
+    if forced:
+        return [os.path.abspath(forced)] if os.path.isdir(forced) else []
+    try:
+        common = common_dir(root)
+    except Refused:
+        return []
+    main = os.path.dirname(common) if os.path.basename(common) == ".git" else root
+    key = re.sub(r"[^A-Za-z0-9]", "-", main)
+    base = os.path.expanduser("~/.claude/projects")
+    names = sorted(os.listdir(base)) if os.path.isdir(base) else []
+    return [os.path.join(base, n) for n in names if n == key or n.startswith(key + "-")]
+
+
+def transcript_home(root):
+    try:
+        common = common_dir(root)
+    except Refused:
+        return "~/.claude/projects/"
+    main = os.path.dirname(common) if os.path.basename(common) == ".git" else root
+    return "~/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", main)
+
+
+def price_of(model):
+    for key, price in PRICES:
+        if model and key in model:
+            return price, True
+    return DEFAULT_PRICE, False
+
+
+def human_text(entry, has_origin):
+    if entry.get("isMeta") or entry.get("isSidechain"):
+        return None
+    if has_origin and (entry.get("origin") or {}).get("kind") != "human":
+        return None
+    content = (entry.get("message") or {}).get("content")
+    if isinstance(content, list):
+        if any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+            return None
+        content = " ".join(b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
+    if not isinstance(content, str):
+        return None
+    text = REMINDER.sub("", content).strip()
+    if not text or text.startswith("<") or text.startswith("[Request interrupted") or text.startswith("Caveat:"):
+        return None
+    return re.sub(r"\s+", " ", text)[:600]
+
+
+_PARSED = {}
+
+
+def parse_transcript(path, with_messages):
+    """One transcript: cost per day at public prices, and the owner's own messages. Cached while the file is unchanged."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    stamp = (int(st.st_mtime), st.st_size)
+    old = _PARSED.get(path)
+    if old and old["stamp"] == stamp:
+        return old
+    days, messages, seen, unknown, first, rows, has_origin = {}, [], set(), 0, "", [], False
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for line in f:
+                if '"assistant"' in line or '"user"' in line:
+                    rows.append(line)
+                    has_origin = has_origin or '"origin"' in line
+    except OSError:
+        return None
+    for line in rows:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        stamp_ = str(e.get("timestamp") or "")
+        if e.get("type") == "assistant":
+            m = e.get("message") or {}
+            u = m.get("usage")
+            req = e.get("requestId") or m.get("id")
+            if not isinstance(u, dict) or req in seen or str(m.get("model", "")).startswith("<"):
+                continue
+            seen.add(req)
+            (p_in, p_out, p_read), known = price_of(str(m.get("model", "")))
+            unknown += 0 if known else 1
+            written = u.get("cache_creation_input_tokens", 0) or 0
+            hour = (u.get("cache_creation") or {}).get("ephemeral_1h_input_tokens", 0) or 0
+            cost = ((u.get("input_tokens", 0) or 0) * p_in + max(0, written - hour) * 1.25 * p_in + hour * 2 * p_in +
+                    (u.get("cache_read_input_tokens", 0) or 0) * p_read + (u.get("output_tokens", 0) or 0) * p_out) / 1e6
+            days[stamp_[:10]] = days.get(stamp_[:10], 0) + cost
+            first = first or stamp_
+        elif e.get("type") == "user" and with_messages:
+            text = human_text(e, has_origin)
+            if text:
+                messages.append([stamp_, text])
+                first = first or stamp_
+    out = {"stamp": stamp, "days": days, "messages": messages, "first": first[:10], "unknown": unknown}
+    _PARSED[path] = out
+    return out
+
+
+_TX = {}
+
+
+def transcript_cached(root, ttl=60):
+    """The panel refreshes every few seconds; the transcripts are read again at most once a minute."""
+    key = (root, os.environ.get("AGENCY_TRANSCRIPTS", ""))
+    hit = _TX.get(key)
+    if hit and time.time() - hit[0] < ttl:
+        return hit[1]
+    tx = transcript_data(root)
+    _TX[key] = (time.time(), tx)
+    return tx
+
+
+def transcript_data(root):
+    """Every main and agent transcript of this repository: the main sessions' cost per day, one run per agent
+    transcript (its type, its first day, its cost), and the owner's messages, by session then time."""
+    dirs = transcript_dirs(root)
+    files = {}
+    for d in dirs:
+        for p in glob.glob(os.path.join(d, "*.jsonl")):
+            files[p] = ("main", os.path.basename(p)[:-6], "")
+        for meta in glob.glob(os.path.join(d, "*", "subagents", "*.meta.json")):
+            p = meta[:-len(".meta.json")] + ".jsonl"
+            if os.path.isfile(p):
+                files[p] = ("agent", os.path.basename(os.path.dirname(os.path.dirname(p))), meta)
+    data = {"dirs": dirs, "files": len(files), "sessions": 0, "from": "", "main": {}, "runs": [], "messages": [],
+            "unknown": 0}
+    sessions = set()
+    for p, (kind, session, meta) in sorted(files.items()):
+        it = parse_transcript(p, kind == "main")
+        if not it:
+            continue
+        data["unknown"] += it["unknown"]
+        if it["first"] and (not data["from"] or it["first"] < data["from"]):
+            data["from"] = it["first"]
+        if kind == "main":
+            if it["days"]:
+                sessions.add(session)
+            for day, cost in it["days"].items():
+                data["main"][day] = data["main"].get(day, 0) + cost
+            data["messages"] += [[session, when, text] for when, text in it["messages"]]
+            continue
+        try:
+            agent = str(json.loads(read(meta) or "{}").get("agentType") or "?")
+        except (ValueError, AttributeError):
+            agent = "?"
+        if it["first"]:
+            data["runs"].append([agent, it["first"], sum(it["days"].values())])
+    data["sessions"] = len(sessions)
+    data["messages"].sort(key=lambda m: (m[0], m[1]))
+    return data
+
+
+def label_of(text):
+    said = flat(text)
+    if CORRECTION.search(said):
+        return "c"
+    if APPROVAL.match(said) and len(said.split()) <= 8:
+        return "a"
+    if text.rstrip().endswith("?") and QUESTION.match(said):
+        return "q"
+    return "d"
+
+
+def results_data(root, tx, members):
+    """The measure of the teams, ported from the founder's panel: requests that needed no correction (first-try success),
+    the owner's messages per request, and the cost of each first-try success at public API prices, for the last 14
+    days against the 14 before; then where the resource went, team by team, over 28 days."""
+    if not tx or not tx["files"]:
+        return {"available": False, "home": transcript_home(root), "forced": bool(os.environ.get("AGENCY_TRANSCRIPTS"))}
+    t = today()
+    units, session, open_ = [], None, None
+    for sid, when, text in tx["messages"]:
+        if sid != session:
+            session, open_ = sid, None
+        label = label_of(text)
+        if label == "d":
+            open_ = {"date": when[:10], "redone": False}
+            units.append(open_)
+        elif label == "c":
+            if open_:
+                open_["redone"] = True
+            else:
+                open_ = {"date": when[:10], "redone": True}
+                units.append(open_)
+
+    def within(day, lo, hi):
+        return lo <= age(day, t) <= hi
+
+    def period(lo, hi):
+        cost = sum(c for d, c in tx["main"].items() if within(d, lo, hi)) + sum(r[2] for r in tx["runs"] if within(r[1], lo, hi))
+        mine = [u for u in units if within(u["date"], lo, hi)]
+        right = len([u for u in mine if not u["redone"]])
+        msgs = len([m for m in tx["messages"] if within(m[1][:10], lo, hi)])
+        return {"cost": round(cost, 4), "requests": len(mine), "first_try": right, "messages": msgs,
+                "first_try_rate": round(right / len(mine), 3) if mine else None,
+                "per_request": round(msgs / len(mine), 2) if mine else None,
+                "cost_per_success": round(cost / right, 4) if right else None}
+
+    known = {m["id"]: m for m in members}
+    slots, main_cost = {}, sum(c for d, c in tx["main"].items() if within(d, 0, 27))
+    for agent, day, cost in tx["runs"]:
+        if within(day, 0, 27):
+            s = slots.setdefault(agent, [0, 0.0])
+            s[0] += 1
+            s[1] += cost
+    total = main_cost + sum(s[1] for s in slots.values())
+    teams = sorted(({"id": a, "group": known[a]["group"], "runs": s[0], "cost": round(s[1], 4),
+                     "per_run": round(s[1] / s[0], 4) if s[0] else 0, "share": round(s[1] / total, 4) if total else 0}
+                    for a, s in slots.items() if a in known), key=lambda x: -x["cost"])
+    generic = [s for a, s in slots.items() if a not in known]
+    return {"available": True, "home": transcript_home(root), "dirs": tx["dirs"],
+            "forced": bool(os.environ.get("AGENCY_TRANSCRIPTS")), "sessions": tx["sessions"], "from": tx["from"],
+            "window": MISSION_DAYS, "now": period(0, MISSION_DAYS - 1), "before": period(MISSION_DAYS, 2 * MISSION_DAYS - 1),
+            "total_cost": round(total, 4), "main_cost": round(main_cost, 4), "teams": teams,
+            "generic": {"runs": sum(s[0] for s in generic), "cost": round(sum(s[1] for s in generic), 4)},
+            "unknown_models": tx["unknown"], "classifier": "keywords"}
+
+
+def teams_data(root, tx=None):
+    """Each agent: its group (a `group:` line in its frontmatter), active or at rest, its missions in the last 14 days
+    (one agent transcript is one mission), and the health signals of its memory, each safe to fix or needing the owner."""
+    t = today()
+    runs = {}
+    for agent, day, _ in (tx or {}).get("runs", []):
+        runs.setdefault(agent, []).append(day)
+    counted = bool(tx and tx["files"])
+    members, signals = [], []
+    for path in sorted(glob.glob(os.path.join(root, ".claude/agents/*.md"))):
+        ident = os.path.basename(path)[:-3]
+        text = read(path)
+        f = frontmatter(text)
+        desc = re.sub(r"\s+", " ", f.get("description", ""))
+        skill = skill_dir(root, ident, text)
+        rules = read(os.path.join(root, skill, "RULES.md")) if skill else ""
+        log = read(os.path.join(root, skill, "LOG.md")) if skill else ""
+        logged = [m.group(1) for m in (DATED.match(l) for l in log.split("\n")) if m]
+        ran = runs.get(ident, [])
+        missions = len([d for d in ran if 0 <= age(d, t) < MISSION_DAYS]) if counted else None
+        recent = (missions or 0) + len([d for d in logged if 0 <= age(d, t) < MISSION_DAYS])
+        last = max(logged + ran, default="")
+        on_request = bool(ON_REQUEST.search(desc))
+        cap_r = re.search(r"(?:under|below)\s+(\d+)\s*KB", rules, re.I)
+        cap_l = re.search(r"last\s+(\d+)\s+lines", log + rules, re.I)
+        rules_cap = int(cap_r.group(1)) * 1024 if cap_r else RULES_CAP
+        log_cap = int(cap_l.group(1)) if cap_l else LOG_CAP
+        size = len(rules.encode("utf-8"))
+        members.append({"id": ident, "group": (f.get("group") or "").strip()[:40] or "Other", "description": desc[:300],
+                        "model": f.get("model", ""), "status": "active" if recent else "on request" if on_request else "at rest",
+                        "missions": missions, "runs_total": len(ran), "last": last, "skill": skill,
+                        "rules_bytes": size, "rules_cap": rules_cap, "log_lines": len(logged), "log_cap": log_cap})
+        if log and len(logged) > log_cap:
+            signals.append({"id": "debt:%s:log" % ident, "team": ident, "kind": "debt", "severity": 1, "safe": True,
+                            "title": "Log not archived: %d lines for %d" % (len(logged), log_cap),
+                            "detail": "The team rereads a history that is too long at every run.",
+                            "fix": "%sLOG.md has %d dated lines for %d. Move the oldest ones, as they are, to the end of "
+                                   "LOG-archive.md in the same folder (create it if missing), keep the %d most recent, and "
+                                   "check that no line is lost." % (skill, len(logged), log_cap, log_cap)})
+        if rules and size > rules_cap:
+            signals.append({"id": "debt:%s:rules" % ident, "team": ident, "kind": "debt",
+                            "severity": 3 if size > rules_cap * 1.4 else 2, "safe": False,
+                            "title": "Rules too long: %.1f KB for %d KB" % (size / 1024, rules_cap // 1024),
+                            "detail": "The longer the file, the less the team applies each rule.",
+                            "fix": "%sRULES.md is %.1f KB for a cap of %d KB. Merge duplicate rules and tighten the wording "
+                                   "to get back under the cap, without losing any decision of the owner or changing what a "
+                                   "rule means. Show me the merged rules before anything is merged."
+                                   % (skill, size / 1024, rules_cap // 1024)})
+        if not on_request and last and age(last, t) > REST_DAYS:
+            signals.append({"id": "organisation:%s:rest" % ident, "team": ident, "kind": "organisation", "severity": 1,
+                            "safe": False, "title": "At rest since %s" % last,
+                            "detail": "Still useful, or to merge with another team?",
+                            "fix": "The agent %s has not worked since %s. Say whether its mission is still useful, whether "
+                                   "another team already covers it, or whether it should be called more often. Recommend; "
+                                   "delete nothing." % (ident, last)})
+    members.sort(key=lambda m: (m["group"] == "Other", m["group"].lower(), -(m["missions"] or 0), m["id"]))
+    signals.sort(key=lambda s: -s["severity"])
+    return {"members": members, "signals": signals, "counted": counted, "home": transcript_home(root),
+            "forced": bool(os.environ.get("AGENCY_TRANSCRIPTS"))}
+
+
+LEVELS = {1: "See", 2: "Propose", 3: "Automatic upkeep"}
+
+
+def autonomy_of(state):
+    a = state.get("autonomy")
+    return a if a in LEVELS and not isinstance(a, bool) else 1
+
+
+def cmd_settings(root, autonomy=None, auto_open=None, reviewed=False):
+    changes = {"last_review": today()} if reviewed else {}
+    if autonomy is not None:
+        if isinstance(autonomy, bool) or autonomy not in (1, 2, 3, "1", "2", "3"):
+            raise Refused("Refused: the autonomy level is 1 (See), 2 (Propose) or 3 (Automatic upkeep).")
+        changes["autonomy"] = int(autonomy)
+    if auto_open is not None:
+        if auto_open not in (True, False, "on", "off"):
+            raise Refused("Refused: opening the panel at session start is on or off.")
+        changes["auto_open"] = auto_open in (True, "on")
+    if not changes:
+        raise Refused("Refused: nothing to change (--autonomy 1|2|3, --auto-open on|off, --reviewed).")
+    s = write_state(root, **changes)
+    print("Settings: autonomy %d (%s), panel at session start %s." % (autonomy_of(s), LEVELS[autonomy_of(s)],
+                                                                      "on" if s.get("auto_open") else "off"))
+    return 0
+
+
+PANEL_FILE = "agency-panel.json"
+
+
+def panel_running(root):
+    try:
+        p = json.loads(read(os.path.join(common_dir(root), PANEL_FILE)) or "{}")
+        os.kill(int(p.get("pid", 0)), 0) if int(p.get("pid", 0)) > 0 else None
+        return int(p.get("pid", 0)) > 0
+    except (ValueError, TypeError, AttributeError, OSError, Refused):
+        return False
+
+
+def open_panel_once(root):
+    """The session-start hook honours "open the panel at session start": one panel per clone, started in the
+    background, which opens its own link in the browser. Already running: nothing."""
+    if os.environ.get("AGENCY_NO_PANEL") or panel_running(root):
+        return
+    subprocess.Popen([sys.executable, os.path.abspath(__file__), "--root", root, "panel"], stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+
+
 # The panel ------------------------------------------------------------------------------------------------------------
-# The owner's side of Agency in a browser: the same files as the command line, read on each refresh, and three writes
-# (answer, undo, on/off), each one the owner's own click. It listens on 127.0.0.1 only and every call carries a key
+# The owner's side of Agency in a browser: the same files as the command line, read on each refresh, and four writes
+# (answer, undo, on/off, settings), each one the owner's own click. It listens on 127.0.0.1 only and every call carries a key
 # printed once in the terminal; another site open in the same browser can neither read it nor write to it.
 
 def last_report_text(root):
@@ -1285,6 +2068,13 @@ def panel_state(root):
         x["rank"] = RANKS[rank(x)]
     decisions = [x for x in rest if x["type"] == "decision"][:KEEP_DONE]
     answered = [x for x in rest if x["type"] == "question" and x["state"] == "answered"][:KEEP_DONE]
+    # As in the founder's panel: what you answered (or undid) and the session has not scored yet, then the last scored.
+    replied = [x for x in rest if x["state"] in ("answered", "undone")]
+    for x in replied:
+        x["delivery"] = ("received by the session" if x["delivered"] else "on its way to the session" if x["session"]
+                         else "to relay by hand")
+    pending = [x for x in replied if not x["scored"]][:KEEP_DONE]
+    latest = [x for x in replied if x["scored"]][:8]
     domains = domain_rows(root, cfg, qpath)
     judged = sum(r["judged"] for r in domains)
     right = sum(r["right"] for r in domains)
@@ -1298,10 +2088,18 @@ def panel_state(root):
                for p in sorted(glob.glob(os.path.join(root, ANNEX_DIR, "*.md")))]
     day, report = last_report_text(root)
     due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
+    state = read_state(root)
+    tx = transcript_cached(root)
+    team = teams_data(root, tx)
     return {
         "ok": True, "version": VERSION, "owner": cfg["owner"], "enabled": enabled(root), "today": today(), "now": now(),
         "project": os.path.basename(root),
-        "queue": {"open": opened, "decisions": decisions, "answered": answered},
+        "queue": {"open": opened, "decisions": decisions, "answered": answered, "pending": pending, "latest": latest},
+        "settings": {"autonomy": autonomy_of(state), "levels": LEVELS, "auto_open": state.get("auto_open") is True,
+                     "last_review": str(state.get("last_review") or ""), "since": str(state.get("since") or ""),
+                     "review_days": REVIEW_DAYS},
+        "projects": project_view(projects_read(os.path.join(cd, PROJECTS_FILE)), now()),
+        "team": team, "results": results_data(root, tx, team["members"]), "bets": bets_data(root),
         "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK,
         "room": threads, "teams": teams(root),
         "notes": {"behaviours": behaviours, "events": len(scored), "faults": len(faults)},
@@ -1334,19 +2132,25 @@ def panel_write(root, action, body):
             q_undo(qpath, cfg, str(body.get("id", "")), "panel")
         elif action == "switch":
             cmd_switch(root, body.get("on") is True)
+        elif action == "settings":
+            cmd_settings(root, body.get("autonomy"), body.get("auto_open"))
         else:
             raise Refused("Refused: unknown action.")
     return out.getvalue().strip()
 
 
-def cmd_panel(root, port, open_browser):
+def cmd_panel(root, port, open_browser, transcripts=None):
     import hmac
     import secrets
     import webbrowser
     from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
     settings(root)
-    common_dir(root)
+    cd = common_dir(root)
+    if transcripts is not None:
+        if not os.path.isdir(transcripts):
+            raise Refused("Refused: --transcripts %s is not a folder." % transcripts)
+        os.environ["AGENCY_TRANSCRIPTS"] = os.path.abspath(transcripts)
     key = secrets.token_urlsafe(24)
     nonce = secrets.token_urlsafe(16)
     page = PANEL_HTML.replace("{{NONCE}}", nonce).encode("utf-8")
@@ -1428,14 +2232,32 @@ def cmd_panel(root, port, open_browser):
     url = "http://127.0.0.1:%d/?k=%s" % (httpd.server_address[1], key)
     print("Agency panel for %s: %s" % (os.path.basename(root), url), flush=True)
     print("This machine only. The link is the key: do not share it. Ctrl+C to stop.", flush=True)
+    if os.environ.get("AGENCY_TRANSCRIPTS"):
+        print("Measures read from %s." % os.environ["AGENCY_TRANSCRIPTS"], flush=True)
     if open_browser:
         webbrowser.open(url)
+    marker = os.path.join(cd, PANEL_FILE)
+    try:
+        import signal
+        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+    except (ValueError, OSError):
+        pass
+    try:
+        with open(marker, "w", encoding="utf-8") as f:
+            json.dump({"pid": os.getpid(), "port": httpd.server_address[1]}, f)
+    except OSError:
+        pass
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
         print("\nPanel stopped.")
     finally:
         httpd.server_close()
+        try:
+            if json.loads(read(marker) or "{}").get("pid") == os.getpid():
+                os.remove(marker)
+        except (OSError, ValueError):
+            pass
     return 0
 
 
@@ -1541,6 +2363,62 @@ code { font-family: var(--mono); font-size: 12.5px; background: var(--chip); bor
 .toast.err { background: var(--err); color: #fff; }
 .off { background: var(--soft); border: 1px dashed var(--warn); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 14px; }
 .foot { color: var(--muted); font-size: 12.5px; margin-top: 24px; text-align: center; }
+header .onoff { width: 100%; font-size: 13.5px; color: var(--muted); }
+header .onoff.on { color: var(--ok); }
+nav.sub { border-bottom: 0; gap: 6px; margin: -4px 0 14px; }
+nav.sub button { border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 14px; }
+nav.sub button.on { border-color: var(--text); background: var(--text); color: var(--panel); }
+.mode { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mode .small { flex: 1 1 200px; }
+.bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; margin: 8px 0 6px; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.bar.small { height: 5px; margin: 6px 0 4px; }
+.bar i.ok { background: var(--ok); } .bar i.warn { background: var(--warn); } .bar i.err { background: var(--err); }
+.ph { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ph h3 { margin: 0; }
+.mood { font-size: 13.5px; font-weight: 650; }
+.mood.moving, .mood.ready { color: var(--ok); } .mood.waiting { color: var(--warn); } .mood.late, .mood.silent { color: var(--err); } .mood.stopped { color: var(--muted); }
+.news { font-size: 14px; margin: 4px 0 2px; }
+.steps { list-style: none; padding: 0; margin: 6px 0 0; }
+.steps li { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 14.5px; }
+.steps li .m { width: 16px; flex: none; text-align: center; color: var(--muted); }
+.steps li.s-done { color: var(--muted); } .steps li.s-done .m { color: var(--ok); }
+.steps li.s-doing { font-weight: 600; } .steps li.s-doing .m { color: var(--accent); }
+.steps li.s-waiting .m, .steps li.s-waiting .w { color: var(--warn); }
+.steps li .w { font-size: 13px; font-weight: 400; color: var(--muted); }
+.lot { border-top: 1px solid var(--rule); padding: 10px 0 4px; margin-top: 10px; }
+.lot h4 { margin: 0; font-size: 15px; }
+.then { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--rule); }
+.then h4 { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.sig { border-top: 1px solid var(--rule); padding: 10px 0; }
+.sig:first-of-type { border-top: 0; padding-top: 2px; }
+.sig .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.sig .t { font-weight: 600; margin: 3px 0; }
+.badge { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 1px 7px; }
+.badge.safe { background: var(--chip); color: var(--ok); } .badge.you { background: var(--chip); color: var(--warn); }
+details { margin-top: 6px; font-size: 14px; }
+details summary { cursor: pointer; color: var(--accent); min-height: 32px; line-height: 32px; }
+details p { margin: 4px 0 8px; white-space: pre-wrap; }
+.member { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--rule); }
+.member:first-of-type { border-top: 0; }
+.member .who { min-width: 0; }
+.member .who b { display: block; }
+.member .st { text-align: right; font-size: 13.5px; flex: none; max-width: 45%; }
+.st.active { color: var(--ok); } .st.rest { color: var(--warn); } .st.req { color: var(--muted); }
+.level { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--rule); }
+.level:first-of-type { border-top: 0; }
+.level input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.level label { cursor: pointer; }
+.level label b { display: block; }
+.bet { border-top: 1px solid var(--rule); padding: 10px 0; }
+.bet:first-of-type { border-top: 0; padding-top: 2px; }
+.bet .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.bet .name { font-weight: 650; }
+.bet .stt { font-size: 13px; font-weight: 650; }
+.stt.held { color: var(--accent); } .stt.learned { color: var(--ok); } .stt.dropped { color: var(--muted); } .stt.proposed { color: var(--warn); }
+.bet p { margin: 4px 0; font-size: 14.5px; }
+.cmp td:first-child { font-weight: 600; }
+code.path { word-break: break-all; }
 </style>
 </head>
 <body>
@@ -1550,9 +2428,18 @@ code { font-family: var(--mono); font-size: 12.5px; background: var(--chip); bor
 const params = new URLSearchParams(location.search);
 if (params.get("k")) { sessionStorage.setItem("agencyKey", params.get("k")); history.replaceState(null, "", "/" + location.hash); }
 const KEY = sessionStorage.getItem("agencyKey") || "";
-const TABS = [["overview", "Overview"], ["decide", "To decide"], ["brain", "Brain"], ["room", "Room"], ["notes", "Notes"], ["report", "Report"], ["guards", "Guardrails"]];
-let S = null, tab = (location.hash || "#overview").slice(1), busy = false, confirmFor = "", openFree = {};
-if (!TABS.some(t => t[0] === tab)) tab = "overview";
+const PLACES = [["progress", "In progress"], ["decide", "To decide"], ["teams", "Teams"], ["learning", "Learning"]];
+const SUBS = {
+  teams: [["team", "Team"], ["health", "Health"], ["results", "Results"], ["settings", "Settings"]],
+  learning: [["overview", "Overview"], ["notes", "Notes"], ["room", "Room"], ["bets", "Bets"], ["report", "Report"], ["brain", "Brain"], ["guards", "Guardrails"]],
+};
+let S = null, place = "decide", sub = { teams: "team", learning: "overview" }, busy = false, confirmFor = "", openFree = {};
+function route(hash) {
+  const [p, s] = (hash || "").replace(/^#/, "").split("/");
+  if (PLACES.some(x => x[0] === p)) place = p;
+  if (SUBS[place] && SUBS[place].some(x => x[0] === s)) sub[place] = s;
+}
+route(location.hash);
 
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -1569,11 +2456,14 @@ function ago(ts) {
   if (!ts || !S) return "";
   const s = Math.max(0, S.now - ts);
   if (s < 60) return "just now";
-  if (s < 3600) return Math.round(s / 60) + " min";
-  if (s < 86400) return Math.round(s / 3600) + " h";
-  return Math.round(s / 86400) + " d";
+  if (s < 3600) return Math.round(s / 60) + " min ago";
+  if (s < 86400) return Math.round(s / 3600) + " h ago";
+  return Math.round(s / 86400) + " d ago";
 }
 function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+function pct(r) { return r === null || r === undefined ? "none" : Math.round(r * 100) + "%"; }
+function money(x) { return x === null || x === undefined ? "none" : "$" + (x >= 100 ? Math.round(x) : x.toFixed(2)); }
+function bar(ratio, cls, small) { const i = h("i", { class: cls || "" }); i.style.width = Math.round(Math.max(0, Math.min(1, ratio)) * 100) + "%"; return h("div", { class: "bar" + (small ? " small" : ""), role: "img", "aria-label": Math.round(ratio * 100) + "% done" }, i); }
 function toast(text, bad) {
   const t = h("div", { class: "toast" + (bad ? " err" : ""), role: "status" }, text);
   document.body.append(t); setTimeout(() => t.remove(), bad ? 6000 : 2600);
@@ -1588,7 +2478,7 @@ async function act(path, body, quiet) {
   busy = true;
   try { const d = await api(path, body); if (!quiet) toast(d.message || "Done."); await load(); }
   catch (e) { toast(e.message, true); }
-  finally { busy = false; }
+  finally { busy = false; if (S) render(); }
 }
 async function load() {
   try { S = await api("/api/state"); render(); }
@@ -1596,60 +2486,77 @@ async function load() {
     document.getElementById("app").replaceChildren(h("div", { class: "card" }, h("p", { class: "lead" }, "The panel cannot read Agency."), h("p", { class: "small" }, e.message), h("p", { class: "small" }, "Start it again with ", h("code", {}, "python3 .agency/agency.py panel"), " and open the link it prints.")));
   }
 }
-function go(t) { tab = t; location.hash = t; render(); window.scrollTo(0, 0); }
+function go(p, s) { place = p; if (s) sub[p] = s; location.hash = SUBS[p] ? p + "/" + sub[p] : p; render(); window.scrollTo(0, 0); }
 
 function render() {
-  const open = S.queue.open.length;
+  const open = S.queue.open.length, signals = S.team.signals.length, projects = S.projects.open.length;
+  const badge = { progress: projects, decide: open, teams: signals };
   const app = document.getElementById("app");
-  const view = { overview, decide, brain, room, notes, report, guards }[tab]();
+  const view = { progress, decide, teams, learning }[place]();
   app.replaceChildren(...[
     h("header", {}, h("h1", {}, "Agency"), h("span", { class: "who" }, S.project + " · " + S.owner + "'s chief of staff"),
-      h("span", { class: "count" + (open ? "" : " zero") }, open ? open + " to decide" : "Nothing waits for you")),
-    h("nav", { "aria-label": "Panel" }, TABS.map(([id, label]) => h("button", { class: tab === id ? "on" : "", "aria-current": tab === id ? "page" : null, onclick: () => go(id) }, label, id === "decide" && open ? h("span", { class: "n" }, open) : null))),
-    S.enabled ? null : h("div", { class: "off" }, "Agency is off for this clone: new sessions do not read the brain. ", h("button", { class: "b link", onclick: () => act("/api/switch", { on: true }) }, "Turn it on")),
+      h("span", { class: "count" + (open ? "" : " zero") }, open ? open + " to decide" : "Nothing waits for you"),
+      h("span", { class: "onoff" + (S.enabled ? " on" : "") }, S.enabled ? "● On" + (S.settings.since ? " since " + S.settings.since : "") : "○ Off: everything works as before")),
+    h("nav", { "aria-label": "Panel" }, PLACES.map(([id, label]) => h("button", { class: place === id ? "on" : "", "aria-current": place === id ? "page" : null, onclick: () => go(id) }, label, badge[id] ? h("span", { class: "n" }, badge[id]) : null))),
+    S.enabled || SUBS[place] ? null : h("div", { class: "off" }, "Agency is off for this clone: new sessions do not read the brain. ", h("button", { class: "b link", onclick: () => act("/api/switch", { on: true }) }, "Turn it on")),
     view,
     h("p", { class: "foot" }, "Agency " + S.version + " · read from this repository's files, on this machine only · refreshed every few seconds")].filter(Boolean));
 }
-
-function overview() {
-  const q = S.queue.open, blocking = q.filter(x => x.blocking).length, sessions = new Set(q.filter(x => x.blocking).map(x => x.session)).size;
-  const earned = S.domains.filter(d => d.earned).length;
-  const rewrite = S.notes.behaviours.filter(b => b.verdict === "rewrite").length, reinforce = S.notes.behaviours.filter(b => b.verdict === "reinforce").length;
-  const waiting = S.room.filter(t => t.state === "to wake" || t.state === "woken" || t.state === "raised").length;
-  const woken = S.room.filter(t => t.state === "woken").length;
-  const rows = [
-    ["decide", "To decide", q.length ? plural(q.length, "question") + (blocking ? " · " + plural(sessions || 1, "session") + " blocked" : "") : "nothing waits", blocking ? "err" : q.length ? "warn" : "ok"],
-    ["brain", "Brain", plural(S.brain.lines, "line") + " in the core" + (S.brain.annexes.length ? ", " + plural(S.brain.annexes.length, "annex", "annexes") : ""), S.brain.bytes > S.brain.cap ? "warn" : "ok"],
-    ["notes", "Notes", S.notes.behaviours.length ? (rewrite ? rewrite + " to rewrite · " : "") + reinforce + " to reinforce" : "no behaviour scored yet", rewrite ? "warn" : ""],
-    ["room", "Room", S.room.length ? plural(S.room.length, "thread") + (waiting ? " · " + waiting + " waiting" : "") + (woken ? " · " + woken + " team woken" : "") : "no thread yet", waiting ? "acc" : ""],
-    ["report", "Chief of staff", S.report.date ? "last pass on " + S.report.date + (S.report.due ? " · due" : "") : "no pass yet", S.report.due ? "warn" : ""],
-    ["overview", "Predictions", S.judged ? S.judged + " judged · " + plural(earned, "domain") + " earned" : "none judged yet", earned ? "ok" : ""],
-  ];
-  const decided = S.queue.decisions.filter(x => x.state === "decided");
-  return h("div", {},
-    h("div", { class: "card" }, h("h2", {}, "The system at a glance"),
-      rows.map(([t, k, v, c]) => h("div", { class: "row" }, h("span", { class: "k" }, h("button", { onclick: () => go(t) }, k)), h("span", { class: "v " + c }, v)))),
-    h("div", { class: "card" }, h("h2", {}, "Predictions of your answers"),
-      S.judged ? h("p", { class: "lead" }, S.right + " right of " + S.judged + (q.length ? ", " + q.length + " waiting" : "")) : null,
-      S.domains.length ? domainTable() : h("p", { class: "empty" }, "No prediction scored yet. Each answer you give scores the one the agent made; five right in a row in a domain, and the agent decides there alone.")),
-    h("div", { class: "card" }, h("h2", {}, "Decided for you"),
-      decided.length ? decided.map(doneRow) : h("p", { class: "empty" }, "Nothing decided alone yet. It starts in a domain once five predictions in a row were right.")));
+function subnav(p) {
+  return h("nav", { class: "sub", "aria-label": PLACES.find(x => x[0] === p)[1] }, SUBS[p].map(([id, label]) => h("button", { class: sub[p] === id ? "on" : "", "aria-current": sub[p] === id ? "page" : null, onclick: () => go(p, id) }, label)));
 }
-function domainTable() {
-  return h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Domain"), h("th", { class: "num" }, "Right"), h("th", {}, "Streak"), h("th", {}, "State"))),
-    h("tbody", {}, S.domains.map(d => {
-      const n = Math.min(d.streak, S.streak_needed);
-      return h("tr", {}, h("td", {}, d.domain), h("td", { class: "num" }, d.right + " of " + d.judged),
-        h("td", {}, h("span", { class: "streak", title: d.streak + " right in a row" }, Array.from({ length: S.streak_needed }, (_, i) => h("i", { class: i < n ? "f" : "" })))),
-        h("td", { class: d.reserved ? "warn" : d.earned ? "ok" : "small" }, d.reserved ? "reserved to you" : d.earned ? "decides alone" : d.streak >= S.streak_needed ? "asks you: a decision was undone" : "asks you"));
-    })));
+function modeRow() {
+  return h("div", { class: "card mode" },
+    h("span", { class: "small" }, S.enabled ? "Agency is on for this clone. Applies to sessions opened next." : "Agency is off: sessions work as before. Applies to sessions opened next."),
+    h("button", { class: "b", disabled: busy, onclick: () => act("/api/switch", { on: !S.enabled }) }, S.enabled ? "Turn Agency off" : "Turn Agency on"));
+}
+
+// In progress -------------------------------------------------------------------------------------------------------
+const MOOD = { moving: "Moving", waiting: "Waiting on you", late: "Taking longer than planned", silent: "No news for over 2 h", stopped: "Nobody on it right now", ready: "Ready to close" };
+function restText(m) {
+  if (m < 5) return "almost done";
+  if (m < 58) return "about " + Math.max(5, Math.round(m / 5) * 5) + " min left";
+  if (m < 300) { const q = Math.round(m / 15) * 15, hh = Math.floor(q / 60), mm = q % 60; return "about " + hh + " h" + (mm ? " " + String(mm).padStart(2, "0") : "") + " left"; }
+  return "about " + Math.round(m / 60) + " h left";
+}
+function stepList(steps) {
+  const mark = { done: "✓", doing: "●", waiting: "◐", todo: "○" };
+  return h("ul", { class: "steps" }, steps.map(e => h("li", { class: "s-" + e.state },
+    h("span", { class: "m", "aria-hidden": "true" }, mark[e.state] || "○"),
+    h("span", {}, e.title, e.state === "waiting" ? h("span", { class: "w" }, " · waits on you") : null, e.with && e.state !== "done" ? h("span", { class: "w" }, " · with the step before") : null))));
+}
+function estimateLine(est, small) {
+  const cls = est.mood === "waiting" ? "warn" : est.mood === "late" || est.mood === "silent" ? "err" : est.mood === "ready" ? "ok" : "";
+  return [bar(est.ratio, cls, small), h("div", { class: "ph small" }, h("span", {}, Math.round(est.ratio * 100) + "% · " + (est.mood === "ready" ? "every step done" : restText(est.rest))), small ? h("span", { class: "mood " + est.mood }, MOOD[est.mood]) : null)];
+}
+function progress() {
+  const P = S.projects, cards = [];
+  if (!P.open.length) cards.push(h("div", { class: "card" }, h("p", { class: "lead" }, "Nothing big under way."),
+    h("p", { class: "small" }, "When a session starts a piece of work with several steps or several lots, it writes it here with ", h("code", {}, "agency.py project open"), ", and moves it step by step. A small task is never shown.")));
+  for (const p of P.open) {
+    const news = [p].concat(p.lots).filter(x => x.news).sort((a, b) => b.updated - a.updated)[0];
+    cards.push(h("div", { class: "card" },
+      h("div", { class: "ph" }, h("h3", {}, p.title), h("span", { class: "mood " + p.estimate.mood }, MOOD[p.estimate.mood])),
+      estimateLine(p.estimate),
+      news ? h("p", { class: "news" }, news.news) : null,
+      p.lots.length ? [p.lots.map(l => h("div", { class: "lot" }, h("div", { class: "ph" }, h("h4", {}, l.title)), estimateLine(l.estimate, true), stepList(l.steps))),
+        h("div", { class: "then" }, h("h4", {}, "Then once for all"), stepList(p.steps))] : stepList(p.steps),
+      h("p", { class: "small" }, "Last news " + ago(p.estimate.news_at))));
+  }
+  if (P.finished.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Finished recently"),
+    P.finished.map(f => h("div", { class: "done" }, h("div", { class: "what" }, h("b", {}, f.title)), h("span", { class: "small ok" }, "finished " + ago(f.finished))))));
+  return h("div", {}, cards);
+}
+
+// To decide ---------------------------------------------------------------------------------------------------------
+function verdictText(x) {
+  return x.verdict === "right" ? ["ok", "prediction right"] : x.verdict === "wrong" ? ["err", "prediction wrong"] : ["", "prediction to be judged"];
 }
 function doneRow(x) {
   return h("div", { class: "done" },
     h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, x.id + " · " + x.domain + " · " + x.date + " · decided: " + x.predict)),
     x.state === "decided" ? h("button", { class: "b", disabled: busy, onclick: () => act("/api/undo", { id: x.id }) }, "Undo") : h("span", { class: "small err" }, "Undone"));
 }
-
 function decide() {
   const q = S.queue.open, easy = q.filter(x => !x.reserved);
   const blocking = q.filter(x => x.blocking).length;
@@ -1659,11 +2566,19 @@ function decide() {
     h("p", { class: "small" }, "Everything your sessions ask lands here, blocking first. Sessions keep working; each gets your answer at its next turn. The first button is the answer the agent predicted."),
     easy.length > 1 ? h("div", { class: "btns" }, h("button", { class: "b", disabled: busy, onclick: followAll }, "Follow the " + easy.length + " recommendations"), h("span", { class: "small" }, "Except what is reserved to you.")) : null));
   if (q.length) cards.push(h("div", { class: "card" }, q.map(question)));
-  const answered = S.queue.answered.slice(0, 8), decided = S.queue.decisions;
-  if (decided.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Decided for you · " + decided.length), decided.map(doneRow)));
-  if (answered.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Answered lately"), answered.map(x => h("div", { class: "done" },
-    h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, "Your answer: " + x.answer)),
-    h("span", { class: "small " + (x.verdict === "right" ? "ok" : x.verdict === "wrong" ? "err" : "") }, x.verdict === "right" ? "prediction right" : x.verdict === "wrong" ? "prediction wrong" : "to be judged")))));
+  const decided = S.queue.decisions.filter(x => x.state === "decided");
+  if (decided.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Decided for you · " + decided.length), h("p", { class: "small" }, "Taken alone in a domain the agent earned. Undo puts the count of that domain back to zero."), decided.map(doneRow)));
+  const pending = S.queue.pending, latest = S.queue.latest;
+  if (pending.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Answered"), pending.map(x => {
+    const v = verdictText(x);
+    return h("div", { class: "done" },
+      h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, (x.state === "undone" ? "You undid this decision" : "Your answer: " + x.answer) + " · " + x.delivery)),
+      h("span", { class: "small " + v[0] }, v[1]));
+  })));
+  if (latest.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Latest answers"), latest.map(x => {
+    const v = verdictText(x);
+    return h("div", { class: "done" }, h("div", { class: "what" }, h("b", {}, x.question), h("span", { class: "small" }, (x.state === "undone" ? "Undone" : "Your answer: " + x.answer) + " · predicted: " + x.predict)), h("span", { class: "small " + v[0] }, v[1]));
+  })));
   return h("div", {}, cards);
 }
 async function followAll() {
@@ -1696,25 +2611,153 @@ function question(x) {
     ev);
 }
 
-function brain() {
-  const b = S.brain, pct = Math.min(100, Math.round(100 * b.bytes / b.cap));
-  const lines = b.text.split("\n"), out = [];
-  for (const l of lines) {
-    const m = l.match(/^- \[([a-z]+)\] \((\d{4}-\d{2}-\d{2})\) (.*)$/);
-    if (m) {
-      const stale = / \(older than \d+ days: reconfirm before relying on it\)$/.test(m[3]);
-      out.push(h("div", { class: "line" + (stale ? " stale" : "") }, h("span", { class: "t " + m[1] }, m[1]), h("span", { class: "d" }, m[2]), m[3].replace(/ \(older than \d+ days: reconfirm before relying on it\)$/, ""), stale ? h("span", { class: "old" }, " · older than " + b.stale_days + " days, to reconfirm") : null));
-    } else if (/^# /.test(l)) out.push(h("h3", {}, l.slice(2)));
-    else if (/^##+ /.test(l)) out.push(h("h4", {}, l.replace(/^#+ /, "")));
-    else if (l.trim()) out.push(h("p", { class: "small" }, l.replace(/^> /, "")));
-  }
+// Teams -------------------------------------------------------------------------------------------------------------
+function teams() {
+  return h("div", {}, modeRow(), subnav("teams"), { team, health, results, settingsView }[sub.teams === "settings" ? "settingsView" : sub.teams]());
+}
+function noTranscripts(R) {
+  return h("p", { class: "small" }, R.forced ? "No Claude Code transcript in the folder given to the panel." : ["No Claude Code transcript found for this repository on this machine (", h("code", { class: "path" }, R.home), "). They appear once sessions have run here."]);
+}
+function team() {
+  const T = S.team, groups = {};
+  for (const m of T.members) (groups[m.group] = groups[m.group] || []).push(m);
+  const cards = [h("div", { class: "card" },
+    h("p", { class: "lead" }, T.members.length ? plural(T.members.length, "agent") + " · " + T.members.filter(m => m.status === "active").length + " active in the last 14 days" : "No team yet."),
+    h("p", { class: "small" }, "Each agent in .claude/agents/ is a team. A group: line in its frontmatter places it; its memory lives in .claude/skills/<team>/ (RULES.md, LOG.md)."),
+    T.counted ? h("p", { class: "small" }, "Missions are counted from the Claude Code transcripts of this repository: one agent transcript, one mission.") : noTranscripts(T))];
+  for (const [g, ms] of Object.entries(groups)) cards.push(h("div", { class: "card" }, h("h2", {}, g), ms.map(m => {
+    const st = m.status === "active" ? ["active", "active"] : m.status === "on request" ? ["req", "on request"] : ["rest", "at rest"];
+    const missions = m.missions === null ? "missions not counted" : plural(m.missions, "mission") + " in 14 days";
+    return h("div", { class: "member" }, h("div", { class: "who" }, h("b", {}, m.id), m.description ? h("span", { class: "small" }, m.description) : null),
+      h("div", { class: "st " + st[0] }, st[1], h("div", { class: "small" }, missions), m.last ? h("div", { class: "small" }, "last work " + m.last) : null));
+  })));
+  return h("div", {}, cards);
+}
+function health() {
+  const sig = S.team.signals, level = S.settings.autonomy;
+  const sev = { 3: ["err", "high"], 2: ["warn", "medium"], 1: ["", "low"] };
   return h("div", {},
-    h("div", { class: "card" }, h("h2", {}, "Size"), h("p", { class: "small" }, "Every session starts by reading this file, whole. " + b.bytes + " bytes of " + b.cap + "; above " + b.hard_cap + " it is no longer sent."),
-      h("div", { class: "meter" }, (() => { const i = h("i", { class: pct >= 100 ? "err" : pct > 85 ? "warn" : "" }); i.style.width = pct + "%"; return i; })()),
-      b.annexes.length ? h("div", { class: "chips" }, b.annexes.map(a => h("span", { class: "chip" }, a.name.replace(/^\.agency\/brain\//, "") + " · " + Math.round(a.bytes / 100) / 10 + " KB"))) : null),
-    h("div", { class: "card brain" }, b.lines || b.text.trim() ? out : h("p", { class: "empty" }, "The brain is empty. Write your first rules in .agency/brain.md, in your own words, dated.")));
+    h("div", { class: "card" }, h("p", { class: "lead" + (sig.length ? " warn" : "") }, sig.length ? plural(sig.length, "signal") + " on your teams" : "Every team is in shape."),
+      h("p", { class: "small" }, "Three checks, read from the teams' own files: a log over its cap (30 dated lines unless the team says otherwise), a rules file over its cap (8 KB unless it says otherwise), an agent that has not worked for 21 days. Safe means it can be fixed without changing what any rule says."),
+      level < 2 ? h("p", { class: "small" }, "At level 2 or 3 (Settings) each signal comes with the prompt to hand to a session.") : null),
+    sig.length ? h("div", { class: "card" }, sig.map(s => h("div", { class: "sig" },
+      h("div", { class: "top" }, h("span", {}, h("b", {}, s.team), " · " + (s.kind === "debt" ? "memory" : "organisation") + " · ", h("span", { class: sev[s.severity][0] }, sev[s.severity][1])), h("span", { class: "badge " + (s.safe ? "safe" : "you") }, s.safe ? "safe" : "needs you")),
+      h("div", { class: "t" }, s.title), h("div", { class: "small" }, s.detail),
+      level >= 2 ? h("details", {}, h("summary", {}, "The prompt for a session"), h("p", {}, s.fix), h("button", { class: "b", onclick: () => copy(s.fix) }, "Copy the prompt")) : null))) : null);
+}
+async function copy(text) {
+  try { await navigator.clipboard.writeText(text); toast("Prompt copied."); } catch (e) { toast("Select the text and copy it by hand.", true); }
+}
+function results() {
+  const R = S.results;
+  const what = h("ul", { class: "small" },
+    h("li", {}, "First-try success: the share of your requests that needed no correction from you."),
+    h("li", {}, "Messages per request: how many messages you wrote for each thing you asked."),
+    h("li", {}, "Cost per first-try success, at public API prices."),
+    h("li", {}, "Where the resource went, team by team."));
+  if (!R.available) return h("div", {}, h("div", { class: "card" }, h("p", { class: "lead" }, "Nothing measured yet."), noTranscripts(R), h("p", { class: "small" }, "What will be measured, over the last 14 days against the 14 before:"), what));
+  const A = R.now, B = R.before;
+  const row = (label, a, b) => h("tr", {}, h("td", {}, label), h("td", { class: "num" }, a), h("td", { class: "num" }, b));
+  let verdict = "First window: the comparison starts once two windows hold requests.";
+  if (A.first_try_rate !== null && B.first_try_rate !== null) {
+    const d = Math.round((A.first_try_rate - B.first_try_rate) * 100);
+    const c = A.cost_per_success !== null && B.cost_per_success !== null ? A.cost_per_success - B.cost_per_success : null;
+    verdict = (d > 0 ? "Right first time more often (+" + d + " points)" : d < 0 ? "Right first time less often (" + d + " points)" : "As often right first time") +
+      (c === null ? "." : c < 0 ? ", for less per success." : c > 0 ? ", for more per success." : ", at the same cost per success.");
+  }
+  const total = R.total_cost || 0;
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "The measure, last " + R.window + " days against the " + R.window + " before"),
+      h("p", { class: "lead" }, verdict),
+      h("table", { class: "cmp" }, h("thead", {}, h("tr", {}, h("th", {}, ""), h("th", { class: "num" }, "Last 14 days"), h("th", { class: "num" }, "Before"))),
+        h("tbody", {},
+          row("First-try success", pct(A.first_try_rate) + " (" + A.first_try + " of " + A.requests + ")", pct(B.first_try_rate) + " (" + B.first_try + " of " + B.requests + ")"),
+          row("Messages per request", A.per_request === null ? "none" : A.per_request, B.per_request === null ? "none" : B.per_request),
+          row("Cost per first-try success", money(A.cost_per_success), money(B.cost_per_success)),
+          row("Total cost", money(A.cost), money(B.cost)))),
+      h("p", { class: "small" }, "From " + plural(R.sessions, "session") + " since " + R.from + ".", R.forced ? [" Read from ", h("code", { class: "path" }, R.dirs[0]), "."] : null, " Your messages are sorted by a keyword rule on their first words (a correction, an approval, a question, otherwise a new request); no model reads them. Costs at public API prices, the list is in agency.py." + (R.unknown_models ? " " + plural(R.unknown_models, "reply", "replies") + " from an unknown model priced like Opus 5.5." : ""))),
+    h("div", { class: "card" }, h("h2", {}, "Where the resource went, last 28 days"),
+      h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Team"), h("th", { class: "num" }, "Missions"), h("th", { class: "num" }, "Cost"), h("th", { class: "num" }, "Share"))),
+        h("tbody", {},
+          R.teams.map(t => h("tr", {}, h("td", {}, h("b", {}, t.id), h("div", { class: "small" }, t.group + " · " + money(t.per_run) + " a mission")), h("td", { class: "num" }, t.runs), h("td", { class: "num" }, money(t.cost)), h("td", { class: "num" }, pct(t.share)))),
+          R.generic.runs ? h("tr", {}, h("td", {}, h("b", {}, "Agents without a team"), h("div", { class: "small" }, "general agents, not in .claude/agents/")), h("td", { class: "num" }, R.generic.runs), h("td", { class: "num" }, money(R.generic.cost)), h("td", { class: "num" }, pct(total ? R.generic.cost / total : 0))) : null,
+          h("tr", {}, h("td", {}, h("b", {}, "Main sessions")), h("td", { class: "num" }, ""), h("td", { class: "num" }, money(R.main_cost)), h("td", { class: "num" }, pct(total ? R.main_cost / total : 0)))))));
+}
+function settingsView() {
+  const st = S.settings;
+  const desc = { 1: "The panel shows, nothing else.", 2: "Each health signal comes with its prompt: you hand it to a session, which prepares the fix in a draft pull request. Nothing is merged.", 3: "Once a week, at session start, the session prepares the safe upkeep alone in a draft pull request. It never merges and never changes what a rule says." };
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "Autonomy of the team upkeep"),
+      h("div", { role: "radiogroup", "aria-label": "Autonomy level" }, [1, 2, 3].map(n => h("div", { class: "level" },
+        h("input", { type: "radio", id: "lvl" + n, name: "lvl", checked: st.autonomy === n, disabled: busy, onchange: () => act("/api/settings", { autonomy: n }) }),
+        h("label", { for: "lvl" + n }, h("b", {}, n + " · " + st.levels[n]), h("span", { class: "small" }, desc[n]))))),
+      h("p", { class: "small" }, "Never automatic: changing a rule, creating or deleting an agent, merging.")),
+    h("div", { class: "card" }, h("h2", {}, "Panel"),
+      h("div", { class: "level" }, h("input", { type: "checkbox", id: "autoopen", checked: st.auto_open, disabled: busy, onchange: (e) => act("/api/settings", { auto_open: e.target.checked }) }),
+        h("label", { for: "autoopen" }, h("b", {}, "Open the panel when a session starts"), h("span", { class: "small" }, "Done by this clone's session-start hook, one panel at a time, in your browser.")))),
+    h("div", { class: "card" }, h("h2", {}, "Last review"),
+      h("p", {}, st.last_review ? st.last_review : "No review yet."),
+      h("p", { class: "small" }, "Written when the automatic upkeep runs (level 3, every " + st.review_days + " days at most), or by ", h("code", {}, "agency.py settings --reviewed"), ".")));
 }
 
+// Learning ----------------------------------------------------------------------------------------------------------
+function learning() {
+  const v = { overview, notes, room, bets, report, brain, guards }[sub.learning];
+  return h("div", {}, modeRow(), subnav("learning"), v());
+}
+function overview() {
+  const q = S.queue.open, blocking = q.filter(x => x.blocking).length, sessions = new Set(q.filter(x => x.blocking).map(x => x.session)).size;
+  const earned = S.domains.filter(d => d.earned).length;
+  const B = S.notes.behaviours, rewrite = B.filter(b => b.verdict === "rewrite").length, reinforce = B.filter(b => b.verdict === "reinforce").length;
+  const waiting = S.room.filter(t => t.state === "to wake" || t.state === "woken" || t.state === "raised").length;
+  const held = S.bets.filter(b => b.state === "held").length, proposed = S.bets.filter(b => b.state === "proposed").length;
+  const rows = [
+    [() => go("decide"), "To decide", q.length ? plural(q.length, "question") + (blocking ? " · " + plural(sessions || 1, "session") + " blocked" : "") : "nothing waits", blocking ? "err" : q.length ? "warn" : "ok"],
+    [() => go("learning", "brain"), "Brain", plural(S.brain.lines, "line") + " in the core" + (S.brain.annexes.length ? ", " + plural(S.brain.annexes.length, "annex", "annexes") : ""), S.brain.bytes > S.brain.cap ? "warn" : "ok"],
+    [() => go("learning", "notes"), "Notes", B.length ? (rewrite ? rewrite + " to review · " : "") + reinforce + " to reinforce" : "no behaviour scored yet", rewrite ? "warn" : ""],
+    [() => go("learning", "room"), "Room", S.room.length ? plural(S.room.length, "thread") + (waiting ? " · " + waiting + " waiting" : "") : "no thread yet", waiting ? "acc" : ""],
+    [() => go("learning", "bets"), "Bets", S.bets.length ? held + " held · " + proposed + " proposed" : "no bet yet", ""],
+    [() => go("learning", "report"), "Chief of staff", S.report.date ? "last pass on " + S.report.date + (S.report.due ? " · due" : "") : "no pass yet", S.report.due ? "warn" : ""],
+    [null, "Predictions", S.judged ? S.judged + " judged · " + plural(earned, "domain") + " earned" : "none judged yet", earned ? "ok" : ""],
+  ];
+  const R = S.results;
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "The system at a glance"),
+      rows.map(([f, k, v, c]) => h("div", { class: "row" }, h("span", { class: "k" }, f ? h("button", { onclick: f }, k) : k), h("span", { class: "v " + c }, v)))),
+    h("div", { class: "card" }, h("h2", {}, "The measure"),
+      R.available && R.now.requests ? [h("div", { class: "row" }, h("span", { class: "k" }, "First-try success"), h("span", { class: "v" }, pct(R.now.first_try_rate) + (R.before.requests ? " · before " + pct(R.before.first_try_rate) : ""))),
+        h("div", { class: "row" }, h("span", { class: "k" }, "Messages per request"), h("span", { class: "v" }, R.now.per_request + (R.before.requests ? " · before " + R.before.per_request : ""))),
+        h("button", { class: "b link", onclick: () => go("teams", "results") }, "The detail in Teams, Results")]
+        : h("p", { class: "empty" }, "Not measured yet: the share of your requests done right the first time, and your messages per request, read from this repository's Claude Code transcripts.")),
+    h("div", { class: "card" }, h("h2", {}, "Predictions of your answers, by domain"),
+      S.judged ? h("p", { class: "lead" }, S.right + " right of " + S.judged + (q.length ? ", " + q.length + " waiting" : "")) : null,
+      S.domains.length ? domainTable() : h("p", { class: "empty" }, "No prediction scored yet. Each answer you give scores the one the agent made; five right in a row in a domain, and the agent decides there alone.")));
+}
+function domainTable() {
+  return h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Domain"), h("th", { class: "num" }, "Right"), h("th", {}, "Streak"), h("th", {}, "State"))),
+    h("tbody", {}, S.domains.map(d => {
+      const n = Math.min(d.streak, S.streak_needed);
+      return h("tr", {}, h("td", {}, d.domain), h("td", { class: "num" }, d.right + " of " + d.judged),
+        h("td", {}, h("span", { class: "streak", title: d.streak + " right in a row" }, Array.from({ length: S.streak_needed }, (_, i) => h("i", { class: i < n ? "f" : "" })))),
+        h("td", { class: d.reserved ? "warn" : d.earned ? "ok" : "small" }, d.reserved ? "reserved to you" : d.earned ? "decides alone" : d.streak >= S.streak_needed ? "asks you: a decision was undone" : "streak " + n + " of " + S.streak_needed));
+    })));
+}
+function notes() {
+  const n = S.notes;
+  const part = (title, verdict, cls, empty) => {
+    const rows = n.behaviours.filter(b => b.verdict === verdict);
+    return h("div", { class: "card" }, h("h2", {}, title + " · " + rows.length), rows.length ? rows.map(b => h("div", { class: "done" },
+      h("div", { class: "what" }, h("b", {}, b.behaviour + " · " + b.team), h("span", { class: "small" }, plural(b.events, "event") + " on " + plural(b.days, "day") + " · last " + b.last + " · " + b.proof)),
+      h("span", { class: "small " + cls }, (b.total > 0 ? "+" : "") + b.total))) : h("p", { class: "empty" }, empty));
+  };
+  return h("div", {},
+    h("div", { class: "card" }, h("p", { class: "lead" }, n.behaviours.length ? plural(n.behaviours.length, "behaviour") + " scored from " + plural(n.events, "reaction") : "No behaviour scored yet."),
+      h("p", { class: "small" }, "At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3, with your words as proof. Three events on two days and +4: the rule is reinforced. -4: it is rewritten at its source, in a pull request you can revert."),
+      n.faults ? h("p", { class: "small warn" }, plural(n.faults, "line") + " of .agency/scores.md refused: run agency.py scores to see why.") : null),
+    part("To review", "rewrite", "err", "Nothing to rewrite."),
+    part("To reinforce", "reinforce", "ok", "Nothing to reinforce yet."),
+    part("Under observation", "keep", "", "Nothing under observation."));
+}
 function room() {
   const t = S.room;
   const label = { "to wake": ["waiting", "to wake"], "to review": ["waiting", "already written?"], woken: ["waiting", "team woken, answer expected"], raised: ["waiting", "with the chief of staff"], answered: ["answered", "answered"], "with owner": ["owner", "in your queue"], closed: ["closed", "closed"] };
@@ -1732,19 +2775,19 @@ function room() {
       x.owner_answer ? h("div", { class: "answer" }, h("b", {}, S.owner), h("span", { class: "src" }, " · in the queue"), h("div", {}, x.owner_answer)) : null,
       x.source ? h("div", { class: "small" }, "Settled by: " + x.source) : null))) : null);
 }
-
-function notes() {
-  const n = S.notes;
-  const label = { rewrite: ["err", "rewrite its rule"], reinforce: ["ok", "reinforce"], keep: ["", "keep watching"] };
+function bets() {
+  const B = S.bets;
   return h("div", {},
-    h("div", { class: "card" }, h("p", { class: "lead" }, n.behaviours.length ? plural(n.behaviours.length, "behaviour") + " scored from " + plural(n.events, "reaction") : "No behaviour scored yet."),
-      h("p", { class: "small" }, "At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3, with your words as proof. Three events on two days and +4: the rule is reinforced. -4: it is rewritten at its source, in a pull request you can revert."),
-      n.faults ? h("p", { class: "small warn" }, plural(n.faults, "line") + " of .agency/scores.md refused: run agency.py scores to see why.") : null),
-    n.behaviours.length ? h("div", { class: "card" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Behaviour"), h("th", { class: "num" }, "Score"), h("th", {}, "Next"))),
-      h("tbody", {}, n.behaviours.map(b => h("tr", {}, h("td", {}, h("b", {}, b.behaviour), h("div", { class: "small" }, b.team + " · " + plural(b.events, "event") + " · last " + b.last + " · " + b.proof)),
-        h("td", { class: "num" }, (b.total > 0 ? "+" : "") + b.total), h("td", { class: (label[b.verdict] || [""])[0] }, (label[b.verdict] || ["", b.verdict])[1])))))) : null);
+    h("div", { class: "card" }, h("p", { class: "lead" }, B.length ? plural(B.length, "bet") : "No bet yet."),
+      h("p", { class: "small" }, "A counterweight to a system that reinforces what already worked: a new idea, written before it is tried, with how we will know and how we undo it. Judged on what it teaches, not on whether it wins. One or two per wave at most."),
+      B.length ? null : h("p", { class: "small" }, "Written with ", h("code", {}, "agency.py bet add <name> --hypothesis ... --know ... --undo ..."))),
+    B.length ? h("div", { class: "card" }, B.map(b => h("div", { class: "bet" },
+      h("div", { class: "top" }, h("span", { class: "name" }, b.name), h("span", { class: "stt " + b.state }, b.state + " · " + b.date)),
+      h("p", {}, b.hypothesis),
+      b.signal ? h("p", { class: "small" }, "Signal: " + b.signal) : null,
+      h("p", { class: "small" }, "We will know by: " + b.know),
+      h("p", { class: "small" }, "We undo it by: " + b.undo)))) : null);
 }
-
 function report() {
   const r = S.report;
   const body = r.text ? r.text.split("\n").map(l => /^#+ /.test(l) ? h("b", {}, l.replace(/^#+ /, "")) : l + "\n") : null;
@@ -1753,15 +2796,28 @@ function report() {
       h("p", { class: "small" }, "At the end of a wave of work, after the release, the chief of staff reads your real reactions, scores behaviours, keeps the brain current and writes one page here. It proposes; you merge or revert." + (r.chief ? "" : " The agent .claude/agents/chief-of-staff.md is missing: run agency.py init again."))),
     r.text ? h("div", { class: "card" }, h("h2", {}, "Report of " + r.date), h("div", { class: "report" }, body)) : null);
 }
-
+function brain() {
+  const b = S.brain, full = Math.min(100, Math.round(100 * b.bytes / b.cap));
+  const lines = b.text.split("\n"), out = [];
+  for (const l of lines) {
+    const m = l.match(/^- \[([a-z]+)\] \((\d{4}-\d{2}-\d{2})\) (.*)$/);
+    if (m) {
+      const stale = / \(older than \d+ days: reconfirm before relying on it\)$/.test(m[3]);
+      out.push(h("div", { class: "line" + (stale ? " stale" : "") }, h("span", { class: "t " + m[1] }, m[1]), h("span", { class: "d" }, m[2]), m[3].replace(/ \(older than \d+ days: reconfirm before relying on it\)$/, ""), stale ? h("span", { class: "old" }, " · older than " + b.stale_days + " days, to reconfirm") : null));
+    } else if (/^# /.test(l)) out.push(h("h3", {}, l.slice(2)));
+    else if (/^##+ /.test(l)) out.push(h("h4", {}, l.replace(/^#+ /, "")));
+    else if (l.trim()) out.push(h("p", { class: "small" }, l.replace(/^> /, "")));
+  }
+  return h("div", {},
+    h("div", { class: "card" }, h("h2", {}, "Size"), h("p", { class: "small" }, "Every session starts by reading this file, whole. " + b.bytes + " bytes of " + b.cap + "; above " + b.hard_cap + " it is no longer sent."),
+      (() => { const i = h("i", { class: full >= 100 ? "err" : full > 85 ? "warn" : "" }); i.style.width = full + "%"; return h("div", { class: "meter" }, i); })(),
+      b.annexes.length ? h("div", { class: "chips" }, b.annexes.map(a => h("span", { class: "chip" }, a.name.replace(/^\.agency\/brain\//, "") + " · " + Math.round(a.bytes / 100) / 10 + " KB"))) : null),
+    h("div", { class: "card brain" }, b.lines || b.text.trim() ? out : h("p", { class: "empty" }, "The brain is empty. Write your first rules in .agency/brain.md, in your own words, dated.")));
+}
 function guards() {
   const g = S.guards;
   const G = (title, text, held) => h("div", { class: "guard" }, h("span", { class: "h" }, title), held ? h("span", { class: "held" }, "held by the tool") : null, h("div", { class: "small" }, text));
   return h("div", {},
-    h("div", { class: "card" }, h("h2", {}, "This clone"),
-      h("div", { class: "btns" }, h("span", {}, S.enabled ? "Agency is on: every new session reads the brain." : "Agency is off: sessions work as before."),
-        h("button", { class: "b", disabled: busy, onclick: () => act("/api/switch", { on: !S.enabled }) }, S.enabled ? "Turn Agency off" : "Turn Agency on")),
-      h("p", { class: "small" }, "Applies to sessions opened next. Local to this clone, never committed.")),
     h("div", { class: "card" }, h("h2", {}, "Reserved to you, always"), h("div", { class: "chips" }, g.reserved.map(d => h("span", { class: "chip" }, d))),
       h("p", { class: "small" }, "No streak unlocks these. A merge or a release is asked in production, whatever its wording.")),
     h("div", { class: "card" }, h("h2", {}, "The guards"),
@@ -1770,6 +2826,7 @@ function guards() {
       G("Nothing on the path of a change", "The core brain is capped at " + S.brain.cap + " bytes and is no longer sent above " + S.brain.hard_cap + ".", true),
       G("Nothing personal in the queue", (g.refuse_personal ? "Personal questions are refused" : "Personal questions are allowed") + "; " + (g.refuse_personal_data ? "e-mail addresses, phone numbers and secrets too." : "personal data checks are off."), true),
       G("The room wakes one team, once", "A woken team wakes nobody. Every answer from another team cites its source.", true),
+      G("Upkeep never merges", "Even at level 3, the team upkeep is a draft pull request; a rule's meaning, an agent's creation or deletion and every merge stay yours.", true),
       G("An answer only comes from you", "From this panel, the terminal (review) or your own words in a session (--via chat). An answer replaces no permission: a merge or a release keeps its own approval.", false),
       G("Score the path, not the claim", "A prediction is judged on your real answer, never on the agent's opinion of it.", false),
       h("p", { class: "small" }, "All the rules: .agency/CHARTER.md.")));
@@ -1782,11 +2839,12 @@ if (!KEY) {
   setInterval(() => {
     if (document.hidden || busy || confirmFor) return;
     const a = document.activeElement;
-    if (a && a.tagName === "INPUT" && a.value) return;
+    if (a && a.tagName === "INPUT" && a.type === "text" && a.value) return;
     if (Object.values(openFree).some(Boolean)) return;
+    if (document.querySelector("details[open]")) return;
     load();
   }, 4000);
-  window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (TABS.some(x => x[0] === t) && t !== tab) { tab = t; render(); } });
+  window.addEventListener("hashchange", () => { const before = place + "/" + sub[place]; route(location.hash); if (S && place + "/" + sub[place] !== before) render(); });
 }
 </script>
 </body>
@@ -1847,7 +2905,31 @@ def main(argv):
             port = take(args, "--port", "0")
             if not str(port).isdigit() or int(port) > 65535:
                 raise Refused("Refused: --port is a number.")
-            return cmd_panel(root, int(port), not flag(args, "--no-open"))
+            return cmd_panel(root, int(port), not flag(args, "--no-open"), take(args, "--transcripts"))
+        if cmd == "project":
+            opts = {"--step": take_all(args, "--step"), "--in": take(args, "--in"), "--left": take(args, "--left"),
+                    "--news": take(args, "--news"), "--shared": flag(args, "--shared"),
+                    "--no-ship": flag(args, "--no-ship"), "--json": flag(args, "--json")}
+            return project_cmd(root, cfg, args, opts)
+        if cmd == "bet":
+            opts = {k: take(args, k) for k in ("--hypothesis", "--know", "--undo", "--signal")}
+            opts["--json"] = flag(args, "--json")
+            return bet_cmd(root, cfg, args, opts)
+        if cmd == "settings":
+            auto = take(args, "--auto-open")
+            if auto not in (None, "on", "off"):
+                raise Refused("Refused: --auto-open is on or off.")
+            reviewed = flag(args, "--reviewed")
+            level = take(args, "--autonomy")
+            if args:
+                raise Refused("Refused: settings takes only --autonomy, --auto-open and --reviewed.")
+            if level is None and auto is None and not reviewed:
+                s = read_state(root)
+                print("Autonomy %d (%s), panel at session start %s, last review %s." % (
+                    autonomy_of(s), LEVELS[autonomy_of(s)], "on" if s.get("auto_open") else "off",
+                    s.get("last_review") or "never"))
+                return 0
+            return cmd_settings(root, level, auto, reviewed)
         if cmd == "search":
             if not args:
                 raise Refused("Refused: search needs words.")

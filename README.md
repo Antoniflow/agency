@@ -45,7 +45,14 @@ To see it work in two minutes, with a fictional founder: `bash ~/.agency/example
 python3 .agency/agency.py panel
 ```
 
-The founder's side of Agency, in the browser: seven tabs (Overview, To decide, Brain, Room, Notes, Report, Guardrails) read from the same files as the command line and refreshed every few seconds. You answer the queue there (one click accepts the prediction, a reserved question asks for its own confirmation), undo a decision taken alone, and switch Agency on or off. The panel listens on this machine only (127.0.0.1) and every call carries a key printed once in the terminal, so another website open in the same browser can neither read it nor write to it. To see it on a fictional week, with nothing of yours in it: `bash ~/.agency/examples/minimal/panel-demo.sh`.
+The founder's side of Agency, in the browser, read from the same files as the command line and refreshed every few seconds. Four places:
+
+- **In progress**: each big project as a card (bar, time left, moving or waiting on you, its lots and their steps, then the steps paid once for all: merge, full check, real-user test, ship), and what finished lately. Sessions feed it with `agency.py project open | step | point | done`; a small task is never written there.
+- **To decide**: the open questions (one click accepts the prediction, a reserved question asks for its own confirmation, "follow the recommendations" for the rest, or your own words), what was decided for you (with Undo), what you answered and whether the prediction was right.
+- **Teams**: Team (the agents of `.claude/agents/`, grouped by a `group:` line, active or at rest, missions in 14 days), Health (a log or a rules file over its cap, an agent at rest; safe to fix or needs you), Results (first-try success and messages per request over 14 days against the 14 before, cost per first-try success at public API prices, where the resource went by team; read from this repository's Claude Code transcripts, and when there are none the screen says what it will measure instead of a number), Settings (autonomy 1 See, 2 Propose, 3 Automatic upkeep, which never merges; open the panel at session start).
+- **Learning**: the system at a glance and the predictions by domain, Notes (to review, to reinforce, under observation), Room, Bets (`agency.py bet add`, a new idea written before it is tried, with how we will know and how we undo it), the chief of staff's Report, Brain, Guardrails.
+
+Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1) and every call carries a key printed once in the terminal, so another website open in the same browser can neither read it nor write to it. To see it on a fictional week, with nothing of yours in it and fictional transcripts for the measures: `bash ~/.agency/examples/minimal/panel-demo.sh`.
 
 ## How a question travels
 

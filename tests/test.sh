@@ -17,6 +17,7 @@ has() { case "$OUT" in *"$1"*) ok ;; *) ko "$2: output lacks '$1': $OUT" ;; esac
 
 cd "$TMP" && git init -q -b main project && cd project || exit 1
 export AGENCY_TODAY=2026-12-01
+export AGENCY_NO_PANEL=1
 A="python3 .agency/agency.py"
 
 expect 2 "init refuses without an owner" python3 "$HERE/agency.py" init .
@@ -132,9 +133,97 @@ expect 1 "scores reports the malformed line" $A scores
 has "reinforce copy" "three events on two days reach reinforce"
 has "LINE" "the bad line is named"
 
+# Big projects, for the panel's In progress tab.
+expect 2 "a small task is not a project" $A project open tiny "One step" --step "build:Do it"
+expect 2 "a project id is lower-case" $A project open "Big One" "Title" --step "build:a" --step "check:b"
+expect 2 "an unknown kind of step is refused" $A project open signup "Signup" --step "paint:a" --step "check:b"
+expect 2 "no secret in a project" $A project open signup "Key sk-ant-abcdefghijklmnopqrstuvwxyz0123" --step "build:a" --step "check:b"
+expect 0 "open a project" $A project open signup "New signup" --step "build:Form" --step "+review:Copy pass"
+expect 2 "an open project is not opened twice" $A project open signup "Again" --step "build:a" --step "check:b"
+expect 0 "list" $A project list
+has "[todo] Ship (ship)" "the release step is added at the end"
+expect 0 "a lot of a bigger project" $A project open billing "Billing" --shared
+expect 0 "its first lot" $A project open billing-api "Billing API" --in billing --step "build:Endpoints"
+expect 2 "a lot has its own steps" $A project open billing-ui "Billing screens" --in billing
+expect 2 "a step state is one of four" $A project step signup 1 started
+expect 2 "a step number exists" $A project step signup 9 done
+AGENCY_NOW=1795000000 expect 0 "a step starts" $A project step signup 1 doing --news "Form fields in place"
+AGENCY_NOW=1795003000 expect 0 "a step ends" $A project step signup 1 done
+expect 0 "a thing not to forget" $A project point signup "Check the error message"
+expect 2 "done is refused while steps remain" $A project done signup
+has "Copy pass" "the refusal names what remains"
+expect 2 "a lot is not closed alone" $A project done billing-api
+expect 0 "json list" $A project list --json
+python3 -c '
+import json,sys
+d=json.loads(sys.argv[1])["projects"]
+b=[p for p in d["open"] if p["id"]=="billing"][0]
+assert [s["title"] for s in b["steps"]]==["Merge everything","Full check","Real-user test","Ship"], b["steps"]
+assert b["lots"][0]["id"]=="billing-api" and b["steps"][2]["with"] is True
+s=[p for p in d["open"] if p["id"]=="signup"][0]
+assert [x["title"] for x in s["steps"]][-2:]==["Check the error message","Ship"], s["steps"]
+assert s["steps"][0]["end"]-s["steps"][0]["start"]==3000 and 0<s["estimate"]["ratio"]<0.95, s
+' "$OUT" && ok || ko "projects: shared end, lots, point before the release, estimate: $OUT"
+for n in 2 3 4; do $A project step signup $n done >/dev/null; done
+expect 0 "done once every step is done" $A project done signup
+grep -q '"build": \[' "$(git rev-parse --git-common-dir)/agency-projects.json" && ok || ko "a measured build time is kept"
+
+# Bets: written before they are tried.
+expect 2 "a bet says how we undo it" $A bet add short-briefs --hypothesis "Shorter briefs, fewer corrections" --know "first-try rate"
+expect 2 "a bet name is lower-case words" $A bet add "Short Briefs" --hypothesis "a" --know "b" --undo "c"
+expect 0 "a bet" $A bet add short-briefs --hypothesis "Shorter briefs, fewer corrections" --know "first-try rate over two weeks" --undo "restore the long briefs" --signal "three corrections on long briefs"
+expect 2 "a bet is written once" $A bet add short-briefs --hypothesis "a" --know "b" --undo "c"
+expect 2 "a bet state is one of four" $A bet set short-briefs won
+expect 0 "a bet is held" $A bet set short-briefs held
+grep -q '^- 2026-12-01 | short-briefs | held | Shorter briefs, fewer corrections | three corrections on long briefs | first-try rate over two weeks | restore the long briefs$' .agency/bets.md && ok || ko "bet line written: $(cat .agency/bets.md)"
+
+# Settings: local to the clone, kept when Agency is switched off and on.
+expect 2 "autonomy is 1, 2 or 3" $A settings --autonomy 4
+expect 2 "auto-open is on or off" $A settings --auto-open yes
+expect 0 "settings" $A settings --autonomy 2 --auto-open on
+expect 0 "off keeps the settings" $A off
+expect 0 "on" $A on
+python3 -c '
+import json,sys
+s=json.load(open(sys.argv[1]))
+assert s["autonomy"]==2 and s["auto_open"] is True and s["enabled"] is True, s
+' "$(git rev-parse --git-common-dir)/agency-state.json" && ok || ko "state keeps autonomy and auto_open across off and on"
+expect 0 "the session-start hook honours auto-open without failing" sh -c "echo '{}' | $A hook session-start"
+has "Mara's chief of staff" "the brief still comes with auto-open on"
+$A settings --auto-open off >/dev/null
+mkdir -p .claude/skills/copy
+for i in $(seq 1 32); do echo "- 2026-11-$(printf %02d $((i % 28 + 1))) | labels | Rules: C-2" >> .claude/skills/copy/LOG.md; done
+OUT="$(echo '{}' | $A hook session-start)"
+case "$OUT" in *"Automatic upkeep"*) ko "no upkeep below level 3" ;; *) ok ;; esac
+expect 0 "level 3" $A settings --autonomy 3
+OUT="$(echo '{}' | $A hook session-start)"
+has "Automatic upkeep is on" "level 3 brings the weekly upkeep"
+has "LOG-archive.md" "the upkeep names the safe fix"
+OUT="$(echo '{}' | $A hook session-start)"
+case "$OUT" in *"Automatic upkeep"*) ko "the upkeep comes once a week, not every session" ;; *) ok ;; esac
+expect 0 "settings shows the last review" $A settings
+has "last review 2026-12-01" "the upkeep wrote the review date"
+
 # The panel: this machine only, the key on every call, the owner's clicks only.
+TX="$TMP/transcripts"
+mkdir -p "$TX/sess1/subagents"
+python3 - "$TX" <<'PY'
+import json, os, sys
+d = sys.argv[1]
+def user(text, ts): return json.dumps({"type": "user", "timestamp": ts, "message": {"role": "user", "content": text}})
+def bot(rid, ts, model, inp, out): return json.dumps({"type": "assistant", "requestId": rid, "timestamp": ts, "message": {"id": rid, "model": model, "usage": {"input_tokens": inp, "output_tokens": out}}})
+lines = [user("Add a filter for indoor pools", "2026-11-28T09:00:00Z"), bot("r1", "2026-11-28T09:01:00Z", "claude-sonnet-5-5", 1000000, 0),
+         bot("r1", "2026-11-28T09:01:00Z", "claude-sonnet-5-5", 1000000, 0),
+         user([{"type": "tool_result", "content": "ok"}], "2026-11-28T09:02:00Z"),
+         user("No, keep the list first", "2026-11-28T09:03:00Z"), user("Show the price per lesson", "2026-11-28T09:05:00Z"),
+         user("<system-reminder>x</system-reminder>", "2026-11-28T09:06:00Z"), user("ok go ahead", "2026-11-28T09:07:00Z"),
+         user("Add the address to the e-mail", "2026-11-10T09:00:00Z")]
+open(os.path.join(d, "sess1.jsonl"), "w").write("\n".join(lines) + "\n")
+open(os.path.join(d, "sess1/subagents/agent-a.jsonl"), "w").write(bot("r9", "2026-11-28T09:04:00Z", "claude-opus-5-5", 0, 100000) + "\n")
+json.dump({"agentType": "design"}, open(os.path.join(d, "sess1/subagents/agent-a.meta.json"), "w"))
+PY
 LOG="$TMP/panel.log"
-$A panel --port 0 --no-open > "$LOG" 2>&1 &
+$A panel --port 0 --no-open --transcripts "$TX" > "$LOG" 2>&1 &
 PANEL=$!
 for i in $(seq 1 50); do grep -q 'http://127.0.0.1' "$LOG" && break; sleep 0.1; done
 URL="$(sed -n 's/.*\(http:\/\/127\.0\.0\.1:[0-9]*\)\/?k=.*/\1/p' "$LOG" | head -1)"
@@ -147,6 +236,25 @@ code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 [ "$(code -H "X-Agency-Key: $KEY" -H "Host: evil.example:80" "$URL/api/state")" = 403 ] && ok || ko "another host is refused"
 OUT="$(curl -s -H "X-Agency-Key: $KEY" "$URL/api/state")"
 python3 -c 'import json,sys; d=json.loads(sys.argv[1]); assert d["owner"]=="Mara" and d["queue"]["open"] and any(r["domain"]=="copy" for r in d["domains"]), d' "$OUT" && ok || ko "state carries queue and domains: $OUT"
+# Measure: Sonnet 5.5, 1M input tokens = $2.00; Opus 5.5, 100k output tokens = $2.00; a reply logged twice counts once.
+python3 -c '
+import json,sys
+d=json.loads(sys.argv[1])
+assert d["settings"]["autonomy"]==3 and d["bets"][0]["state"]=="held", d["settings"]
+assert [p["id"] for p in d["projects"]["open"]]==["billing"] and d["projects"]["finished"][0]["id"]=="signup", d["projects"]
+m={x["id"]:x for x in d["team"]["members"]}
+assert m["design"]["missions"]==1 and m["copy"]["log_lines"]==32, m
+assert any(s["team"]=="copy" and s["safe"] for s in d["team"]["signals"]), d["team"]["signals"]
+r=d["results"]
+assert r["available"] and r["now"]["requests"]==2 and r["now"]["first_try"]==1 and r["now"]["messages"]==4, r["now"]
+assert r["before"]["requests"]==1 and r["teams"][0]["id"]=="design" and r["teams"][0]["runs"]==1, r
+assert abs(r["now"]["cost"]-4.0)<1e-9 and abs(r["now"]["cost_per_success"]-4.0)<1e-9, r["now"]
+' "$OUT" && ok || ko "state carries projects, bets, settings, teams and the measure from transcripts: $OUT"
+mkdir -p "$TMP/none"
+AGENCY_TRANSCRIPTS="$TMP/none" python3 -c 'import os,sys; sys.path.insert(0, ".agency"); import agency; r=agency.results_data(os.getcwd(), agency.transcript_data(os.getcwd()), []); assert r["available"] is False and "now" not in r, r' && ok || ko "no transcript: nothing measured, no number"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"autonomy":7}' "$URL/api/settings")" = 409 ] && ok || ko "a wrong autonomy level is refused"
+[ "$(code -X POST -H "X-Agency-Key: $KEY" -H 'Content-Type: application/json' -d '{"autonomy":1,"auto_open":false}' "$URL/api/settings")" = 200 ] && ok || ko "settings written from the panel"
+$A settings | grep -q "Autonomy 1 (See), panel at session start off" && ok || ko "the panel's settings reach the clone"
 expect 0 "ask for the panel" $A ask design "Round or square avatars?" --predict "Round" --choice "Square" --session s9
 pq="$(echo "$OUT" | head -1)"
 BODY="{\"id\":\"$pq\",\"text\":\"Round\"}"
