@@ -2,6 +2,7 @@
 # A short tour of Agency in a throwaway repository, with the fictional brain of this folder (Mara and Fernbill are made up).
 # Usage: bash examples/minimal/demo.sh
 set -eu
+unset CLAUDECODE CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT  # this script plays Mara at her own terminal, so it must not look like a Claude Code shell
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 DEMO="$(mktemp -d)/fernbill"
 git init -q -b main "$DEMO" && cd "$DEMO"
@@ -21,9 +22,8 @@ A="python3 .agency/agency.py"
 
 ask() { # <question> <prediction> <Mara's answer>
   if [ "$2" = "$3" ]; then other="Something longer"; else other="$3"; fi
-  out="$($A ask copy "$1" --predict "$2" --choice "$other" --session demo)"
-  id="$(echo "$out" | head -1)"
-  case "$out" in *"without your prediction"*) blind=" (asked blind)" ;; *) blind="" ;; esac
+  id="$($A ask copy "$1" --predict "$2" --choice "$other" --session demo | head -1)"
+  if $A queue --json | python3 -c 'import json,sys; sys.exit(0 if [x for x in json.load(sys.stdin)["items"] if x["id"]==sys.argv[1]][0]["blind"] else 1)' "$id"; then blind=" (asked blind)"; else blind=""; fi
   mara $A answer "$id" "$3" --via review >/dev/null
   $A score "$id" >/dev/null
   if [ "$2" = "$3" ]; then v="right"; else v="WRONG"; fi
@@ -39,21 +39,36 @@ ask "Empty invoice list says?" "No invoices yet" "No invoices yet"
 ask "Button to remind a client?" "Send reminder" "Send reminder"
 ask "Button to close the editor?" "Done" "Done"
 
-# Five right in a row, but one miss before: not enough evidence yet.
+# Five right in a row, but one miss before: not enough evidence yet (or none of the five was asked blind).
 set +e
-step $A decide copy "Label of the cancel link?" --decision "Cancel"
+step $A decide copy "Label of the cancel link?" --decision "Cancel" --undo "Back to Close"
 set -e
-printf '\n\033[1mOne more right answer.\033[0m\n'
-ask "Button to duplicate an invoice?" "Duplicate" "Duplicate"
+earned() { $A domains --json | python3 -c 'import json,sys; sys.exit(0 if any(r["domain"]=="copy" and r["earned"] for r in json.load(sys.stdin)["domains"]) else 1)'; }
+printf '\n\033[1mMore right answers, until copy is earned. About one question in five is asked blind, at random.\033[0m\n'
+while IFS='|' read -r q p; do
+  earned && break
+  ask "$q" "$p" "$p"
+done <<'Q'
+Button to duplicate an invoice?|Duplicate
+Title of the settings page?|Settings
+Button to archive a client?|Archive
+Label of the tax field?|Tax
+Button to preview a PDF?|Preview
+Link back to all invoices?|All invoices
+Label of the notes field?|Notes
+Button to save a draft?|Save draft
+Title of the reports page?|Reports
+Label of the due date?|Due date
+Q
 step $A domains
 
-# Now the session may decide copy alone, visibly. Mara can undo it.
-step $A decide copy "Label of the cancel link?" --decision "Cancel" --session demo
+# Now the session may decide copy alone, visibly, saying how to undo it. About one decision in five goes to Mara first.
+step $A decide copy "Label of the cancel link?" --decision "Cancel" --undo "Back to Close" --session demo
 
 # Pricing stays Mara's, whatever the domain the question is filed under, and so does every merge.
 set +e
-step $A decide copy "Upgrade button: Pro at 9 a month?" --decision "Pro, 9 a month"
-step $A decide copy "Merge the new upgrade flow?" --decision "Merged"
+step $A decide copy "Upgrade button: Pro at 9 a month?" --decision "Pro, 9 a month" --undo "Old label"
+step $A decide copy "Merge the new upgrade flow?" --decision "Merged" --undo "Revert"
 set -e
 step $A ask pricing "A yearly Pro plan with two months free?" --predict "Yes, two months free" --choice "Monthly only" --session demo
 step $A queue

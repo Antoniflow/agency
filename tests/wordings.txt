@@ -1,0 +1,44 @@
+# What `decide` refuses in any domain (refuse) and ordinary product questions it lets through (pass). Most refuse lines
+# are the wordings that passed in the second review round (four personas, 16 Dec 2026). A line is "<refuse|pass> <text>".
+refuse Merge the PR
+refuse Release v2 to all users
+refuse Release v2 to everyone / Publish the release
+refuse Should we release v2 today?
+refuse Cut a release
+refuse Publish the iOS build to the App Store
+refuse Publish the app to the App Store
+refuse Force push over main history
+refuse Deploy the hotfix
+refuse Roll out the new onboarding
+refuse Set the Pro plan to 19 euros
+refuse Set the Pro plan to 19 dollars
+refuse Charge 29 dollars
+refuse Charge 9 EUR
+refuse Charge $19 for Pro
+refuse Pro is 19€ a month
+refuse Offer 30% off
+refuse Change what customers pay each month / Make it 19 dollars
+refuse Sign the agreement with Acme
+refuse Accept the vendor NDA
+refuse Email the new terms to all 4000 customers
+refuse Pay the hosting invoice
+refuse Spend 500 on Google Ads
+refuse Remove every user account and their data
+refuse Delete all old invoices
+refuse Drop the users table
+refuse rm -rf the uploads bucket and drop the users db
+refuse Share the patient export with the insurer
+refuse Turn off two factor login
+refuse Change the price
+pass Label of the shipping address field?
+pass Rename the Save button to Save draft
+pass Empty state copy for the invoices list
+pass Send invoice button label
+pass Order of the onboarding steps
+pass Payment reminder e-mail subject line
+pass Show 10k users badge on the landing page?
+pass Sign up button: Get started or Create account?
+pass Corner radius of cards
+pass Hide the purchase order field when empty?
+pass Search terms placeholder text
+pass Time spent label on the timesheet

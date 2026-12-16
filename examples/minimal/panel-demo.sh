@@ -2,6 +2,7 @@
 # The panel on a fictional week of Mara (Fernbill, an app that turns a freelancer's hours into invoices) in a throwaway repository.
 # Usage: bash examples/minimal/panel-demo.sh      Everything shown is made up; nothing leaves this machine.
 set -eu
+unset CLAUDECODE CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT  # this script plays Mara at her own terminal, so it must not look like a Claude Code shell
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"
 DEMO="$(mktemp -d)/fernbill"
 git init -q -b main "$DEMO" && cd "$DEMO"
@@ -32,8 +33,10 @@ echo "- $(d 4) | checked the refund flow | Rules: V-2" >> .claude/skills/review/
 # The back-end rules grew past their cap (Health shows it as needing Mara).
 python3 -c "import sys;open(sys.argv[1],'a').write(''.join('- B-%d. Fictional rule about invoices, kept long on purpose to pass the cap of the demo.\n' % i for i in range(1, 140)))" .claude/skills/back-end/RULES.md
 
-# Five copy predictions in a row were right: copy is earned.
+# Copy predictions right in a row, one of them asked blind: copy is earned.
+earned() { $A domains --json | python3 -c 'import json,sys; sys.exit(0 if any(r["domain"]=="copy" and r["earned"] for r in json.load(sys.stdin)["domains"]) else 1)'; }
 while IFS='|' read -r q p; do
+  earned && break
   id="$($A ask copy "$q" --predict "$p" --choice "Something longer" | head -1)"
   mara $A answer "$id" "$p" --via review >/dev/null; $A score "$id" >/dev/null
 done <<'Q'
@@ -42,6 +45,16 @@ Button to add a client?|New client
 Link to the PDF?|Download PDF
 Button to remind a client?|Send reminder
 Button to close the editor?|Done
+Button to duplicate an invoice?|Duplicate
+Title of the settings page?|Settings
+Button to archive a client?|Archive
+Label of the tax field?|Tax
+Button to preview a PDF?|Preview
+Link back to all invoices?|All invoices
+Label of the notes field?|Notes
+Button to save a draft?|Save draft
+Title of the reports page?|Reports
+Label of the due date?|Due date
 Q
 # Design: four right, then one miss.
 for i in 1 2 3 4; do
@@ -50,8 +63,8 @@ for i in 1 2 3 4; do
 done
 id="$($A ask design "Show the client's logo on the invoice card?" --predict "Yes" --choice "No" | head -1)"
 mara $A answer "$id" "No" --via review >/dev/null; $A score "$id" >/dev/null
-$A decide copy "Label of the cancel link?" --decision "Cancel" --session s1 >/dev/null
-$A decide copy "Subject of the invoice e-mail?" --decision "Your invoice from {business}" --session s1 >/dev/null
+$A decide copy "Label of the cancel link?" --decision "Cancel" --undo "Back to Close" --session s1 >/dev/null || true
+$A decide copy "Subject of the invoice e-mail?" --decision "Your invoice from {business}" --undo "Back to Invoice {number}" --session s1 >/dev/null || true
 # Answered, not scored yet by the session that asked.
 id="$($A ask copy "Title of the clients page: 'Your clients'?" --predict "Yes" --choice "Customers" --session s5 | head -1)"
 mara $A answer "$id" "Yes" --via review >/dev/null
