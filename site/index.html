@@ -27,8 +27,20 @@
 </header>
 
 <main>
-<!-- The launch film comes back here, under the hero. -->
-<div class="film-slot" id="film" hidden></div>
+<!-- The launch film, under the hero. -->
+<div class="film-slot film wide" id="film">
+  <div class="win">
+    <div class="tb"><span>Agency</span></div>
+    <video class="flat only-wide" controls preload="none" playsinline width="1920" height="1080" poster="media/agency-poster.jpg" aria-label="Agency">
+      <source src="media/agency.mp4" type="video/mp4">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English" default>
+    </video>
+    <video class="tall only-tall" controls preload="none" playsinline width="1080" height="1920" poster="media/agency-vertical-poster.jpg" aria-label="Agency">
+      <source src="media/agency-vertical.mp4" type="video/mp4">
+      <track kind="captions" src="media/agency.vtt" srclang="en" label="English" default>
+    </video>
+  </div>
+</div>
 <section class="demos wide" id="demos" aria-labelledby="demos-h">
 <h2 class="sr" id="demos-h">See It Work</h2>
 <!-- demos:start -->

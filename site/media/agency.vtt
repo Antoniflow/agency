@@ -1,64 +1,37 @@
 WEBVTT
 
-00:00:00.100 --> 00:00:03.600
-Your agent is about to ask you something you settled last week.
+00:00:00.267 --> 00:00:03.700
+Your agents keep asking you things you already answered.
 
-00:00:03.700 --> 00:00:07.267
-Agency finds your answer first, down to the line.
+00:00:03.833 --> 00:00:05.600
+Agency answers first.
 
-00:00:07.600 --> 00:00:10.200
-Your agents find the answer before they ask you:
+00:00:05.600 --> 00:00:07.533
+Each question climbs a ladder:
 
-00:00:10.200 --> 00:00:12.367
-in your rules, your past answers,
+00:00:07.533 --> 00:00:09.833
+your rules, the team that knows.
 
-00:00:12.367 --> 00:00:13.767
-every team's notes.
+00:00:12.800 --> 00:00:14.867
+Only what's left reaches you.
 
-00:00:13.900 --> 00:00:14.733
-Nothing written?
+00:00:15.100 --> 00:00:16.367
+One click.
 
-00:00:14.733 --> 00:00:16.400
-It wakes the team that knows,
+00:00:19.700 --> 00:00:22.200
+Five right in a row, two of them asked blind,
 
-00:00:16.400 --> 00:00:18.700
-and that team must cite its source.
+00:00:22.200 --> 00:00:25.267
+and the agent decides that kind of question alone.
 
-00:00:19.000 --> 00:00:19.867
-Still unknown?
+00:00:28.700 --> 00:00:31.767
+Money, legal and releases never unlock.
 
-00:00:19.867 --> 00:00:22.833
-The chief of staff searches, then puts it in your queue,
+00:00:32.667 --> 00:00:35.100
+A release waits for your yes.
 
-00:00:22.833 --> 00:00:24.767
-with the answer it predicts.
-
-00:00:25.033 --> 00:00:27.400
-Every answer you give scores a prediction.
-
-00:00:27.400 --> 00:00:30.633
-Five right in a row, and the agent decides that domain alone,
-
-00:00:30.633 --> 00:00:31.800
-with an undo.
-
-00:00:31.933 --> 00:00:34.733
-Random audits check about one decision in five.
-
-00:00:34.733 --> 00:00:37.500
-One miss, and the domain comes back to you.
-
-00:00:37.667 --> 00:00:41.000
-Money, legal, pricing and releases never unlock.
-
-00:00:41.000 --> 00:00:45.100
-A guard outside the agent holds release commands until your yes.
-
-00:00:45.100 --> 00:00:48.200
-One Python file, made for Claude Code.
-
-00:00:48.200 --> 00:00:49.933
-Three commands to install.
-
-00:00:49.933 --> 00:00:51.033
+00:00:40.067 --> 00:00:40.933
 Agency.
+
+00:00:40.933 --> 00:00:42.867
+A mod for Claude Code.
