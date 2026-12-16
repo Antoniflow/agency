@@ -17,7 +17,7 @@ Agency is for the solo founder building a product with [Claude Code](https://doc
 3. **The chief of staff.** A team that does not know raises the thread to the chief of staff (the main session), who searches and answers with a source, or
 4. **You.** escalates it to your queue, with the answer it predicts. One click accepts it.
 
-A fictional example: five sessions need the label of a button you settled last week. The copy team finds your rule from last week and answers with its source. The question never reaches you.
+For example: five sessions need the label of a button you settled last week. The copy team finds your rule from last week and answers with its source. The question never reaches you.
 
 Every answer you give scores a prediction and is kept in a plain text ledger in git, where the next question's search finds it. Five right predictions in a row in one domain, two of them asked without the prediction on screen, and the agent decides there alone, with an undo and random audits (about one decision in five). Money, legal, pricing, releases and anything irreversible never unlock, and a guard outside the agent holds release commands until your yes. Agency is one Python file, standard library only, with no network call, and installs into any git repository in three commands.
 
@@ -47,7 +47,7 @@ git add .agency .claude .gitattributes && git commit -m "Agency"
 
 `init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
-To see it work, with a fictional founder, in a throwaway repository: `bash ~/.agency/examples/minimal/demo.sh`.
+To watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
 
 ## Data and network
 
@@ -73,7 +73,7 @@ The panel is the founder's view of Agency in the browser. It reads the same file
 - **Teams**: Team (the agents of `.claude/agents/`, grouped by a `group:` line, active or at rest, missions in 14 days), Health (a log or a rules file over its cap, an agent at rest; safe to fix or needs you), Results (first-try success and messages per request over 14 days against the 14 before, cost per first-try success priced at public API list prices, which is not what a subscription costs, where the resource went by team; read from this repository's Claude Code transcripts, and when there are none the screen says what it will measure instead of a number), Settings (autonomy 1 See, 2 Propose, 3 Automatic upkeep, which never merges; open the panel at session start).
 - **Learning**: the system at a glance and the predictions by domain, Notes (to review, to reinforce, under observation), Room, Bets (`agency.py bet add`, a new idea written before it is tried, with how we will know and how we undo it), the chief of staff's Report, Brain, Guardrails.
 
-Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1). Its link carries a token that works once: the page trades it for a session key kept in the tab, so a copied link opens nothing, and another website open in the same browser can neither read the panel nor write to it. Started from a shell that Claude Code runs, the panel opens in your browser and prints no link, so an agent never holds it. To see it on a fictional week, with nothing of yours in it and fictional transcripts for the measures: `bash ~/.agency/examples/minimal/panel-demo.sh`.
+Teams and Learning carry the switch that turns Agency off or on for this clone. The panel listens on this machine only (127.0.0.1). Its link carries a token that works once: the page trades it for a session key kept in the tab, so a copied link opens nothing, and another website open in the same browser can neither read the panel nor write to it. Started from a shell that Claude Code runs, the panel opens in your browser and prints no link, so an agent never holds it. To try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`.
 
 ## How a question travels
 
@@ -105,7 +105,7 @@ The sections below cover the seven parts of Agency:
 
 ## A brain in the founder's words
 
-Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [fictional example](examples/minimal/brain.md):
+Most agent memory stores what the agent concluded. Agency stores what the founder said, with the date of their latest words, so a rule can be traced, questioned and retired. Three lines from the [example](examples/minimal/brain.md):
 
 ```
 - [rule] (2026-12-02) A new user sends a first invoice in under two minutes. "two minutes, from sign-up to a sent invoice"
@@ -220,7 +220,7 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 | --- | --- |
 | [`agency.py`](agency.py) | The whole framework: setup, queue, ledgers, room, scores, search, hooks |
 | [`template/`](template) | What `init` adds to a project: the brain, the ledgers, the charter, the chief-of-staff agent |
-| [`examples/minimal/`](examples/minimal) | A fictional founder's brain, a scripted tour and the panel on a fictional week |
+| [`examples/minimal/`](examples/minimal) | An example founder's brain, a guided tour and the panel on a sample week |
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
 | [`tests/test.sh`](tests/test.sh) | End-to-end test in a throwaway repository: `bash tests/test.sh` (273 checks) |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
