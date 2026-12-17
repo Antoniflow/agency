@@ -218,5 +218,12 @@ PY
 [ "$(grep -c '^## Agency for Base' .claude/agents/chief-of-staff.md)" = 1 ] && ok || ko "the disk adds the Base section to the chief of staff once"
 [ ! -e .agency/variant.json ] && [ ! -e install.py ] && ok || ko "the disk copies no root file of the variant"
 
+
+# A repository that carries a symbolic link (a clone can) is never written through: the installer refuses.
+cd "$TMP" && git init -q -b main linked && cd linked && mkdir -p "$TMP/elsewhere" .claude && ln -s "$TMP/elsewhere" .claude/memory
+expect 2 "install refuses a folder behind a symbolic link" python3 "$V/install.py" --owner "Ines" .
+has "symbolic link" "the refusal says why"
+[ -z "$(ls -A "$TMP/elsewhere")" ] && ok || ko "nothing written where the link points"
+
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
