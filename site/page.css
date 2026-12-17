@@ -922,5 +922,5 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
 .research .body h3 { font: 500 20px/1.25 var(--grotesk); color: var(--ink); letter-spacing: 0; margin: 34px 0 10px; }
 .research .body code { font: 400 .88em var(--mono); }
 @media (max-width: 809px) { .research .body .seclab { margin-top: 70px; } }
-.research .side li.u { counter-increment: none; }
-.research .side li.u a::before { content: "\2022"; width: 1.4em; }
+.research .side li.nonum { counter-increment: none; }
+.research .side li.nonum a::before { content: "\2022"; width: 1.4em; }
