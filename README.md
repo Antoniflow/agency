@@ -8,13 +8,13 @@
   <a href="https://agency-framework.vercel.app">Website</a> · <a href="https://agency-framework.vercel.app/research">Research</a> · <a href="#install">Install</a> · <a href="#ready-for-base">Ready for Base</a> · <a href="#limits">Limits</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-One founder, one orchestrator, many expert agents on your computer, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
+One founder, one orchestrator, and your own swarm agent team on your computer: many expert agents, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
 
 Agency is open source under the MIT license. Read the code, fork it, make it yours.
 
 ## 01. One Founder, One Orchestrator, Many Experts
 
-You set the direction. Your main Claude Code session becomes your chief of staff: it plans the work and hands each piece to the team that owns it. Every team is an agent with a harness of its own.
+You set the direction; your own swarm agent team does the work. Your main Claude Code session becomes your chief of staff: it plans the work and hands each piece to the team that owns it. Every team is an agent with a harness of its own.
 
 - **Its own memory.** Rules it applies and a log of what it learned, in its own folder, reread at the start of every run.
 - **One expertise.** Design, copy, billing, back end: a team owns one field, and the others ask it about that field.
@@ -33,7 +33,7 @@ For example: an agent writing the e-mail for a failed payment needs its exact wo
 
 ## 03. Governance, Built In
 
-Agents meet questions nobody wrote down, and teams disagree. Agency settles both the same way: with evidence first, then with the team that knows, then with your chief of staff, and only then with you.
+Agents meet questions nobody wrote down, and teams disagree. Your swarm settles both the same way: with evidence first, then with the team that knows, then with your chief of staff, and only then with you.
 
 - **The unknown.** A question of fact is settled with a file, a record, a test or a measure before it ever reaches you. Your queue holds decisions, not lookups.
 - **The conflict.** When an expert or a measured number contradicts one of your rules, you hear it in one line before the rule applies. A real measurement beats a taste.
@@ -91,7 +91,7 @@ Each part of Agency stands on research older than agents: active learning, mixed
 
 ## Ready for Base
 
-The Last Harness, Ready for Base: the same harness, already set up to build on Base. Ten teams, Base Sepolia first, and mainnet, keys and funds always yours. See [the page](https://agency-framework.vercel.app/base.html) and [variants/base](variants/base).
+The Last Harness, Ready for Base: the same harness, already set up to build on Base. Your own swarm of ten teams, Base Sepolia first, and mainnet, keys and funds always yours. See [the page](https://agency-framework.vercel.app/base.html) and [variants/base](variants/base).
 
 ```sh
 cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your name"
