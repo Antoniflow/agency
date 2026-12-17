@@ -917,8 +917,10 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
   .is-open .acc-in { padding-bottom: 60px; }
 }
 /* Research: one part per home section, each opened by its section label */
-.research .body .part { font: 300 12px/1.2 var(--mono); letter-spacing: .05em; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 12px; margin: 96px 0 22px; }
-.research .body .part + h2 { margin-top: 0; }
+.research .body .seclab { font: 300 12px/1.2 var(--mono); letter-spacing: .05em; color: var(--ink); border-bottom: 1px solid var(--ink); padding-bottom: 12px; margin: 96px 0 22px; }
+.research .body .seclab + h2 { margin-top: 0; }
 .research .body h3 { font: 500 20px/1.25 var(--grotesk); color: var(--ink); letter-spacing: 0; margin: 34px 0 10px; }
 .research .body code { font: 400 .88em var(--mono); }
-@media (max-width: 809px) { .research .body .part { margin-top: 70px; } }
+@media (max-width: 809px) { .research .body .seclab { margin-top: 70px; } }
+.research .side li.u { counter-increment: none; }
+.research .side li.u a::before { content: "\2022"; width: 1.4em; }
