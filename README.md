@@ -14,11 +14,13 @@ Agency is open source under the MIT license. Read the code, fork it, make it you
 
 ## 01. One Founder, One Orchestrator, Many Experts
 
-You set the direction; your own swarm agent team does the work. You talk to one conversation, your orchestrator: your main Claude Code session, now your chief of staff. It opens one session per subject, each with the team that owns it, runs them side by side, and comes back to you with the result. Every team is an agent with a harness of its own.
+You set the direction; your own swarm agent team does the work. You talk to one conversation, your orchestrator, and every conversation keeps a short context. Each request goes around the same loop.
 
-- **Its own memory.** Rules it applies and a log of what it learned, in its own folder, reread at the start of every run.
-- **One expertise.** Design, copy, billing, back end: a team owns one field, and the others ask it about that field.
-- **Its guardrails.** Money, legal, pricing, releases and anything irreversible stay yours, whatever a team has learned.
+1. **Your request.** You say what you want, in plain words, to your main Claude Code session: your orchestrator and chief of staff.
+2. **One brief.** It pulls only the context that matters, turns your request into a brief and splits it between the teams that own each part.
+3. **Teams in parallel.** Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers. Money, legal, pricing, releases and anything irreversible stay yours.
+4. **Merged and checked.** The orchestrator brings the deliveries back, merges them and checks them against the brief before you see the result.
+5. **Each team keeps it.** Every team writes what it learned into its own rules and log, so less needs saying next time. The whole harness and each team's own grow sharper, and so does what one founder can ship.
 
 ## 02. Agents That Ask Each Other First
 

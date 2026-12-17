@@ -4,10 +4,10 @@ import { Collapse } from './kit/motion/Collapse'
 import { Roll } from './kit/motion/Roll'
 import { App, Card, Note, PaneHead, Past, Say, STAGE, timeline, You } from './shared'
 
-// Story: the founder gives one direction to the orchestrator, their main session. It opens one session per part, each
-// with the team that owns it, and the sessions run side by side; the In Progress place shows them moving. The price
-// itself is reserved to the founder, so it goes to the queue. Each session reports back, and the orchestrator brings
-// the founder one result.
+// Story: one loop. The founder gives one direction to the orchestrator, their main session. It turns it into a brief
+// with only the context that matters and opens one session per part, each with the team that owns it; the sessions
+// run side by side, and the price, reserved to the founder, goes to the queue. The orchestrator merges the deliveries
+// and checks them against the brief, then each team keeps what it learned.
 
 type S = { step: number }
 const initial: S = { step: 0 }
@@ -42,40 +42,38 @@ export default function Team() {
               <Past turns={[2]} />
               <You>Add a yearly plan to the pricing page.</You>
               <Collapse open={s.step >= 1} reveal="drop" from="below">
-                <Say>Opening one session per part, each with its team: design, copy, billing and back end.</Say>
+                <Say>Brief written from what matters. One session per part: design, copy, billing and back end.</Say>
               </Collapse>
               <Collapse open={s.step >= 2} reveal="drop" from="below">
-                <Say>
-                  The four run side by side.<span className="agd-wide-only"> Each team works from its own rules and log.</span>
-                </Say>
-              </Collapse>
-              <Collapse open={s.step >= 3} reveal="drop" from="below">
                 <Note tone="warn">The yearly price is reserved to you: asked in Agency</Note>
               </Collapse>
+              <Collapse open={s.step >= 3} reveal="drop" from="below">
+                <Say>All four delivered. Merged and checked against the brief: one pull request for your review.</Say>
+              </Collapse>
               <Collapse open={s.step >= 4} reveal="drop" from="below">
-                <Say>All four sessions are back. One pull request is ready for your review.</Say>
+                <Note tone="ok">Each team kept what it learned in its own rules and log</Note>
               </Collapse>
             </>
           }
           pane={
             <>
-              <PaneHead open={s.step >= 3 ? 1 : 0} place="In Progress" />
+              <PaneHead open={s.step >= 2 ? 1 : 0} place="In Progress" />
               <div className="agd-pane__body" data-crop>
                 <Card>
                   <p className="agd-body">
-                    <b>Yearly plan</b> · <Roll>{s.step >= 4 ? '4 sessions done' : s.step >= 1 ? '4 sessions running' : 'planning'}</Roll>
+                    <b>Yearly plan</b> · <Roll>{s.step >= 3 ? 'merged and checked' : s.step >= 1 ? '4 sessions side by side' : 'writing the brief'}</Roll>
                   </p>
                 </Card>
                 <Collapse open={s.step >= 1} reveal="drop" from="below">
                 <Card label="Sessions">
                   {PARTS.map((p) => {
-                    const state = s.step >= 4 ? 'done' : s.step >= 2 ? 'working' : 'opened'
+                    const state = s.step >= 4 ? 'learned' : s.step >= 3 ? 'delivered' : s.step >= 2 ? 'working' : 'brief in'
                     return (
-                      <div key={p.id} className="agd-row" data-flash={(s.step === 1 || s.step === 4) || undefined}>
+                      <div key={p.id} className="agd-row" data-flash={s.step === 1 || s.step === 4 || undefined}>
                         <span>
-                          <b>{p.id}</b> <span className={`agd-tag ${state === 'done' ? 'agd-tag--ok' : ''}`}><Roll>{state}</Roll></span>
+                          <b>{p.id}</b> <span className={`agd-tag ${s.step >= 3 ? 'agd-tag--ok' : ''}`}><Roll>{state}</Roll></span>
                         </span>
-                        <span className="agd-dim agd-wide-only">{`${p.id} team · ${p.what}`}</span>
+                        <span className="agd-dim agd-wide-only">{s.step >= 4 ? `${p.id} rules and log updated` : `${p.id} team · ${p.what}`}</span>
                       </div>
                     )
                   })}
