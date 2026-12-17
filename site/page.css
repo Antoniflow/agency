@@ -875,3 +875,44 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
 .home .band.dark sup.ref a:hover { background: var(--mark); color: var(--ink); }
 .home .research-list { list-style: none; padding: 0; margin: 30px 0 40px; }
 .home .onboard pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Sections 01 to 07 as one accordion (index.html adds .acc-on once its script runs; without it every section stays
+   open). Closed: the label, the title and a thin rule. Open: the section's own ground fades in and its body unfolds. */
+.acc-on .acc { max-width: 1288px; margin: 100px auto 0; padding: 0 24px; border-bottom: 1px solid var(--ink); }
+.acc-on .acc > .acc-item { max-width: none; margin: 0 !important; padding: 0 !important; border-top: 1px solid var(--ink); transition: color .35s; }
+.acc-on .acc > .acc-item::before { opacity: 0; transition: opacity .45s cubic-bezier(.2,.7,.2,1); }
+.acc-on .acc > .acc-item.is-open::before { opacity: 1; }
+.acc-on .acc > .acc-item.ladder-sec::before { content: ""; }
+.acc-on .acc h2 { margin: 0; scroll-margin-top: 0; }
+.acc-on .acc h2::before { content: none; }
+.acc-btn { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; gap: 24px; width: 100%;
+  padding: 26px 0 28px; cursor: pointer; color: inherit; position: relative; }
+.acc-t { display: block; font: inherit; text-wrap: pretty; transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.acc-t::before { content: attr(data-label); display: block; margin-bottom: 14px; font: 300 12px/1.2 var(--mono); letter-spacing: .05em; opacity: .8; }
+.acc-ic { position: relative; width: 44px; height: 44px; border: 1px solid currentColor; transition: background-color .3s, color .3s, transform .45s cubic-bezier(.2,.7,.2,1); }
+.acc-ic::before, .acc-ic::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%); transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+.acc-ic::after { transform: translate(-50%, -50%) rotate(90deg); }
+.is-open .acc-ic::after { transform: translate(-50%, -50%) rotate(0deg); }
+@media (hover: hover) {
+  .acc-btn:hover .acc-t { transform: translateX(10px); }
+  .acc-btn:hover .acc-ic { background: var(--ink); color: var(--paper); }
+  .acc-item:not(.is-open) .acc-btn:hover { background: linear-gradient(var(--mark), var(--mark)) no-repeat 0 100% / 100% 3px; }
+  .band.dark.is-open .acc-btn:hover .acc-ic { background: var(--paper); color: var(--ink); }
+}
+.acc-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.band.dark.is-open .acc-btn:focus-visible { outline-color: var(--paper); }
+.acc-on .acc-item:not(.is-open) h2 { color: var(--ink); }
+.acc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .55s cubic-bezier(.2,.7,.2,1); }
+.is-open > .acc-body { grid-template-rows: 1fr; }
+.acc-in { min-height: 0; overflow: hidden; opacity: 0; transform: translateY(-12px); transition: opacity .35s, transform .55s cubic-bezier(.2,.7,.2,1), visibility 0s .55s; visibility: hidden; }
+.is-open .acc-in { opacity: 1; transform: none; visibility: visible; transition: opacity .45s .12s, transform .55s cubic-bezier(.2,.7,.2,1), visibility 0s; padding-bottom: 80px; }
+.acc-on .acc > .ladder-sec .acc-in > div:first-child { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .acc-body, .acc-in, .acc-t, .acc-ic, .acc-ic::before, .acc-ic::after, .acc-item::before { transition: none !important; } }
+@media (max-width: 809px) {
+  .acc-on .acc { padding: 0 20px; margin-top: 70px; }
+  .acc-btn { grid-template-columns: minmax(0, 1fr) 36px; gap: 16px; padding: 20px 0 22px; }
+  .acc-ic { width: 36px; height: 36px; }
+  .acc-on .acc h2 { font-size: 30px; line-height: 1.02; }
+  .acc-t::before { margin-bottom: 10px; }
+  .is-open .acc-in { padding-bottom: 60px; }
+}
