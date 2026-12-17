@@ -15,15 +15,14 @@
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="#">Agency</a></li></ul>
-    <ul class="mid"><li><a href="#team">How It Works</a></li><li><a href="base.html">Base Disk</a></li><li><a href="research">Research</a></li><li><a href="improve">Improve</a></li><li><a href="#community">Community</a></li><li><a href="https://github.com/Antoniflow/agency">GitHub</a></li></ul>
+    <ul class="mid"><li><a href="#team">How It Works</a></li><li><a href="base.html">Base Disk</a></li><li><a href="research">Research</a></li><li><a href="improve">Improve</a></li><li><a href="https://github.com/Antoniflow/agency">GitHub</a></li></ul>
     <ul><li><a class="solid" href="#install">Install</a></li></ul>
   </nav>
   <div class="ann" role="note"><div class="tb"><span>Dec 17, 2026</span><span>Agency.Draft</span></div><div class="pn">A harness for Claude Code, open source under the MIT license. Read the code, fork it, make it yours.</div></div>
   <p class="leader"><span>Introducing Agency</span><span>A harness for Claude Code</span></p>
   <div class="crop"><h1>The Last Harness</h1></div>
   <p class="sub">One founder, one orchestrator, and your own swarm agent team on your computer: many expert agents, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.</p>
-  <div class="ctas"><a class="cta go" href="#install">Start in 3 Steps</a><a class="cta" href="#join">Join the Waitlist</a></div>
-  <p class="hero-note">Free and open source, running in your next session. <a href="#community">Join the community</a></p>
+  <div class="ctas"><a class="cta" href="#install">Install</a><a class="cta" href="#demos">See It Work</a><a class="cta" href="https://github.com/Antoniflow/agency">Read the Code</a></div>
 </div>
 </header>
 
@@ -118,71 +117,7 @@
 </div>
 <!-- demos:end -->
 <script src="demos/host.js" defer></script>
-<script src="community.js" defer></script>
 </section>
-
-<section class="band lime start" aria-labelledby="install"><div class="wide">
-<h2 id="install" data-k="Start">Start in 3 Steps</h2>
-<p class="lead narrow">Free, open source, and running in your next Claude Code session. Three steps from here to your own swarm.</p>
-<ol class="onboard">
-  <li>
-    <p class="label">Step 1 · Install</p>
-    <h3>Add Agency to Your Claude Code</h3>
-<pre tabindex="0"><code><span class="c"># Get Agency, then install it in your product's repository</span>
-gh repo clone Antoniflow/agency ~/.agency
-cd your-product
-python3 ~/.agency/agency.py init --owner "Your name"
-
-<span class="c"># Once per machine, in Claude Code: the Agency pane</span>
-/plugin install agency --marketplace Antoniflow/agency</code></pre>
-    <p class="small">One Python file, standard library only, no network call. Claude Code, Python 3.8 or later, git, macOS or Linux. Open source under the MIT license.</p>
-  </li>
-  <li>
-    <p class="label">Step 2 · Answer</p>
-    <h3>It Asks a Few Questions</h3>
-    <div class="win chat"><div class="tb"><span>claude code</span><span>first session</span></div>
-      <div class="pane">
-        <p class="who">Agency</p>
-        <p>Before we start: what is your North Star, the one outcome that says your product works?</p>
-        <p class="you">New freelancers send their first invoice in two minutes.</p>
-        <p class="who">Agency</p>
-        <p>From your code I would start with four teams: design, copy, billing and back end. Keep them?</p>
-        <p class="you">Yes, and add growth.</p>
-        <p class="who">Agency</p>
-        <p>This project has no GitHub remote yet. Create a private repository for it?</p>
-      </div>
-    </div>
-    <p class="small">Your North Star opens every session. Each team you keep gets its agent, its rules and its log.</p>
-  </li>
-  <li>
-    <p class="label">Step 3 · Compound</p>
-    <h3>Use It. It Gets Better.</h3>
-    <p>Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you.</p>
-    <p class="small">Try it on a sample week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code></p>
-  </li>
-</ol>
-<div class="after-start"><p class="lead">Running? Show the community what your swarm shipped, or ask anything.</p><p><a class="cta cta-s" href="#community">Join the Community</a></p></div>
-<details class="research install-more">
-<summary class="h">What It Installs, Your First Rules, Everyday Commands</summary>
-<pre><code><span class="c"># Write three of your rules, in your own words, one command each</span>
-python3 .agency/agency.py brain add rule "New users reach a first result in two minutes" "two minutes, no more"
-
-<span class="c"># Commit Agency with your product</span>
-git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"</code></pre>
-<p><code>init</code> adds a <code>.agency/</code> folder (the brain, the ledgers, the charter and a copy of <code>agency.py</code>), a <code>chief-of-staff</code> agent, three Claude Code hooks (one gives each session its brief and the brain when it starts, one hands it your answers at its next turn, and the guard checks each tool call before it runs) and a <code>.gitattributes</code> line so the ledgers of two branches merge without a conflict. It writes the checksum of the copy it installs, which <code>doctor</code> checks, and never overwrites a brain, a ledger or a setting that already exists; run it again from your own terminal to upgrade. <code>doctor</code> runs the hooks once and tries the guard. <code>python3 .agency/agency.py off</code> switches Agency off for one clone.</p>
-<pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
-python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
-
-<span class="c"># You empty the queue in one go: in the mod beside your chat, in your browser, or in the terminal</span>
-python3 .agency/agency.py panel
-
-<span class="c"># Where the agent stands, domain by domain</span>
-python3 .agency/agency.py domains</code></pre>
-<p>Watch it run, start to finish: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
-
-</details>
-</div></section>
-
 
 <section class="wide" aria-labelledby="team">
   <h2 id="team" data-k="Team">One Founder, One Orchestrator, Many Experts</h2>
@@ -218,7 +153,7 @@ python3 .agency/agency.py domains</code></pre>
       <div class="stack">
         <div class="lcard"><p class="label">Your Request</p><p>You say what you want, in plain words, to your main Claude Code session: your orchestrator and chief of staff.</p></div>
         <div class="lcard"><p class="label">One Brief</p><p>It pulls only the context that matters, turns your request into a brief and splits it between the teams that own each part.</p></div>
-        <div class="lcard"><p class="label">Teams in Parallel</p><p>Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers.</p></div>
+        <div class="lcard"><p class="label">Teams in Parallel</p><p>Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers. Money, legal, pricing, releases and anything irreversible stay yours.</p></div>
         <div class="lcard"><p class="label">Merged and Checked</p><p>The orchestrator brings the deliveries back, merges them and checks them against the brief before you see the result.</p></div>
         <div class="lcard"><p class="label">Each Team Keeps It</p><p>Every team writes what it learned into its own rules and log, so less needs saying next time. The whole harness and each team's own grow sharper, and so does what one founder can ship.</p></div>
       </div>
@@ -388,7 +323,7 @@ anything irreversible.</code></pre></figure>
 </section>
 
 <script>
-// Sections 02 to 06 as one accordion: each title is a button; a link to a section (#team, #collab...) opens it and
+// Sections 01 to 07 as one accordion: each title is a button; a link to a section (#team, #collab...) opens it and
 // scrolls to it. Without this script every section stays open.
 (function () {
   var ids = ["team", "collab", "gov", "clone", "upkeep"];
@@ -408,7 +343,7 @@ anything irreversible.</code></pre></figure>
     var b = document.createElement("button"); b.type = "button"; b.className = "acc-btn";
     b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", body.id);
     var t = document.createElement("span"); t.className = "acc-t";
-    t.setAttribute("data-label", "0" + (n + 2) + " Agency." + h.getAttribute("data-k"));
+    t.setAttribute("data-label", "0" + (n + 1) + " Agency." + h.getAttribute("data-k"));
     while (h.firstChild) t.appendChild(h.firstChild);
     var ic = document.createElement("span"); ic.className = "acc-ic"; ic.setAttribute("aria-hidden", "true");
     b.appendChild(t); b.appendChild(ic); h.appendChild(b);
@@ -455,7 +390,75 @@ anything irreversible.</code></pre></figure>
 })();
 </script>
 
+<section class="band lime" aria-labelledby="install"><div class="wide">
+<h2 id="install" data-k="Install">Running in One Session</h2>
+<ol class="onboard">
+  <li>
+    <p class="label">Step 1 · Install</p>
+    <h3>Add Agency to Your Claude Code</h3>
+<pre tabindex="0"><code><span class="c"># Get Agency, then install it in your product's repository</span>
+gh repo clone Antoniflow/agency ~/.agency
+cd your-product
+python3 ~/.agency/agency.py init --owner "Your name"
 
+<span class="c"># Once per machine, in Claude Code: the Agency pane</span>
+/plugin install agency --marketplace Antoniflow/agency</code></pre>
+    <p class="small">One Python file, standard library only, no network call. Claude Code, Python 3.8 or later, git, macOS or Linux. Open source under the MIT license.</p>
+  </li>
+  <li>
+    <p class="label">Step 2 · Answer</p>
+    <h3>It Asks a Few Questions</h3>
+    <div class="win chat"><div class="tb"><span>claude code</span><span>first session</span></div>
+      <div class="pane">
+        <p class="who">Agency</p>
+        <p>Before we start: what is your North Star, the one outcome that says your product works?</p>
+        <p class="you">New freelancers send their first invoice in two minutes.</p>
+        <p class="who">Agency</p>
+        <p>From your code I would start with four teams: design, copy, billing and back end. Keep them?</p>
+        <p class="you">Yes, and add growth.</p>
+        <p class="who">Agency</p>
+        <p>This project has no GitHub remote yet. Create a private repository for it?</p>
+      </div>
+    </div>
+    <p class="small">Your North Star opens every session. Each team you keep gets its agent, its rules and its log.</p>
+  </li>
+  <li>
+    <p class="label">Step 3 · Compound</p>
+    <h3>Use It. It Gets Better.</h3>
+    <p>Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you.</p>
+    <p class="small">Try it on a sample week: <code>bash ~/.agency/examples/minimal/panel-demo.sh</code></p>
+  </li>
+</ol>
+<p class="lead">Agency is open source under the MIT license. Found a bug, or taught your team something every founder should have? <a href="https://github.com/Antoniflow/agency/issues">Open an issue</a> or send a pull request; <a href="https://github.com/Antoniflow/agency/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> says how.</p>
+<details class="research install-more">
+<summary class="h">What It Installs, Your First Rules, Everyday Commands, Data and Network</summary>
+<pre><code><span class="c"># Write three of your rules, in your own words, one command each</span>
+python3 .agency/agency.py brain add rule "New users reach a first result in two minutes" "two minutes, no more"
+
+<span class="c"># Commit Agency with your product</span>
+git add .agency .claude .gitattributes &amp;&amp; git commit -m "Agency"</code></pre>
+<p><code>init</code> adds a <code>.agency/</code> folder (the brain, the ledgers, the charter and a copy of <code>agency.py</code>), a <code>chief-of-staff</code> agent, three Claude Code hooks (one gives each session its brief and the brain when it starts, one hands it your answers at its next turn, and the guard checks each tool call before it runs) and a <code>.gitattributes</code> line so the ledgers of two branches merge without a conflict. It writes the checksum of the copy it installs, which <code>doctor</code> checks, and never overwrites a brain, a ledger or a setting that already exists; run it again from your own terminal to upgrade. <code>doctor</code> runs the hooks once and tries the guard. <code>python3 .agency/agency.py off</code> switches Agency off for one clone.</p>
+<pre><code><span class="c"># An agent asks, with its prediction, and keeps working</span>
+python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Start now"
+
+<span class="c"># You empty the queue in one go: in the mod beside your chat, in your browser, or in the terminal</span>
+python3 .agency/agency.py panel
+
+<span class="c"># Where the agent stands, domain by domain</span>
+python3 .agency/agency.py domains</code></pre>
+<p>Watch it run, start to finish: <code>bash ~/.agency/examples/minimal/demo.sh</code>.</p>
+
+<h3 id="data">Data and network</h3>
+<p>Agency makes no network call: no telemetry, no server, only <code>git</code> on your machine.</p>
+<ul class="plain">
+  <li><strong>Committed with your product</strong> (<code>.agency/*.md</code>): the brain; one line per scored prediction, with the question, the prediction and your answer in full; behaviour scores that quote your words; the chief of staff's reports; bets. On a public repository, all of it is public.</li>
+  <li><strong>Kept out of git</strong>: the queue with your answers, the room, projects, settings and the switch.</li>
+  <li><strong>Read, never copied</strong>: the Results screen reads this repository's Claude Code transcripts in <code>~/.claude/projects</code>, on your machine.</li>
+  <li><strong>Sent to the model</strong>: the brain, the chief of staff's instructions and each answer, added to Claude Code sessions by the hooks, like the rest of a session.</li>
+</ul>
+<p>The queue refuses common secrets and common personal data shapes: e-mail addresses, phone numbers, US social security numbers, IBANs and card numbers, both checked with their checksum so a product code does not trip them. The guard refuses the same shapes written into a committed Agency file, and refuses any shell write to the brain. It is not a personal data filter: names, dates of birth and health details pass, so keep customer data out of questions.</p>
+</details>
+</div></section>
 
 <section class="band dark sci-teaser results" aria-labelledby="results"><div class="wide">
   <h2 id="results" data-k="Results">It Works, and Research Says Why</h2>
@@ -485,62 +488,8 @@ anything irreversible.</code></pre></figure>
   </div>
 </div></section>
 
-<section class="wide community" aria-labelledby="community">
-  <h2 id="community" data-k="Community">Built by the Founders Who Use It</h2>
-  <p class="lead narrow">Agency gets sharper every time a founder teaches their team something new. Talk with the people building with it, ask for what you need, and vote on what ships next. The best ideas here become everyone's default.</p>
-  <div class="ends three">
-    <a class="end" href="#forum" data-forum-tab="talk">
-      <span class="label">Talk</span>
-      <span class="end-h">Ask and Share</span>
-      <span class="end-p">Questions, setups, what your swarm shipped this week, the one rule that changed everything for your team.</span>
-      <span class="end-go">Start a Conversation</span>
-    </a>
-    <a class="end" href="#forum" data-forum-tab="requests">
-      <span class="label">Request</span>
-      <span class="end-h">Ask for What You Need</span>
-      <span class="end-p">A team you wish came ready, a view in the pane, a disk for your stack. Upvote the requests you want most.</span>
-      <span class="end-go">Make a Request</span>
-    </a>
-    <a class="end" href="improve">
-      <span class="label">Propose</span>
-      <span class="end-h">Change the Default</span>
-      <span class="end-p">Fixed something in your own harness? Propose it. Others try it the same day, and what proves itself ships to everyone.</span>
-      <span class="end-go">Propose a Change</span>
-    </a>
-  </div>
-  <div class="win forum" id="forum" data-repo="Antoniflow/agency" data-repo-id="R_kgDOWXDWew" data-category="General" data-category-id="DIC_kwDOWXDWe84DNtNw">
-    <div class="tb"><span>agency.forum</span><span>open to everyone</span></div>
-    <div class="pane">
-      <div class="forum-tabs" role="tablist" aria-label="Forum threads">
-        <button type="button" role="tab" aria-selected="true" data-term="Talk: ask and share" data-tab="talk">Talk</button>
-        <button type="button" role="tab" aria-selected="false" data-term="Requests: what should ship next" data-tab="requests">Requests</button>
-        <button type="button" role="tab" aria-selected="false" data-term="Proposals: change the default" data-tab="proposals">Proposals</button>
-      </div>
-      <div class="forum-body" role="tabpanel"><div class="giscus"></div></div>
-      <p class="forum-foot">Post with your GitHub account, react to vote. <a href="https://github.com/Antoniflow/agency/discussions">Browse every thread</a></p>
-    </div>
-  </div>
-</section>
-
-<section class="band join" aria-labelledby="join"><div class="wide">
-  <h2 id="join" data-k="Waitlist">Join the Waitlist</h2>
-  <div class="join-grid">
-    <p class="lead">Be the first to hear when a new release or a new disk ships. A short e-mail when something lands, nothing else.</p>
-    <form class="join-form" action="/api/waitlist" method="post" novalidate>
-      <label for="join-email">Your e-mail</label>
-      <input id="join-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@yourproduct.com">
-      <label for="join-what">What are you building? <span>optional</span></label>
-      <input id="join-what" name="building" type="text" maxlength="200" placeholder="A billing app for freelancers">
-      <div class="hp" aria-hidden="true"><label for="join-company">Company</label><input id="join-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
-      <button type="submit">Join the Waitlist</button>
-      <p class="join-status" role="status" aria-live="polite"></p>
-      <p class="join-fine">Your e-mail is only used to send you Agency news. Reply to any of them to be removed.</p>
-    </form>
-  </div>
-</div></section>
-
 <section class="wide" aria-labelledby="start">
-  <h2 id="start" data-k="Build">Start Building</h2>
+  <h2 id="start" data-k="Start">Start Building</h2>
   <div class="ends">
     <a class="end" href="#install">
       <span class="label">Any Product</span>
@@ -561,7 +510,7 @@ anything irreversible.</code></pre></figure>
 <footer><div class="in">
   <p class="big">Agency</p>
   <p class="motto">Your own swarm. The more you use it, the better it gets.</p>
-  <p class="foot-links"><a href="#install">Start in 3 Steps</a> · <a href="#community">Community</a> · <a href="#join">Waitlist</a> · <a href="tour.html">The Mod, Screen by Screen</a> · <a href="base.html">Base Disk</a> · <a href="research">Research</a> · <a href="references.html">References</a> · <a href="improve">Improve Agency Together</a></p>
+  <p class="foot-links"><a href="tour.html">The Mod, Screen by Screen</a> · <a href="base.html">Base Disk</a> · <a href="research">Research</a> · <a href="references.html">References</a> · <a href="improve">Improve Agency Together</a></p>
   <p>Agency is a harness for Claude Code, open source under the MIT license. <a href="https://github.com/Antoniflow/agency">Read the code</a>, fork it, and open an issue or a pull request: both are welcome.</p>
 </div></footer>
 

@@ -87,7 +87,7 @@ To share it: put the folder in a git repository of yours and add the topic `agen
 
 ## 3. Improve the base
 
-A change that would help every variant belongs in the base. The whole path is on [the Improve page](https://agency-framework.vercel.app/improve):
+A change that would help every variant belongs in the base. Not sure yet? Ask, request or share in [the forum on the Improve page](https://agency-framework.vercel.app/improve#community) first. The whole path is on [the Improve page](https://agency-framework.vercel.app/improve):
 
 1. **Propose.** Open a [Proposal issue](https://github.com/Antoniflow/agency/issues/new?template=proposal.yml): what goes wrong, who it hurts, the steps that make it happen on a sample project, and the branch or disk to try. Issues are public: never paste your brain, your queue or details of your product.
 2. **Try.** Anyone tries a proposal in a copy of their project, never in the real one: `git clone your-product ~/trial`, read the branch's change against `main`, then run its `agency.py init` in the copy, in your own terminal. To step back, delete the copy.
