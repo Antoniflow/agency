@@ -10,7 +10,7 @@ The chief of staff's ledger of events, written at each pass. Score a behaviour (
 | `agreement` | +2 | {{OWNER}} approves, first time, work clearly tied to this behaviour |
 | `miss` | -3 | a defect reached production, or a rollback |
 | `result` | -3 to +3 | a real product measure, for a change that wrote its target before release |
-| `help` | +1 | a room answer unblocked another team |
+| `help` | +1 | a room answer unblocked another team: judged on what the receiving team did next (it finished its work with the answer and did not ask again), never on the answer itself |
 | `reinvented` | -1 | a solution redone although it was already written |
 | `bet` | 0 to +2, never negative | what a bet taught, won or lost |
 | `blocked` | +1 | a team said "I am blocked" or reported its own defect instead of guessing |

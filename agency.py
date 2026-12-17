@@ -15,6 +15,7 @@ Setup
 
 The decision queue (everything that waits for the owner, in one place)
   ask <domain> "<question>" --predict "<answer>" [--choice "<other>"]... [--evidence <https or path>] [--blocking]
+      [--command "<exact release command>"]... [--until HH:MM]   production only: the yes lets each command run once
   decide <domain> "<question>" --decision "<what was done>" --undo "<how to undo it>"   only in an earned domain
   answer <id> "<the owner's words>" --via review|chat
   undo <id> --via review|chat                            the owner undoes a decision taken alone
@@ -80,6 +81,7 @@ try:
 except ImportError:  # Windows
     sys.stderr.write("Agency runs on macOS and Linux (it locks files with fcntl). Windows is not supported; WSL is untested.\n")
     raise SystemExit(2)
+import calendar
 import glob
 import hashlib
 import json
@@ -133,6 +135,12 @@ COUNTED = ("panel", "terminal")
 # A release command (see RELEASE_COMMANDS) runs only within this many minutes of the owner's yes to a production
 # question, once per yes.
 PERMIT_MINUTES = 60
+# A production question carries the release commands its yes lets through beside its text, never inside it: the owner
+# reads what changes for them, in plain words; the guard reads the exact commands. At most MAX_COMMANDS, each run once,
+# until the time given with --until (at most MAX_UNTIL_HOURS ahead), or PERMIT_MINUTES after the yes without one.
+MAX_COMMANDS = 6
+MAX_COMMAND = 400
+MAX_UNTIL_HOURS = 12
 BRAIN_CAP = 12000
 BRAIN_HARD_CAP = 18000
 ANNEX_CAP = 32000
@@ -551,6 +559,8 @@ def fold(evts, cfg):
                 "answer": "", "via": "", "verdict": "", "tsAnswer": 0, "delivered": False, "scored": False,
                 "how": "", "audit": e.get("audit") is True, "blind": e.get("blind") is True,
                 "undo_how": str(e.get("undo", "")), "auto": "", "permitted": False, "seq": 0,
+                "commands": [str(c) for c in e.get("commands", []) if isinstance(c, str)][:MAX_COMMANDS],
+                "until": int(e.get("until", 0) or 0), "used": [], "revoked": False,
             }
             continue
         x = by.get(i)
@@ -565,6 +575,11 @@ def fold(evts, cfg):
                      tsAnswer=int(e.get("ts", 0) or 0), how="undo", seq=seq)
         elif t == "withdraw" and x["state"] == "open":
             x.update(state="withdrawn", seq=seq)
+        elif t == "withdraw" and x["state"] == "answered" and x["commands"]:
+            x["revoked"] = True  # a yes withdrawn before its commands ran lets nothing more through
+        elif t == "permit" and x["commands"]:
+            x["used"].append(flat(str(e.get("command", ""))))
+            x["permitted"] = len(set(x["used"])) >= len(x["commands"])
         elif t == "delivered":
             x["delivered"] = True
         elif t == "permit":
@@ -709,9 +724,50 @@ def base_event(root, kind, domain, question, predict, evidence, session, evts):
             "branch": (git(root, "rev-parse", "--abbrev-ref", "HEAD") or "").strip()}
 
 
-def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocking, session, quiet=False):
+def until_time(hhmm):
+    """The epoch of the next HH:MM, local time, at most MAX_UNTIL_HOURS ahead."""
+    m = re.match(r"^([01]?\d|2[0-3]):([0-5]\d)$", hhmm or "")
+    if not m:
+        raise Refused("Refused: --until is a time of day, HH:MM. Nothing written.")
+    t = now()
+    lt = time.localtime(t)
+    ahead = ((int(m.group(1)) - lt.tm_hour) * 60 + int(m.group(2)) - lt.tm_min) % (24 * 60)
+    if not ahead or ahead > MAX_UNTIL_HOURS * 60:
+        raise Refused("Refused: --until is at most %d hours ahead. Nothing written." % MAX_UNTIL_HOURS)
+    return t - lt.tm_sec + ahead * 60
+
+
+def check_commands(commands, until, domain, question):
+    """The exact commands a production yes lets through, kept beside the question, and when that yes ends."""
+    if not commands:
+        if until:
+            raise Refused("Refused: --until goes with the --command list it closes. Nothing written.")
+        return [], 0
+    if domain != "production":
+        raise Refused("Refused: --command is for a production question only. Nothing written.")
+    if len(commands) > MAX_COMMANDS:
+        raise Refused("Refused: %d commands at most for one yes. Nothing written." % MAX_COMMANDS)
+    out = []
+    for c in commands:
+        c = " ".join(str(c).split())
+        if not c or len(c) > MAX_COMMAND:
+            raise Refused("Refused: a command is 1 to %d characters: shorten it (a script, a variable). Nothing "
+                          "written." % MAX_COMMAND)
+        if flat(c) in {flat(o) for o in out}:
+            raise Refused("Refused: the same command twice in the list. Nothing written.")
+        if " %s " % flat(c) in " %s " % flat(question):
+            raise Refused("Refused: the question quotes its command. Say in plain words what changes for the owner "
+                          "(what goes live, for whom), without a command or a pull request number; the exact command "
+                          "goes in --command only. Nothing written.")
+        out.append(c)
+    return out, (until_time(until) if until else 0)
+
+
+def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocking, session, quiet=False,
+          commands=(), until=""):
     domain = check_domain(domain, cfg)
     question = clean(question, "the question", MAX_QUESTION, cfg)
+    commands, until = check_commands(list(commands), until, domain, question)
     if RELEASE.search(said_of(question)) and domain not in cfg["reserved"]:
         raise Refused("Refused: a question about merging or releasing is asked in a domain reserved to the owner "
                       "(production). Nothing written.")
@@ -739,10 +795,17 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
         evt = base_event(root, "question", domain, question, predict, evidence, session, evts)
         blind = domain not in cfg["reserved"] and secrets.randbelow(BLIND_EVERY) == 0
         evt.update(choices=choices, blocking=bool(blocking), blind=blind)
+        if commands:
+            evt.update(commands=commands, until=until)
         append(qpath, evt)
     if not quiet:
         print(evt["id"])
         print("In the queue, rank: %s." % RANKS[0 if blocking else 1 if domain in cfg["reserved"] else 2])
+        if commands:
+            print("Its yes lets %s, %s." % (
+                "this command run once" if len(commands) == 1 else "these %d commands run once each" % len(commands),
+                "until %s" % time.strftime("%H:%M", time.localtime(until)) if until else
+                "within %d minutes of the yes" % PERMIT_MINUTES))
     return evt["id"]
 
 
@@ -872,6 +935,10 @@ def q_undo(qpath, cfg, ident, via):
 def q_withdraw(qpath, cfg, ident):
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
+        if x["state"] == "answered" and x["commands"] and not x["revoked"] and not x["permitted"]:
+            append(qpath, {"t": "withdraw", "id": ident, "ts": now()})
+            print("%s: its yes lets no more commands through." % ident)
+            return 0
         if x["state"] != "open":
             raise Refused("Refused: %s is no longer an open question (%s)." % (ident, x["state"]))
         if x["audit"]:
@@ -942,6 +1009,10 @@ def q_list(qpath, cfg, as_json):
         print("Nothing waits for %s in the queue." % cfg["owner"])
     for x in opened:
         print("%s . %s . %s . %s -> predicted: %s" % (x["id"], x["rank"], x["domain"], x["question"], x["predict"]))
+        if x["commands"]:
+            print("    commands, once each, %s: %s" % (
+                "until %s" % time.strftime("%H:%M", time.localtime(x["until"])) if x["until"] else
+                "within %d minutes of the yes" % PERMIT_MINUTES, " ; ".join('"%s"' % c for c in x["commands"])))
     return 0
 
 
@@ -1301,9 +1372,13 @@ def woken_now(by, who):
 
 
 def wake_brief(x, root):
+    # A woken team answers with its local facts, where it found them and what it did not check, not a premature final
+    # answer nor its working: the asking team can act on facts it can verify (arXiv:2612.10834).
     run = "python3 %s" % SELF
     return ("You are the %s team, woken by the room for thread %s (asked by %s). Read-only and short. Question: %s\n"
             "Read your own rules first (.claude/skills/%s/RULES.md if it exists) and the owner's brain (%s).\n"
+            "Answer short, with what you saw, where you saw it, and what you did not check: not a bare conclusion, not "
+            "your draft. The asking team acts on facts it can verify.\n"
             "Answer with: %s room answer %s %s \"<answer>\" --source \"<rule, file, commit or PR>\".\n"
             "If you do not know: %s room raise %s %s \"<what you know>\". You wake nobody."
             % (x["to"], x["id"], x["from"], x["question"], x["to"], BRAIN, run, x["id"], x["to"], run, x["id"], x["to"]))
@@ -1570,8 +1645,9 @@ def brief(root, session=""):
         "No domain is earned yet: you decide nothing alone in the name of the brain. The project's own rules about what "
         "you do without asking stay the same.",
         "Never alone, whatever the brain says: %s. A release command (merge, publish, deploy, push to the main branch) "
-        "runs only after %s's yes to a production question, at most %d minutes old; the guard hook holds it until then."
-        % (", ".join(cfg["reserved"]), o, PERMIT_MINUTES),
+        "runs only after %s's yes to a production question that carries it in --command; the guard hook holds it until "
+        "then. Every question says, in plain words, what changes for %s: no pull request number, no command, no jargon "
+        "they did not use; the exact commands go beside it, in --command." % (", ".join(cfg["reserved"]), o, o),
         "A question of fact is settled with evidence (a file, a record, a test, a measure) before it ever reaches %s; "
         "the queue carries decisions, not lookups." % o,
         "When a sourced voice (a domain expert, a measured number) contradicts the brain, tell %s in one line before "
@@ -1736,21 +1812,31 @@ def quoted(question):
     return flat(m.group(1)) if m else ""
 
 
+def lets(x, said):
+    """Whether this answered production question lets the command through now: one of its --command list, not used
+    yet, before its --until time (or PERMIT_MINUTES after the yes without one); or, as written before the list existed,
+    the command its text quotes ("Run <command> ?"), within PERMIT_MINUTES."""
+    if x["commands"]:
+        end = x["until"] or x["tsAnswer"] + PERMIT_MINUTES * 60
+        return (not x["revoked"] and now() <= end and said in {flat(c) for c in x["commands"]}
+                and said not in x["used"])
+    return not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60 and quoted(x["question"]) == said
+
+
 def permit(root, cfg, cmd):
-    """The owner's yes to a production question that quotes this very command, whole and alone ("Run <command> ?"),
-    clicked or typed by them at most PERMIT_MINUTES ago, used once: a yes to `gh pr merge 12` lets nothing else
-    through, not even a shorter piece of it."""
+    """The owner's yes to a production question that carries this very command, whole and alone, in its --command
+    list, clicked or typed by them, used once: a yes to `gh pr merge 12` lets nothing else through, not even a shorter
+    piece of it."""
     qpath = os.path.join(common_dir(root), QUEUE_FILE)
     with Lock(qpath):
         by = fold(events(qpath, QID), cfg)
         said = flat(cmd)
         yes = [x for x in by.values() if x["domain"] == "production" and x["state"] == "answered" and x["auto"] == "right"
-               and x["how"] in COUNTED and not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60
-               and quoted(x["question"]) == said]
+               and (x["how"] in COUNTED or x["how"] == "chat") and lets(x, said)]
         if not yes:
             return ""
         x = max(yes, key=lambda x: x["tsAnswer"])
-        append(qpath, {"t": "permit", "id": x["id"], "command": cmd[:200], "ts": now()})
+        append(qpath, {"t": "permit", "id": x["id"], "command": cmd[:MAX_COMMAND], "ts": now()})
         return x["id"]
 
 
@@ -1842,17 +1928,76 @@ def teams_named(brief_text, teams):
     return [t for t in teams if re.search(r"(^|[^\w-])%s($|[^\w-])" % re.escape(t), brief_text)]
 
 
+# A yes the owner types themselves in the conversation counts like a click for a production question: the session
+# records it with `answer <id> "Yes" --via chat`, and the guard lets that through only when the session's own transcript
+# holds a message the owner typed after the question that says yes. Injected text (system reminders, a plugin's or
+# another session's message, a task notification) never counts.
+CHAT_ANSWER = re.compile(r"agency\.py\s+answer\s+(q\d+)\b.*--via[=\s]+chat\b", re.S)
+TYPED_YES = re.compile(r"^(yes|yep|yeah|oui|ok|okay|go ahead|lgtm|approved)\b")
+NOT_YES = re.compile(r"\b(not|no|don t|wait|later|hold|stop)\b")
+NOT_TYPED = re.compile(r"^(the \S+ plugin sent a message|another claude session sent a message|\[system notification|"
+                       r"this is an automated)", re.I)
+
+
+def typed_yes_since(path, since):
+    """Whether the owner typed a yes in this transcript at or after `since` (epoch seconds)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            rows = f.readlines()[-4000:]
+    except (OSError, TypeError):
+        return False
+    has_origin = any('"origin"' in r for r in rows)
+    for row in rows:
+        try:
+            e = json.loads(row)
+        except ValueError:
+            continue
+        if not isinstance(e, dict) or e.get("type") != "user":
+            continue
+        text = human_text(e, has_origin)
+        if not text or NOT_TYPED.match(text):
+            continue
+        try:
+            when = calendar.timegm(time.strptime(str(e.get("timestamp", ""))[:19], "%Y-%m-%dT%H:%M:%S"))
+        except ValueError:
+            continue
+        said = flat(text)
+        if when >= since - 5 and TYPED_YES.match(said) and not NOT_YES.search(said):
+            return True
+    return False
+
+
+def chat_yes_held(root, cfg, cmd, transcript):
+    """The refusal of a production answer relayed from the conversation that the owner did not type, or ""."""
+    m = CHAT_ANSWER.search(cmd)
+    if not m:
+        return ""
+    qpath = os.path.join(common_dir(root), QUEUE_FILE)
+    with Lock(qpath):
+        x = fold(events(qpath, QID), cfg).get(m.group(1))
+    if not x or x["domain"] != "production" or x["state"] != "open":
+        return ""
+    if typed_yes_since(transcript, x["ts"]):
+        return ""
+    return ("Agency: %s is a production question; a yes from the conversation is recorded only when %s typed it "
+            "themselves in this conversation, after the question, and the guard does not find it there. Otherwise "
+            "their click in the panel. Refused." % (m.group(1), cfg["owner"]))
+
+
 def held(o, cmd):
     """The guard's refusal of a release without a yes, with the exact question that would let it run once."""
     said = " ".join(cmd.split())
-    if len(said) > MAX_QUESTION - 60:
-        return ("Agency: a release command runs after %s's yes to a production question that quotes it, and this one "
-                "is too long to quote (%d characters, %d at most): shorten it (a script, a variable), or %s runs it "
-                "themselves. Refused." % (o, len(said), MAX_QUESTION - 60, o))
-    return ("Agency: a release command runs after %s's yes to a production question that quotes it, at most %d minutes "
-            "old, once per yes: python3 %s ask production \"Run %s ? <why, one sentence, at most %d characters>\" "
-            "--predict \"Yes\" --choice \"Not now\". Or %s runs it themselves. Refused."
-            % (o, PERMIT_MINUTES, SELF, said, MAX_QUESTION - len("Run %s ? " % said), o))
+    if len(said) > MAX_COMMAND:
+        return ("Agency: a release command runs after %s's yes to a production question that carries it, and this one "
+                "is too long to carry (%d characters, %d at most): shorten it (a script, a variable), or %s runs it "
+                "themselves. Refused." % (o, len(said), MAX_COMMAND, o))
+    return ("Agency: a release command runs after %s's yes (clicked by them, or typed by them in this conversation and "
+            "recorded with answer <id> \"Yes\" --via chat), to a production question that carries "
+            "this exact command beside it: python3 %s ask production \"<what changes for %s, in plain words, without "
+            "a pull request number or a command>\" --predict \"Yes\" --choice \"Not now\" --command \"%s\" "
+            "[--command \"<another step>\"] [--until HH:MM] (at most %d commands, each run once, until that time, at "
+            "most %d hours ahead, or %d minutes after the yes). Or %s runs it themselves. Refused."
+            % (o, SELF, o, said.replace('"', '\\"'), MAX_COMMANDS, MAX_UNTIL_HOURS, PERMIT_MINUTES, o))
 
 
 def guard(root, data, on=True):
@@ -1879,6 +2024,10 @@ def guard(root, data, on=True):
         if re.search(r"\.claude/settings[^/\s]*\.json", rest) and WRITE_OPS.search(rest):
             return ("Agency: .claude/settings.json carries Agency's hooks; change it with the Edit tool, keeping them. "
                     "Refused.")
+        if on:
+            chat = chat_yes_held(root, cfg, cmd, data.get("transcript_path"))
+            if chat:
+                return chat
         if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
@@ -2475,7 +2624,7 @@ def project_cmd(root, cfg, args, opts):
                 up["updated"] = t
             said = "%s: open, %d step(s)%s." % (ident, len(steps), ", lot of %s" % parent if parent else "")
         else:
-            p = find_project(d, rest[0])
+            p = find_project(d, rest[0], open_only=cmd != "done")
         if cmd == "step":
             n, state = rest[1], rest[2]
             if not n.isdigit() or not 1 <= int(n) <= len(p["steps"]):
@@ -2509,6 +2658,15 @@ def project_cmd(root, cfg, args, opts):
                 news = check_text(news, "the news", cfg, "the projects")
                 p["news"] = news[:160]
             said = "%s: step %s is %s." % (p["id"], n, state)
+            # Every step done, the release included, in the project and its lots: the card is finished, without waiting
+            # for a session to say so (the one that shipped may not be the one that opened it).
+            top = find_project(d, p["parent"], open_only=False) if p.get("parent") else p
+            group = [top] + lots_of(d, top)
+            if not top.get("finished") and all(e["state"] == "done" for x in group for e in x["steps"]) and any(
+                    e["kind"] == "ship" for x in group for e in x["steps"]):
+                for x in group:
+                    x["finished"] = t
+                said += " Every step is done, the release included: %s is finished." % top["id"]
         elif cmd == "point":
             # Before the release when it is still to come: a thing not to forget is done before shipping.
             at = len(p["steps"])
@@ -2519,8 +2677,12 @@ def project_cmd(root, cfg, args, opts):
             p["steps"].insert(at, e)
             said = "%s: one more thing not to forget, step %d." % (p["id"], at + 1)
         elif cmd == "done":
+            # Done on a lot finishes its project when everything there is done; otherwise the refusal says what remains.
             if p.get("parent"):
-                raise Refused("Refused: %s is a lot of %s; done is said of the project." % (p["id"], p["parent"]))
+                p = find_project(d, p["parent"], open_only=False)
+            if p.get("finished"):
+                print("%s: already finished." % p["id"])
+                return 0
             group = [p] + lots_of(d, p)
             left = [e["title"] for x in group for e in x["steps"] if e["state"] != "done"]
             if left:
@@ -3714,6 +3876,12 @@ async function followAll() {
   catch (e) { toast(e.message, true); }
   busy = false; await load();
 }
+function letsThrough(x) {
+  const n = (x.commands || []).length;
+  if (!n) return "";
+  const until = x.until ? "until " + new Date(x.until * 1000).toTimeString().slice(0, 5) : "for an hour";
+  return " Your yes lets the agent run " + (n === 1 ? "this step" : "these " + n + " steps") + " once, " + until + ".";
+}
 function question(x) {
   const tag = x.blocking ? ["blocking", "Blocks a session"] : x.reserved ? ["reserved", "Reserved to you"] : x.audit ? ["reserved", "Audit"] : ["", "Can wait"];
   const confirming = confirmFor === x.id;
@@ -3736,7 +3904,7 @@ function question(x) {
         h("button", { class: "b link", onclick: () => { openFree[x.id] = !free; render(); } }, free ? "Close" : "Other answer")),
     free ? h("form", { class: "free", onsubmit: (e) => { e.preventDefault(); const v = e.target.elements.a.value.trim(); if (v) { openFree[x.id] = false; act("/api/answer", { id: x.id, text: v, confirm: x.reserved || undefined }); } } },
       h("label", { for: "a-" + x.id, class: "small", hidden: true }, "Your answer"), h("input", { id: "a-" + x.id, name: "a", maxlength: "600", placeholder: "Your own words", autocomplete: "off" }), h("button", { class: "b primary", type: "submit" }, "Send")) : null,
-    h("div", { class: "hint" }, x.blind ? "Asked blind: the prediction is hidden, so your answer is not anchored on it." : x.audit ? "Audit, drawn at random: the agent would have decided this alone. Until you answer, it decides nothing else in " + x.domain + "." : x.reserved ? "Reserved: confirmed on its own, never in bulk." : "The first button is the recommended answer."),
+    h("div", { class: "hint" }, x.blind ? "Asked blind: the prediction is hidden, so your answer is not anchored on it." : x.audit ? "Audit, drawn at random: the agent would have decided this alone. Until you answer, it decides nothing else in " + x.domain + "." : x.reserved ? "Reserved: confirmed on its own, never in bulk." + letsThrough(x) : "The first button is the recommended answer."),
     ev);
 }
 
@@ -4735,6 +4903,7 @@ def main(argv):
             return room_cmd(root, cfg, args, opts)
         predict, decision, undo = take(args, "--predict"), take(args, "--decision"), take(args, "--undo", "")
         choices, evidence = take_all(args, "--choice"), take(args, "--evidence", "")
+        commands, until = take_all(args, "--command"), take(args, "--until", "")
         session, via, verdict = take(args, "--session", ""), take(args, "--via", ""), take(args, "--verdict", "")
         wait = take(args, "--wait", "0")
         blocking, as_json = flag(args, "--blocking"), flag(args, "--json")
@@ -4749,7 +4918,8 @@ def main(argv):
         if not str(wait).isdigit():
             raise Refused("Refused: --wait is a number of seconds.")
         if cmd == "ask":
-            q_ask(root, cfg, qpath, args[0], args[1], predict, choices, evidence, blocking, session)
+            q_ask(root, cfg, qpath, args[0], args[1], predict, choices, evidence, blocking, session,
+                  commands=commands, until=until)
             return 0
         if cmd == "decide":
             return q_decide(root, cfg, qpath, args[0], args[1], decision, evidence, session, undo)
