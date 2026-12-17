@@ -1,8 +1,8 @@
 # The Base Disk
 
-Disk 01 for Agency, installed under the name Agency for Base. Agency is a harness that learns how you decide; a disk upgrades it for one field. This one is for founders building on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
+Disk 01 for Agency, installed under the name Agency for Base. Agency is a harness on your taste that learns how you decide; a disk is borrowed taste that upgrades it for one field. This one is for founders building on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
 
-**Independent.** The Base Disk is a variant of Agency, made by Agency's author. It is not made, reviewed, sponsored or endorsed by Base or Coinbase, and it ships no Base logo or typeface. Its facts come from the public Base docs, read on 16 December 2026, and every one links the page it comes from.
+**Independent.** The Base Disk is a variant of Agency, made by Agency's author. It is not made, reviewed, sponsored or endorsed by Base or Coinbase, and it ships no Base logo or typeface. Its facts come from the public Base docs, read on 16 December 2026.
 
 ## Install
 
@@ -16,7 +16,7 @@ python3 .agency/agency.py doctor && claude
 
 ## Start from what Base wants built
 
-[`briefs/`](briefs/README.md) holds three starter briefs taken from lists Base published of the products it wants to see (agents for everyday commerce, stablecoin checkout for traditional businesses, rewards in tokenized stocks), each linked to its source. Paste one into a session in a repository where the variant is installed.
+[`briefs/`](briefs/README.md) holds three starter briefs taken from lists Base published of the products it wants to see (agents for everyday commerce, stablecoin checkout for traditional businesses, rewards in tokenized stocks). Paste one into a session in a repository where the variant is installed.
 
 ## What it adds
 
@@ -25,7 +25,7 @@ python3 .agency/agency.py doctor && claude
 | `.claude/agents/<team>.md` | Nine team agents (grouped "Agency for Base" in the panel) and a Base section for the chief of staff |
 | `.claude/skills/<team>/RULES.md` | Each team's rules; each rule that comes from the docs links its page |
 | `.claude/skills/<team>/LOG.md` | One line per run, ending with the rules applied |
-| `.claude/memory/base-<team>.md` | The team's memory, seeded from the docs, every line with its link; `base-network.md` holds the shared network facts |
+| `.claude/memory/base-<team>.md` | The team's memory, seeded from the Base docs; `base-network.md` holds the shared network facts |
 | `.agency/config.json` | Five reserved domains, five release commands and the wallet tools the guard holds, five reserved wordings |
 | `.agency/variant.json` | Which variant and version is installed |
 

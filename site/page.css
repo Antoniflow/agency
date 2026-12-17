@@ -746,3 +746,22 @@ footer .big:has(+ .motto) { margin-bottom: 44px; }
 footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin: 0 0 50px; max-width: none; }
 .sci-teaser .ships { font-size: 17px; margin: 0 0 30px; }
 .sci-teaser .ships code { color: var(--ground-2); background: none; padding: 0; font-size: 15px; overflow-wrap: anywhere; }
+
+/* The Disk Library */
+.shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin: 50px 0; }
+.shelf .disk-card { grid-template-columns: 1fr; gap: 24px; }
+.shelf .disk { max-width: 220px; }
+.library .lib-win { margin: 40px 0 30px; }
+.library .lib-win pre.pane { font-size: 14px; line-height: 1.5; }
+.library .cmds { max-width: 900px; font-size: 17px; line-height: 1.45; }
+.library .band.lime .steps3 li { margin-bottom: 12px; }
+.library #disks-list:empty { display: none; }
+@media (max-width: 1099px) { .shelf { grid-template-columns: 1fr; max-width: 640px; } .shelf .disk-card { grid-template-columns: 170px minmax(0, 1fr); } }
+@media (max-width: 809px) { .shelf .disk-card { grid-template-columns: 110px minmax(0, 1fr); gap: 20px; } }
+.library .band:not(.lime) { --bg: var(--ground); margin-top: 100px; }
+.library .band h2 { margin-top: 0; padding-top: 10px; }
+
+.library .lib-note { max-width: 820px; margin: 16px 0 0; font-size: 15px; line-height: 1.4; }
+.library .win:not(.dark) pre.pane { color: var(--ink); }
+.library .lib-win .pane code { display: block; font-size: inherit; background: none; padding: 0; color: inherit; }
+.library pre.pane { font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }

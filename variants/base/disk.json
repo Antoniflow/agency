@@ -1,0 +1,58 @@
+{
+  "kind": "disk",
+  "id": "base",
+  "name": "Base",
+  "type": "domain",
+  "number": 1,
+  "tagline": "A harness for founders building on Base: ten teams that read the Base docs first, Sepolia first, mainnet always yours.",
+  "author": "Antoniflow",
+  "version": "0.1.0",
+  "base_version": "0.1.0",
+  "keeps_guardrails": true,
+  "reserved_domains": [
+    "mainnet",
+    "keys",
+    "funds",
+    "upgrades",
+    "tokens"
+  ],
+  "reserved_wordings": [
+    {
+      "domain": "mainnet",
+      "pattern": "\\b(mainnet|chain id 8453|on base 8453)\\b"
+    },
+    {
+      "domain": "keys",
+      "pattern": "\\b(private keys?|seed phrases?|recovery phrases?|mnemonics?|keystores?|deployer keys?|signer keys?|owner keys?|multisig signers?)\\b"
+    },
+    {
+      "domain": "funds",
+      "pattern": "\\b(\\d+( \\d+)? ?(eth|weth|usdc|usdt|eurc|dai|cbbtc)|treasury|bridg\\w* (the )?(funds|eth|usdc|treasury)|withdraw\\w* (the )?(funds|treasury|eth|usdc)|sweep\\w* (the )?(funds|wallet|treasury))\\b"
+    },
+    {
+      "domain": "upgrades",
+      "pattern": "\\b(upgrad\\w* (the )?(proxy|contract|implementation)|upgradeto\\w*|new implementation|proxy admin|self ?destruct\\w*)\\b"
+    },
+    {
+      "domain": "tokens",
+      "pattern": "\\b(token (launch|sale|supply|mint\\w*|airdrop\\w*|listing)|mint\\w* (new |more )?tokens?|airdrop\\w*|tokenomics|launch (a|the|our) token|b20 (token|asset)s?|liquidity pool\\w*)\\b"
+    }
+  ],
+  "release_commands": [
+    "(?is)^(?!.*(?:(?:--rpc-url|--fork-url|--rpc|\\s-r)[ =]+['\\\"]?(?!\\$)[^\\s'\\\"]*(?:sepolia|84532|127\\.0\\.0\\.1|localhost|\\[::1\\])|--chain(?:-id)?[ =]+(?:84532|base[-_]sepolia)\\b|--network[ =]+(?:base[-_]sepolia|sepolia|localhost|hardhat)\\b)).*\\bforge\\s+(script|create)\\b.*--broadcast\\b",
+    "(?is)^(?!.*(?:(?:--rpc-url|--fork-url|--rpc|\\s-r)[ =]+['\\\"]?(?!\\$)[^\\s'\\\"]*(?:sepolia|84532|127\\.0\\.0\\.1|localhost|\\[::1\\])|--chain(?:-id)?[ =]+(?:84532|base[-_]sepolia)\\b|--network[ =]+(?:base[-_]sepolia|sepolia|localhost|hardhat)\\b)).*\\bcast\\s+(send|publish|batch-send|mktx|erc20\\s+(transfer|transfer-from|approve|mint|burn|send)|rpc\\s+eth_send(raw)?transaction)\\b",
+    "(?is)\\bhardhat\\b(?=.*--network[ =]+(base|base-mainnet|mainnet)(?![-_\\w])).*\\b(run|deploy|ignition)\\b",
+    "(?is)\\b(npm|pnpm|yarn|bun|npx|make|just|bash|sh|zsh|node|tsx|ts-node|deno|python3?)\\b(?=.*\\b(deploy|release|payout|airdrop|mint|transfer|send|withdraw|upgrade)\\w*)(?=.*(mainnet|\\b8453\\b|(?:[:=]|--network |--chain |network )base(?![-_\\w])))",
+    "(?i)--private-keys?\\b|--mnemonics?\\b|--mnemonic-|--(unsafe-)?password\\b|\\bcast\\s+wallet\\s+(new|new-mnemonic|import|private-key|decrypt-keystore|derive|derive-private-key|change-password|sign|sign-auth|vanity)\\b|\\b\\w*(PRIVATE_KEY|DEPLOYER_KEY|MNEMONIC|SEED_PHRASE|ETH_PASSWORD|KEYSTORE_PASSWORD)\\w*\\s*=|\\$\\{?\\w*(PRIVATE_KEY|MNEMONIC|SEED_PHRASE|PASSWORD)|\\b(cat|less|more|head|tail|bat|strings|xxd|base64|grep|rg|awk|sed)\\b[^;&|]*(?:^|[\\s/])\\.env(?:\\.(?!example\\b|sample\\b|template\\b)\\w+)?(?=\\s|$)|\\bprintenv\\b"
+  ],
+  "release_tools": [
+    "(?i)^mcp__.+__(?:\\w*[_-])?(send|transfer|sign|deploy|swap|bridge|trade|approve|mint|burn|withdraw|pay)(?:[_-]\\w*)?$"
+  ],
+  "deny_reads": [
+    "Read(./.env)",
+    "Read(./.env.local)",
+    "Read(./.env.production)",
+    "Read(**/.env)",
+    "Read(~/.foundry/keystores/**)"
+  ]
+}

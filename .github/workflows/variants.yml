@@ -1,5 +1,5 @@
-# Once a week, list the variants of this repository (its forks and the repositories tagged agency-variant) into
-# site/variants.json, which the project page shows. Runs on the original repository only: a fork lists its own forks
+# Once a week, list the variants of this repository (its forks and the repositories tagged agency-variant) and the
+# disks (repositories tagged agency-disk) into site/variants.json, which the project page shows. Runs on the original repository only: a fork lists its own forks
 # by turning it on in its own Actions settings.
 name: variants
 on:

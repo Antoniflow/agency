@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""List the variants of Agency: the forks of a repository and the repositories tagged `agency-variant`.
+"""List the variants and disks of Agency: the forks of a repository, the repositories tagged `agency-variant`, and the
+repositories tagged `agency-disk`.
 
     python3 tools/variants.py --repo OWNER/NAME [--out site/variants.json] [--max 300]
 
 Reads the GitHub REST API (a token in GITHUB_TOKEN or GH_TOKEN raises the rate limit; none is needed for a public
 repository). For each candidate it reads `variant.json` on its default branch and how many commits it carries that the
-base does not. A fork that changes nothing and declares nothing is only counted. Standard library only.
+base does not. A fork that changes nothing and declares nothing is only counted. A repository tagged `agency-disk` is
+read for a `disk.json` at its root, or one per folder under `disks/`; a disk is listed only if it declares
+`"kind": "disk"` and `"keeps_guardrails": true`, the two things `agency.py disk insert` checks first. Standard library
+only.
 
 Everything read from another repository is data written by someone else: it is cut to length, stripped of control
 characters, and its links are kept only when they are https. The page shows it as text, never as HTML.
@@ -23,7 +27,9 @@ from datetime import datetime, timezone
 
 API = "https://api.github.com"
 TOPIC = "agency-variant"
+DISK_TOPIC = "agency-disk"
 LIMITS = {"name": 40, "tagline": 140, "author": 40, "change": 140}
+MAX_DISKS_PER_REPO = 50
 
 
 def get(path, token):
@@ -51,8 +57,8 @@ def https(url):
     return url if url.startswith("https://") and " " not in url else ""
 
 
-def declared(full, branch, token):
-    data = get("/repos/%s/contents/variant.json?ref=%s" % (full, urllib.parse.quote(branch)), token)
+def declared(full, branch, token, path="variant.json"):
+    data = get("/repos/%s/contents/%s?ref=%s" % (full, path, urllib.parse.quote(branch)), token)
     if not data or data.get("encoding") != "base64":
         return None
     try:
@@ -60,6 +66,40 @@ def declared(full, branch, token):
     except (ValueError, UnicodeDecodeError):
         return None
     return card if isinstance(card, dict) else None
+
+
+def disk_card(card, f, path):
+    """One listed disk, from a disk.json someone else wrote: cut, stripped, https links only."""
+    full = f["full_name"]
+    folder = path.rsplit("/", 1)[0] if "/" in path else ""
+    return {
+        "id": clean(card.get("id"), LIMITS["name"]),
+        "name": clean(card.get("name"), LIMITS["name"]) or clean(card.get("id"), LIMITS["name"]) or f["name"],
+        "type": card.get("type") if card.get("type") in ("domain", "founder", "craft") else "",
+        "tagline": clean(card.get("tagline"), LIMITS["tagline"]),
+        "author": clean(card.get("author"), LIMITS["author"]) or f["owner"]["login"],
+        "version": clean(card.get("version"), 20),
+        "repo": full,
+        "url": "https://github.com/" + full + ("/tree/%s/%s" % (urllib.parse.quote(f["default_branch"]), folder) if folder else ""),
+        "stars": f.get("stargazers_count", 0),
+        "pushed": (f.get("pushed_at") or "")[:10],
+    }
+
+
+def disks_of(f, token):
+    """The disks a repository tagged agency-disk declares: disk.json at its root, else disks/<id>/disk.json."""
+    full, branch = f["full_name"], f["default_branch"]
+    paths = ["disk.json"]
+    if not declared(full, branch, token, "disk.json"):
+        listing = get("/repos/%s/contents/disks?ref=%s" % (full, urllib.parse.quote(branch)), token)
+        paths = ["disks/%s/disk.json" % d["name"] for d in (listing if isinstance(listing, list) else [])
+                 if d.get("type") == "dir" and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", d.get("name", ""))][:MAX_DISKS_PER_REPO]
+    out = []
+    for path in paths:
+        card = declared(full, branch, token, path) or {}
+        if card.get("kind") == "disk" and card.get("keeps_guardrails") is True:
+            out.append(disk_card(card, f, path))
+    return out
 
 
 def scan(repo, token, max_forks):
@@ -109,6 +149,11 @@ def scan(repo, token, max_forks):
             "pushed": (f.get("pushed_at") or "")[:10],
         })
     variants.sort(key=lambda v: (-(v["stars"] or 0), -(v["ahead"] or 0), v["pushed"]), reverse=False)
+    disks = []
+    tagged = get("/search/repositories?q=%s&per_page=100" % urllib.parse.quote("topic:" + DISK_TOPIC), token) or {}
+    for f in tagged.get("items", []):
+        disks.extend(disks_of(f, token))
+    disks.sort(key=lambda d: (-(d["stars"] or 0), d["repo"], d["name"]))
     own = declared(repo, branch, token) or {}
     return {
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
@@ -122,6 +167,7 @@ def scan(repo, token, max_forks):
         },
         "forks_total": forks_total,
         "variants": variants,
+        "disks": disks,
     }
 
 
@@ -140,7 +186,8 @@ def main():
     else:
         with open(a.out, "w", encoding="utf-8") as fh:
             fh.write(text)
-        print("%d variants listed, %d forks in all: %s" % (len(data["variants"]), data["forks_total"], a.out))
+        print("%d variants and %d disks listed, %d forks in all: %s"
+              % (len(data["variants"]), len(data["disks"]), data["forks_total"], a.out))
 
 
 if __name__ == "__main__":

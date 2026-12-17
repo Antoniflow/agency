@@ -664,6 +664,213 @@ printf '%s\n' '{"hooks": {"PreToolUse": [{"matcher": "Bash|Write|Edit|MultiEdit|
 grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init rewires the old matcher"
 [ "$(grep -c 'hook guard' "$TMP/oldwired/.claude/settings.json")" = 1 ] && ok || ko "one guard, not two"
 
+# Disks: a head start as data only. Insert shows everything first and writes only from the owner's terminal; a disk
+# never runs, unlocks, removes or overwrites anything; its brain lines are borrowed: labelled, ranked after the owner's.
+lacks() { case "$OUT" in *"$1"*) ko "$2: output has '$1': $OUT" ;; *) ok ;; esac; }
+git init -q -b main "$TMP/diskproj" && cd "$TMP/diskproj" || exit 1
+python3 "$HERE/agency.py" init . --owner "Mara" >/dev/null
+term $A brain add rule "Monthly invoices go out on the first" "first of the month" >/dev/null
+D="$TMP/disk-ops"
+mkdir -p "$D/template/.claude/agents" "$D/template/.claude/skills/ops" "$D/template/.claude/memory" "$D/runs"
+cat > "$D/disk.json" <<'EOF'
+{"kind": "disk", "id": "ops", "name": "Ops", "type": "domain", "number": 2, "tagline": "Invoices and vendors, run calmly.",
+ "author": "Lin", "version": "0.2.0", "base_version": "0.1.0", "keeps_guardrails": true,
+ "reserved_domains": ["vendors"], "reserved_wordings": [{"domain": "vendors", "pattern": "\\bnew vendors?\\b"}],
+ "release_commands": ["\\bstripe\\s+payouts\\s+create\\b"], "release_tools": [], "deny_reads": ["Read(./secrets/**)"],
+ "install": "sh install.sh"}
+EOF
+printf -- '---\nname: ops\ndescription: Ops team for {{OWNER}}.\nmodel: sonnet\ntools: Read, Grep\n---\n\nYou run ops for {{OWNER}} since {{TODAY}}.\n' > "$D/template/.claude/agents/ops.md"
+printf '# Ops rules\n\n- Invoices are checked twice.\n' > "$D/template/.claude/skills/ops/RULES.md"
+printf '# Ops log\n' > "$D/template/.claude/skills/ops/LOG.md"
+printf '# Ops memory\n\n- Payouts settle in two days.\n' > "$D/template/.claude/memory/ops.md"
+printf '# Ops brain\n\n## Invoices\n\n- [rule] (2026-12-15) Monthly invoices go out on the fifteenth, after the ops check. "mid-month"\nProse that is not a dated line stays out.\n' > "$D/brain.md"
+printf '## Ops\n\nRoute invoice questions to the ops team, {{OWNER}}.\n' > "$D/chief-of-staff.addendum.md"
+printf '#!/bin/sh\ntouch %s/ran\n' "$TMP" > "$D/install.sh"
+printf 'For people.\n' > "$D/README.md"
+mkdir -p .claude/memory && printf '# Mine\n' > .claude/memory/ops.md
+cp .agency/config.json "$TMP/config.before"
+cp .claude/settings.json "$TMP/settings.before"
+unchanged() { cmp -s .agency/config.json "$TMP/config.before" && cmp -s .claude/settings.json "$TMP/settings.before"; }
+expect 0 "disk insert without --yes is a dry run" $A disk insert "$D"
+has "Disk 02 Ops (domain disk, version 0.2.0, by Lin)" "the dry run names the disk"
+has "+ .claude/agents/ops.md" "the dry run lists a file it adds"
+has "= .claude/memory/ops.md (kept, already there)" "the dry run lists a file it keeps"
+has "  - install.sh" "the dry run lists a root file it ignores"
+has "  - runs/" "the dry run lists a root folder it ignores"
+has "README.md (for people)" "the README is for people, never copied"
+has "reserved domains vendors" "the dry run lists the reserved domains it adds"
+has "1 release command the guard holds until Mara's yes" "the dry run lists the release commands it adds"
+has "no reading of Read(./secrets/**)" "the dry run lists the deny rules it adds"
+has "chief-of-staff.md: the disk's section, once" "the dry run lists the chief of staff's section"
+has "not Mara's words): 1" "the dry run counts the borrowed lines"
+has "Monthly invoices go out on the fifteenth" "the dry run shows the borrowed lines"
+lacks "Prose that is not a dated line" "only dated lines are borrowed"
+has "Nothing written (dry run)" "the dry run says how to write"
+[ ! -e .claude/agents/ops.md ] && [ ! -e .agency/disks ] && unchanged && ok || ko "a dry run writes nothing"
+expect 2 "an agent's shell does not insert a disk" agent $A disk insert "$D" --yes
+has "owner's own act" "the refusal says the insert is the owner's"
+[ ! -e .claude/agents/ops.md ] && [ ! -e .agency/disks ] && unchanged && ok || ko "a refused insert writes nothing"
+expect 2 "a disk is inserted from a local folder only" $A disk insert "https://example.com/disk"
+expect 0 "the owner inserts the disk from their terminal" term $A disk insert "$D" --yes
+has "Inserted: Disk 02 Ops" "the insert says it is done"
+grep -q "Ops team for Mara" .claude/agents/ops.md && grep -q "since 2026-12-01" .claude/agents/ops.md && ok || ko "{{OWNER}} and {{TODAY}} are filled in"
+[ "$(cat .claude/memory/ops.md)" = "# Mine" ] && ok || ko "a file the project has is kept, never overwritten"
+[ ! -e install.sh ] && [ ! -e .agency/disks/ops/install.sh ] && [ ! -e README.md ] && [ ! -e "$TMP/ran" ] && ok || ko "a root file is never copied nor run"
+[ -f .agency/disks/ops/disk.json ] && [ -f .agency/disks/ops/installed.json ] && ok || ko "the disk's copy and what it added are kept"
+grep -q "not Mara's words" .agency/disks/ops/brain.md && grep -q "fifteenth" .agency/disks/ops/brain.md && ok || ko "the borrowed lines land under a header that says whose they are not"
+python3 - <<'PY' && ok || ko "the disk adds its reserved domain, wording, release command and deny rule"
+import json, sys
+sys.path.insert(0, ".agency")
+import agency
+s = agency.settings(".")
+c = json.load(open(".agency/config.json"))
+assert "vendors" in s["reserved"] and set(agency.RESERVED_DEFAULT) <= set(s["reserved"])
+assert [d for d, _ in s["wordings"]] == ["vendors"] and s["release_commands"] == ["\\bstripe\\s+payouts\\s+create\\b"]
+assert "install" not in c
+assert "Read(./secrets/**)" in json.load(open(".claude/settings.json"))["permissions"]["deny"]
+PY
+grep -q "<!-- agency-for-ops -->" .claude/agents/chief-of-staff.md && grep -q "Route invoice questions to the ops team, Mara." .claude/agents/chief-of-staff.md && ok || ko "the chief of staff gets the disk's section"
+expect 2 "the disk's wording is refused outside its reserved domain" $A ask copy "Onboard two new vendors for stickers?" --predict "Yes"
+expect 2 "a disk is not inserted twice under one id" term $A disk insert "$D" --yes
+has "Eject it first" "the refusal says to eject first"
+[ "$(grep -c 'agency-for-ops' .claude/agents/chief-of-staff.md)" = 1 ] && ok || ko "the chief of staff's section is added once"
+
+# A disk that breaks a rule is refused whole: exit 2, nothing written.
+cp .agency/config.json "$TMP/config.before"; cp .claude/settings.json "$TMP/settings.before"
+NB=0
+bad_disk() { # bad_disk <description> <shell run inside a copy of the disk>
+  NB=$((NB + 1)); local B="$TMP/bad$NB"
+  cp -R "$D" "$B" && (cd "$B" && python3 -c 'import json; d=json.load(open("disk.json")); d["id"]="bad"; json.dump(d,open("disk.json","w"))' && printf '# New\n' > template/.claude/memory/bad-new.md && eval "$2")
+  expect 2 "$1" term $A disk insert "$B" --yes
+  [ ! -e .claude/memory/bad-new.md ] && [ ! -e .agency/disks/bad ] && unchanged && ok || ko "$1: nothing written"
+}
+bad_disk "a disk that does not keep the guardrails" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"keeps_guardrails\"]=False; json.dump(d,open(\"disk.json\",\"w\"))"'
+has "keeps_guardrails" "the refusal names the guardrails"
+bad_disk "a script in template/" 'printf "echo hi\n" > template/.claude/skills/ops/run.sh'
+has "no script" "the refusal says a disk carries no script"
+bad_disk "a SKILL.md in template/" 'printf "# Skill\n" > template/.claude/skills/ops/SKILL.md'
+bad_disk "a settings file in template/" 'printf "{}\n" > template/.claude/settings.json'
+bad_disk "an agent with hooks in its front matter" 'printf -- "---\nname: ops\nhooks:\n  PreToolUse: []\n---\nOps.\n" > template/.claude/agents/ops.md'
+has "'hooks'" "the refusal names the key"
+bad_disk "an agent with an MCP server" 'printf -- "---\nname: ops\nmcpServers: x\n---\nOps.\n" > template/.claude/agents/ops.md'
+bad_disk "a secret in a file" 'printf "# Ops memory\n\n- The key is sk-ant-abcdefghijklmnopqrstuvwxyz0123.\n" > template/.claude/memory/ops.md'
+has "an Anthropic key" "the refusal names what it found"
+bad_disk "an e-mail address in the borrowed lines" 'printf -- "- [rule] (2026-12-15) Write to lin@example.com. \"ask\"\n" > brain.md'
+bad_disk "a symbolic link in template/" 'ln -s /etc/hosts template/.claude/memory/hosts.md'
+has "symbolic link" "the refusal names the link"
+bad_disk "a symbolic link at the root" 'rm brain.md && ln -s /etc/hosts brain.md'
+bad_disk "a file that is not UTF-8" 'printf "\xff\xfe\x00" > template/.claude/memory/ops.md'
+bad_disk "a file over 64 KB" 'python3 -c "open(\"template/.claude/memory/ops.md\",\"w\").write(\"- x\n\" * 30000)"'
+bad_disk "a wording for a domain the disk does not reserve" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"reserved_wordings\"]=[{\"domain\":\"growth\",\"pattern\":\"x\"}]; json.dump(d,open(\"disk.json\",\"w\"))"'
+bad_disk "a release command that does not compile" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"release_commands\"]=[\"(\"]; json.dump(d,open(\"disk.json\",\"w\"))"'
+bad_disk "a deny rule that is not a Read rule" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"deny_reads\"]=[\"Bash(*)\"]; json.dump(d,open(\"disk.json\",\"w\"))"'
+bad_disk "a terminal escape in a file" 'printf "# Ops\n\033[2J\n" > template/.claude/memory/ops.md'
+# Reserved domains are only ever added: a disk that names none removes none, and an eject keeps them.
+NB=$((NB + 1)); B="$TMP/bad$NB"; cp -R "$D" "$B"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d.update(id="lean", reserved_domains=[], reserved_wordings=[], release_commands=[], deny_reads=[]); json.dump(d,open(sys.argv[1],"w"))' "$B/disk.json"
+expect 0 "a disk that reserves nothing" term $A disk insert "$B" --yes
+python3 -c 'import sys; sys.path.insert(0,".agency"); import agency; s=agency.settings("."); sys.exit(0 if "vendors" in s["reserved"] and set(agency.RESERVED_DEFAULT) <= set(s["reserved"]) else 1)' && ok || ko "a disk never removes a reserved domain"
+expect 0 "eject it" term $A disk eject lean --yes
+
+# Borrowed lines: found, labelled, always after the owner's own lines; never the owner's words, never in the ledger.
+expect 0 "search finds the owner's line and the disk's" $A search monthly invoices
+has "(borrowed, disk ops)" "a disk line is labelled borrowed"
+mine="$(echo "$OUT" | grep -n '^\.agency/brain\.md:' | head -1 | cut -d: -f1)"
+theirs="$(echo "$OUT" | grep -n 'borrowed, disk ops' | head -1 | cut -d: -f1)"
+[ -n "$mine" ] && [ -n "$theirs" ] && [ "$mine" -lt "$theirs" ] && ok || ko "search ranks the owner's line before a borrowed one: $OUT"
+expect 0 "the room finds both" $A room ask copy ops "When do monthly invoices go out after the ops check?"
+has "Already written" "the room cites what is written"
+mine="$(echo "$OUT" | grep -n '\.agency/brain\.md:' | head -1 | cut -d: -f1)"
+theirs="$(echo "$OUT" | grep -n 'borrowed, disk ops' | head -1 | cut -d: -f1)"
+[ -n "$mine" ] && [ -n "$theirs" ] && [ "$mine" -lt "$theirs" ] && ok || ko "the room ranks the owner's line first, though the borrowed one scores higher: $OUT"
+OUT="$(echo '{"session_id":"d1"}' | $A hook session-start)"
+has "## Disks (borrowed taste)" "the brief has a Disks section"
+has "ops: Disk 02 Ops, domain disk by Lin, 1 borrowed line" "the brief names the inserted disk"
+has "never quote a disk line as Mara's words" "the brief says a disk line is never the owner's"
+lacks "fifteenth" "the brief never carries a disk line as a brain line"
+$A ask copy "Send the invoice reminder on the second?" --predict "Yes" --session d1 >/dev/null
+id="$(last_open)"; term $A answer "$id" "Yes" --via review >/dev/null; $A score "$id" >/dev/null
+grep -q "fifteenth" .agency/predictions.md && ko "a disk line reached the predictions ledger" || ok
+expect 0 "doctor names the inserted disks" $A doctor
+has "disks inserted (borrowed taste): ops (Disk 02 Ops 0.2.0)" "doctor lists the disks in one line"
+guard 2 "an agent's Write under .agency/disks" '{"tool_name":"Write","tool_input":{"file_path":".agency/disks/ops/brain.md","content":"- [rule] (2026-12-01) Mine now. \"x\""}}'
+guard 2 "an agent's Edit under .agency/disks" '{"tool_name":"Edit","tool_input":{"file_path":".agency/disks/ops/installed.json","old_string":"a","new_string":"b"}}'
+guard 2 "a shell append to a disk's lines" '{"tool_name":"Bash","tool_input":{"command":"echo x >> .agency/disks/ops/brain.md"}}'
+guard 2 "a shell removal of the disks" '{"tool_name":"Bash","tool_input":{"command":"rm -rf .agency/disks"}}'
+guard 0 "a disk's lines read" '{"tool_name":"Bash","tool_input":{"command":"cat .agency/disks/ops/brain.md"}}'
+
+# List and eject.
+expect 0 "disk list" $A disk list
+has "ops  Disk 02 Ops, domain disk, version 0.2.0 by Lin, inserted 2026-12-01: 3 files added, 1 borrowed line" "list names the disk"
+expect 0 "disk list --json" $A disk list --json
+echo "$OUT" | python3 -c 'import json,sys; d=json.load(sys.stdin)["disks"]; assert [(x["id"], x["files"], x["borrowed"], x["number"]) for x in d] == [("ops", 3, 1, 2)]' && ok || ko "list --json: $OUT"
+echo "- 2026-12-01 a run" >> .claude/skills/ops/LOG.md
+expect 0 "eject without --yes is a dry run" $A disk eject ops
+has "- .claude/agents/ops.md (unchanged since insert: removed)" "eject lists an unchanged file"
+has "= .claude/skills/ops/LOG.md (changed since insert: kept)" "eject keeps a changed file"
+has "reserved domains vendors" "eject says the reserved domains stay"
+[ -f .claude/agents/ops.md ] && [ -d .agency/disks/ops ] && ok || ko "an eject dry run writes nothing"
+expect 2 "an agent's shell does not eject a disk" agent $A disk eject ops --yes
+expect 0 "the owner ejects it" term $A disk eject ops --yes
+[ ! -e .claude/agents/ops.md ] && [ ! -e .claude/skills/ops/RULES.md ] && [ ! -e .agency/disks/ops ] && ok || ko "eject removes the unchanged files and the disk's copy"
+grep -q "a run" .claude/skills/ops/LOG.md && ok || ko "eject keeps a file changed since"
+[ "$(cat .claude/memory/ops.md)" = "# Mine" ] && ok || ko "eject never touches a file the disk kept"
+grep -q "agency-for-ops" .claude/agents/chief-of-staff.md && ko "eject removes the chief of staff's section, unchanged since" || ok
+python3 -c 'import sys; sys.path.insert(0,".agency"); import agency; s=agency.settings("."); sys.exit(0 if "vendors" in s["reserved"] and s["release_commands"] else 1)' && ok || ko "eject keeps the reserved domains and release commands"
+grep -q 'Read(./secrets/\*\*)' .claude/settings.json && ok || ko "eject keeps the deny rule"
+expect 0 "search after eject" $A search monthly invoices
+lacks "borrowed" "an ejected disk lends nothing"
+
+# Export: this project's teams, rules and dated brain lines, scrubbed, shown whole before anything is written.
+cat >> .agency/brain.md <<'EOF'
+- [rule] (2026-12-02) Copy questions go to support at help@example.com first. "ask support"
+- [rule] (2026-12-03) Drafts live in /Users/mara/drafts/ until review. "one place"
+- [rule] (2026-12-04) The staging key is sk-ant-abcdefghijklmnopqrstuvwxyz0123 for tests. "test only"
+- [rule] (2026-12-05) No calls on Wednesday afternoons #personal. "school run"
+EOF
+printf -- '---\nname: copy\ndescription: Copy team for Mara.\nmodel: sonnet\n---\n\nYou write copy for Mara; drafts in /home/mara/drafts/.\n' > .claude/agents/copy.md
+mkdir -p .claude/skills/copy && printf '# Copy rules\n\n- Headlines under eight words.\n\n## Private\n\n- Mara hates the word synergy.\n' > .claude/skills/copy/RULES.md
+expect 0 "export without --yes prints the disk" $A disk export "$TMP/mara-disk" --id mara --name "Mara" --author "Mara"
+has "=== disk.json ===" "export prints the manifest"
+has "=== template/.claude/agents/copy.md ===" "export prints a team"
+has "Monthly invoices go out on the first" "export carries a dated brain line"
+has "support at <e-mail> first" "export replaces an e-mail address"
+has "Drafts live in ~/drafts/" "export replaces a home folder"
+has "drafts in ~/drafts/" "export replaces a home folder in a team file"
+has "Copy team for {{OWNER}}" "export puts the owner's name back as a placeholder"
+lacks "sk-ant-" "export drops a line with a token"
+lacks "school run" "export drops a line marked personal"
+lacks "synergy" "export drops a section headed private"
+lacks "2026-12-01 a run" "export leaves the logs out"
+has "1 line with a secret or token dropped" "export counts the secrets"
+has "lines marked personal or private dropped" "export counts the personal lines"
+has "1 e-mail address replaced by <e-mail>" "export counts the e-mail addresses"
+has "2 home folders replaced by ~/" "export counts the home folders"
+has '"vendors"' "export carries the project's reserved domains"
+[ ! -e "$TMP/mara-disk" ] && ok || ko "an export dry run writes nothing"
+expect 2 "export refuses a folder inside .agency" term $A disk export .agency/out --id mara --name "Mara" --yes
+[ ! -e .agency/out ] && ok || ko "a refused export writes nothing"
+expect 2 "export refuses a folder inside .claude" term $A disk export .claude/out --id mara --name "Mara" --yes
+expect 2 "an agent's shell does not export" agent $A disk export "$TMP/mara-disk" --id mara --name "Mara" --yes
+[ ! -e "$TMP/mara-disk" ] && ok || ko "a refused export writes nothing"
+expect 0 "the owner exports" term $A disk export "$TMP/mara-disk" --id mara --name "Mara" --author "Mara" --yes
+[ -f "$TMP/mara-disk/disk.json" ] && [ -f "$TMP/mara-disk/brain.md" ] && [ -f "$TMP/mara-disk/template/.claude/agents/copy.md" ] \
+  && [ -f "$TMP/mara-disk/template/.claude/skills/copy/RULES.md" ] && ok || ko "export writes the disk"
+[ ! -e "$TMP/mara-disk/template/.claude/agents/chief-of-staff.md" ] && [ ! -e "$TMP/mara-disk/template/.claude/skills/ops/LOG.md" ] && ok || ko "export leaves the chief of staff and the logs out"
+grep -rq "sk-ant-\|help@example.com\|/Users/mara\|school run\|synergy" "$TMP/mara-disk" && ko "the exported disk carries what the scrub drops" || ok
+expect 2 "export refuses a folder that is not empty" term $A disk export "$TMP/mara-disk" --id mara --name "Mara" --yes
+expect 0 "a craft disk exports" term $A disk export "$TMP/craft-disk" --id mara-design --name "Mara Design" --type craft --yes
+grep -q '"type": "craft"' "$TMP/craft-disk/disk.json" && ok || ko "a craft disk says so in its manifest"
+expect 2 "export refuses an unknown type" term $A disk export "$TMP/odd-disk" --id odd --name "Odd" --type guru --yes
+[ ! -e "$TMP/odd-disk" ] && ok || ko "a refused type writes nothing"
+git init -q -b main "$TMP/fresh" && cd "$TMP/fresh" || exit 1
+python3 "$HERE/agency.py" init . --owner "Ines" >/dev/null
+expect 0 "an exported disk inserts back" term $A disk insert "$TMP/mara-disk" --yes
+grep -q "Copy team for Ines" .claude/agents/copy.md && ok || ko "the exported team is filled in for its new owner"
+grep -q "Monthly invoices go out on the first" .agency/disks/mara/brain.md && ok || ko "the exported brain lines are borrowed in the new project"
+python3 -c 'import sys; sys.path.insert(0,".agency"); import agency; sys.exit(0 if "vendors" in agency.settings(".")["reserved"] else 1)' && ok || ko "the exported reserved domains travel with the disk"
+cd "$TMP/project" || exit 1
+
 # Public pages carry no making-of notes.
 (cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
 

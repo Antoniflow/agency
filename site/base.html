@@ -15,14 +15,14 @@
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="index.html">Agency</a></li></ul>
-    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="index.html#variants">Disks</a></li><li><a href="base.html" aria-current="page">Base Disk</a></li><li><a href="science.html">Research</a></li></ul>
+    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="disks.html">Disks</a></li><li><a href="base.html" aria-current="page">Base Disk</a></li><li><a href="science.html">Research</a></li></ul>
     <ul><li><a class="solid" href="#install">Install</a></li></ul>
   </nav>
   <div class="disk-head">
     <div>
-      <p class="kicker">Agency · Disk 01 · Sourced from Base's public docs</p>
+      <p class="kicker">Agency · Disk 01 · Independent</p>
       <h1>The Base Disk</h1>
-      <p class="sub">Agency is a harness that learns how you decide. This disk upgrades it for Base: ten teams of agents that read the Base docs before they ask you, try everything on Base Sepolia, the test network, first, and leave mainnet, where money is real, with you. Keys, funds, upgrades and tokens too.</p>
+      <p class="sub">Agency is a harness on your taste. This disk lends it Base know-how: ten teams of agents that read the Base docs before they ask you, try everything on Base Sepolia, the test network, first, and leave mainnet, where money is real, with you. Keys, funds, upgrades and tokens too.</p>
     </div>
     <figure class="disk-fig">
 <svg class="disk" viewBox="0 0 184 192" role="img" aria-label="A 3.5-inch disk labelled Agency, Disk 01, Base">
@@ -48,13 +48,13 @@
 <main>
 <section class="wide sec-gap" aria-labelledby="insert">
   <h2 id="insert" data-k="Insert">One Command, and It Knows Base</h2>
-  <p class="lead">A disk upgrades the harness for one field: teams that already work in it, their rules and memory with a source on every line, and the limits that come with it. One command copies it into your project, next to your brain, and never overwrites a file you have. Everything in Agency stays: teams ask each other before they ask you, what reaches you waits in one queue with a predicted answer, and a guard holds risky commands.</p>
+  <p class="lead">A disk upgrades the harness for one field: teams that already know it, their rules, their memory and their limits. One command copies it into your project, next to your brain, and never overwrites a file you have. Everything in Agency stays: teams ask each other before they ask you, what reaches you waits in one queue with a predicted answer, and a guard holds risky commands.</p>
   <figure class="insert-fig"><div class="win insert-win" id="insert-win"><div class="tb"><span>kettle, disk 01</span><span>17 Dec 2026</span></div>
 <pre class="pane"><span class="l"><b>$</b> python3 ~/.agency/variants/base/install.py --owner Ines</span>
 <span class="l">Agency 0.1.0 installed in [...]/kettle for Ines.</span>
 <span class="l"><span class="c">  # [...] the brain, the ledgers, the charter, the three hooks</span></span>
 <span class="l">Agency for Base (independent variant, not made or endorsed by Base or Coinbase):</span>
-<span class="l">  + .claude/memory/base-network.md     <span class="c"># and 10 more memories, every line linked to the docs</span></span>
+<span class="l">  + .claude/memory/base-network.md     <span class="c"># and 10 more memories</span></span>
 <span class="l">  + .claude/agents/contracts.md        <span class="c"># and 8 more teams</span></span>
 <span class="l">  + .claude/skills/contracts/RULES.md  <span class="c"># a RULES.md and a LOG.md for each of the ten</span></span>
 <span class="l">  + .agency/config.json: reserved mainnet, keys, funds, upgrades, tokens; 5 release commands; 1 wallet tools held; 5 reserved wordings</span>
@@ -64,9 +64,9 @@
 <span class="l">ok   .agency/config.json (owner: Ines, reserved: money, legal, pricing, production, irreversible, mainnet, keys, funds, upgrades, tokens)</span>
 <span class="l">ok   the SessionStart hook runs (7122 bytes sent to the session)</span>
 <span class="l">ok   the guard refuses what it must and lets the rest through (5 trials)<span class="cur" aria-hidden="true"></span></span></pre></div>
-  <figcaption>Kettle is the example tip jar on the disk; Ines is its founder. Output shortened where it says [...]. The SessionStart line is the clone loading: when a Claude Code session starts, a hook hands it the brain and the teams' brief.</figcaption></figure>
+  <figcaption>Kettle is an example tip jar; Ines is its founder. The SessionStart line is the clone loading: when a Claude Code session starts, a hook hands it the brain and the teams' brief.</figcaption></figure>
   <div class="cards3">
-    <div class="lcard"><p class="label">Ten Teams</p><p>Product, onchain UX, contracts, security, wallets, payments, distribution, onchain data, growth and a chief of staff. Each has its rules, a log and a memory seeded from the Base docs, every line with its link.</p></div>
+    <div class="lcard"><p class="label">Ten Teams</p><p>Product, onchain UX, contracts, security, wallets, payments, distribution, onchain data, growth and a chief of staff. Each has its rules, a log and a memory of how Base works.</p></div>
     <div class="lcard"><p class="label">Five More Reserved Domains</p><p><code>mainnet</code>, <code>keys</code>, <code>funds</code>, <code>upgrades</code> and <code>tokens</code> join money, legal, pricing, production and irreversible. They never unlock, however often the teams guessed your answer right.</p></div>
     <div class="lcard"><p class="label">Sepolia First</p><p>The guard holds a broadcast or a send whose RPC is not Base Sepolia or a local node, keys on a command line or in the environment, and wallet tools that send or sign, until you say yes to that exact call.</p></div>
   </div>
@@ -91,7 +91,7 @@
 
 <section class="wide sec-gap" aria-labelledby="jobs">
   <h2 id="jobs" data-k="Day One">Five Jobs on Day One</h2>
-  <p class="lead">What the teams can take on the first day, each grounded in the page of the Base docs it follows.</p>
+  <p class="lead">What the teams can take on the first day.</p>
   <ol class="jobs">
     <li><div><h3>Ship a Contract to Base Sepolia</h3><p class="who">contracts, security</p><p>Foundry tests, a dry run, then a deploy to chain 84532 with a keystore you imported yourself. The team checks the Foundry version first: before v1.8.4, Base's precompiles fail locally.</p></div>
       <ul class="src"><li><a href="https://docs.base.org/build-on-base/deploy-a-smart-contract#deploy-a-contract">Deploy a smart contract: keystore, dry run, <code>--broadcast</code></a></li><li><a href="https://docs.base.org/build-on-base/deploy-a-smart-contract#how-base-differs">How Base differs: Foundry v1.8.4 and v1.9.0</a></li><li><a href="https://docs.base.org/get-started/connect-to-base#network-details">Base Sepolia: chain ID 84532, sepolia.base.org</a></li></ul></li>
@@ -172,7 +172,6 @@ onchain-data: Read the finalized block tag before showing a tip as final [...]
 <span class="c"># contracts deploys to a local fork of Base Sepolia</span>
 kettle: contract Kettle 0x10C9...bd68   Chain 84532
 <span class="c"># then tries Base Mainnet: held, see above; q1 waits for Ines</span></pre></figure>
-  <p>The agents were two Claude agents working in the repository, each command first handed to the repository's guard as Claude Code hands it, because the command line on the test machine was not signed in. The full record, with every output, is <code>variants/base/runs/2026-12-16.md</code>. The first run found two bugs in Agency's guard, fixed since: the production question it suggested was refused by the guard itself, and long commands were cut short.</p>
 </section>
 
 <section class="wide band" aria-labelledby="install">
@@ -189,8 +188,7 @@ python3 .agency/agency.py doctor &amp;&amp; claude</pre></figure>
 <footer><div class="in">
   <p class="big">The Base Disk</p>
   <p class="motto">Disk 01 for Agency. Clone your brain, then upgrade the harness for Base.</p>
-  <p>Facts on this page come from docs.base.org, read on 16 December 2026, and link the page they come from; when a page changes, the page wins.</p>
-  <p class="note">An independent project: not made, reviewed, sponsored or endorsed by Base or Coinbase. Colours follow Base's public palette (brand.base.org); no Base logo or typeface is used. Set in Inter Tight, JetBrains Mono and VT323, under the SIL Open Font License.</p>
+  <p class="note">An independent project: not made, reviewed, sponsored or endorsed by Base or Coinbase.</p>
 </div></footer>
 <script>
 // Disk 01: when the install window comes into view, its lines appear one by one, as the installer prints them.
