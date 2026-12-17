@@ -8,3 +8,4 @@ video/out/
 video/public/music.wav
 mod/.claude-plugin/types/
 video/public/frames/
+video/node_modules
