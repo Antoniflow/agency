@@ -14,7 +14,7 @@ Agency is open source under the MIT license. Read the code, fork it, make it you
 
 ## 01. One Founder, One Orchestrator, Many Experts
 
-You set the direction; your own swarm agent team does the work. Your main Claude Code session becomes your chief of staff: it plans the work and hands each piece to the team that owns it. Every team is an agent with a harness of its own.
+You set the direction; your own swarm agent team does the work. You talk to one conversation, your orchestrator: your main Claude Code session, now your chief of staff. It opens one session per subject, each with the team that owns it, runs them side by side, and comes back to you with the result. Every team is an agent with a harness of its own.
 
 - **Its own memory.** Rules it applies and a log of what it learned, in its own folder, reread at the start of every run.
 - **One expertise.** Design, copy, billing, back end: a team owns one field, and the others ask it about that field.
@@ -70,7 +70,7 @@ Once per machine, in Claude Code, add the Agency pane: `/plugin install agency -
 
 **2. It asks a few questions.** The first session asks for your North Star, the one outcome that says your product works, and proposes the teams it would start with from your code. You keep them, or change them.
 
-**3. Use it. It gets better.** Work as you always do. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
+**3. Use it. It gets better.** Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
 
 ```sh
 git add .agency .claude .gitattributes && git commit -m "Agency"

@@ -35,21 +35,21 @@ export const PACE = 1.5
 const AUTHORED: Meta[] = [
   {
     id: 'team',
-    label: 'Your main session handing one direction to your teams',
+    label: 'Your orchestrator opening one session per part, each with its team',
     n: '01',
     tab: 'Team',
     title: 'One Founder, One Orchestrator, Many Experts',
-    hint: 'One direction, split between the teams that own it',
+    hint: 'One conversation with you, one session per part',
     duration: 11400,
     beats: [
-      { at: 0, readout: 'You give one direction, in plain words' },
-      { at: 2000, readout: 'Your main session splits it between your teams' },
-      { at: 4200, readout: 'Design and copy start on their part' },
-      { at: 6400, readout: 'Billing and back end work from their own rules and log' },
-      { at: 8600, readout: 'The price itself is yours: it goes to your queue' },
+      { at: 0, readout: 'You give one direction to your orchestrator' },
+      { at: 2000, readout: 'It opens one session per part, each with its team' },
+      { at: 4200, readout: 'The sessions run side by side' },
+      { at: 6400, readout: 'The price itself is yours: it goes to your queue' },
+      { at: 8600, readout: 'Each session reports back; you get one result' },
     ],
     alt:
-      'You ask for a yearly plan on the pricing page. Your main session, the orchestrator, splits it between your design, copy, billing and back end teams, and the Teams place of the Agency pane counts a new mission for each. Each team works from its own rules and log. The yearly price is reserved to you, so it goes to your queue instead of to a team.',
+      'You ask your orchestrator, your main session, for a yearly plan on the pricing page. It opens one session per part, for your design, copy, billing and back end teams, and the In Progress place of the Agency pane shows the four running side by side, each team working from its own rules and log. The yearly price is reserved to you, so it goes to your queue. Each session reports back, and the orchestrator brings you one pull request to review.',
     section: { id: 'team', title: 'the team' },
   },
   {
