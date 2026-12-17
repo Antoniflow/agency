@@ -813,6 +813,9 @@ has "chief-of-staff.md: the disk's section, once" "the dry run lists the chief o
 has "not Mara's words): 1" "the dry run counts the borrowed lines"
 has "Monthly invoices go out on the fifteenth" "the dry run shows the borrowed lines"
 lacks "Prose that is not a dated line" "only dated lines are borrowed"
+has "You run ops for Mara since" "the dry run shows an agent it adds word for word"
+has "Route invoice questions to the ops team, Mara." "the dry run shows the chief of staff's section word for word"
+has "  \\bstripe\\s+payouts\\s+create\\b" "the dry run shows each release pattern"
 has "Nothing written (dry run)" "the dry run says how to write"
 [ ! -e .claude/agents/ops.md ] && [ ! -e .agency/disks ] && unchanged && ok || ko "a dry run writes nothing"
 expect 2 "an agent's shell does not insert a disk" agent $A disk insert "$D" --yes

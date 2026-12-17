@@ -4693,6 +4693,18 @@ def disk_insert(root, cfg, folder, yes):
     for l in kept:
         print("  " + l)
     if not yes:
+        # What the disk tells your agents, word for word: read it before saying yes.
+        for key, what in (("release_commands", "Release commands"), ("release_tools", "Release tools")):
+            if plan["added"].get(key):
+                print("\n%s (patterns, read on every call):" % what)
+                for pat in plan["added"][key]:
+                    print("  " + pat)
+        for dst, text in sorted(plan["add"]):
+            print("\n----- + %s -----" % dst)
+            print(text.rstrip("\n"))
+        if plan["chief"]:
+            print("\n----- + .claude/agents/%s.md, the section added at its end -----" % CHIEF)
+            print(plan["chief"].rstrip("\n"))
         print("\nNothing written (dry run). To insert it, in your own terminal:\n  python3 %s disk insert %s --yes"
               % (SELF, shlex.quote(folder)))
         return 0
