@@ -924,3 +924,13 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
 @media (max-width: 809px) { .research .body .seclab { margin-top: 70px; } }
 .research .side li.nonum { counter-increment: none; }
 .research .side li.nonum a::before { content: "\2022"; width: 1.4em; }
+
+/* Safe to install: the three fears, answered */
+.home .safety { padding-bottom: 20px; }
+.home .safe-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin-top: 40px; }
+.home .safe { border-top: 3px solid var(--ink); padding-top: 18px; }
+.home .safe .label { display: block; font: 300 12px/1.2 var(--mono); letter-spacing: .05em; margin: 0 0 14px; }
+.home .safe h3 { margin: 0 0 14px; font-size: 28px; }
+.home .safe p { font-size: 17px; line-height: 1.45; margin: 0; }
+.home .safe-more { margin-top: 30px; font: 300 13px/1.45 var(--mono); letter-spacing: .04em; color: var(--ink); }
+@media (max-width: 1099px) { .home .safe-grid { grid-template-columns: 1fr; gap: 30px; max-width: 720px; } }
