@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "The serverless function behind the waitlist form of the Agency site.",
+  "dependencies": {
+    "@vercel/blob": "2.9.0"
+  }
+}

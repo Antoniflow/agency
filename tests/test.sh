@@ -899,6 +899,9 @@ has "North Star, in Noa's words: Freelancers send a first invoice in two minutes
 OUT="$($A room ask main design "Which grid for the invoice screen?" 2>&1)"; has "TO WAKE: design" "a created team is a team of the room"
 cd "$TMP/project" || exit 1
 
+# The waitlist form accepts a real e-mail and refuses the rest (needs node, as the site's function does).
+if command -v node >/dev/null; then (cd "$HERE" && node tests/waitlist_check.mjs) && ok || ko "the waitlist check: node tests/waitlist_check.mjs"; fi
+
 # Public pages carry no making-of notes.
 (cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
 
