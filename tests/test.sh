@@ -993,6 +993,14 @@ has "North Star, in Noa's words: Freelancers send a first invoice in two minutes
 OUT="$($A room ask main design "Which grid for the invoice screen?" 2>&1)"; has "TO WAKE: design" "a created team is a team of the room"
 cd "$TMP/project" || exit 1
 
+# The waitlist form accepts a real e-mail and refuses the rest (needs node, as the site's function does).
+if command -v node >/dev/null; then (cd "$HERE" && node tests/waitlist_check.mjs) && ok || ko "the waitlist check: node tests/waitlist_check.mjs"; fi
+
+# The checksum printed on the home page is the one of agency.py.
+SHOWN="$(grep -oE 'SHA-256 of agency.py">[0-9a-f]{64}' "$HERE/site/index.html" | grep -oE '[0-9a-f]{64}$')"
+REAL="$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$HERE/agency.py")"
+[ -n "$SHOWN" ] && [ "$SHOWN" = "$REAL" ] && ok || ko "the home page shows the SHA-256 of an older agency.py: put $REAL in site/index.html"
+
 # Public pages carry no making-of notes.
 (cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
 
