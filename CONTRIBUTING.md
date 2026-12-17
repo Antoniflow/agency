@@ -87,7 +87,16 @@ To share it: put the folder in a git repository of yours and add the topic `agen
 
 ## 3. Improve the base
 
-A change that would help every variant belongs in the base. Open a pull request against `main`:
+A change that would help every variant belongs in the base. The whole path is on [the Improve page](https://agency-framework.vercel.app/improve):
+
+1. **Propose.** Open a [Proposal issue](https://github.com/Antoniflow/agency/issues/new?template=proposal.yml): what goes wrong, who it hurts, the steps that make it happen on a sample project, and the branch or disk to try. Issues are public: never paste your brain, your queue or details of your product.
+2. **Try.** Anyone tries a proposal in a copy of their project, never in the real one: `git clone your-product ~/trial`, read the branch's change against `main`, then run its `agency.py init` in the copy, in your own terminal. To step back, delete the copy.
+3. **Prove.** A trial report on the issue names the commit, how many days, kept or removed, and why. A report that something broke counts when it names the commit and the steps to see it.
+4. **Default.** The maintainer sorts each proposal into one of two tracks:
+   - **a fix** (a bug, or a guard that lets through what it should stop) comes with a test that fails before and passes after;
+   - **a change of behaviour**, and anything that touches the guard, the hooks, the install or the brain's format, also needs three people other than its author to have tried it for at least a week and kept it, with no breakage someone can reproduce. Until enough people try proposals, the maintainer can merge one with the reason written in its pull request.
+
+Then open a pull request against `main`:
 
 - one change per pull request, with what it improves and how you checked it;
 - `bash tests/test.sh` and `python3 tests/variants_test.py` pass;

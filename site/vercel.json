@@ -1,9 +1,24 @@
 {
   "rewrites": [
-    { "source": "/research", "destination": "/research.html" }
+    {
+      "source": "/research",
+      "destination": "/research.html"
+    },
+    {
+      "source": "/improve",
+      "destination": "/improve.html"
+    }
   ],
   "redirects": [
-    { "source": "/science", "destination": "/research", "permanent": true },
-    { "source": "/science.html", "destination": "/research", "permanent": true }
+    {
+      "source": "/science",
+      "destination": "/research",
+      "permanent": true
+    },
+    {
+      "source": "/science.html",
+      "destination": "/research",
+      "permanent": true
+    }
   ]
 }

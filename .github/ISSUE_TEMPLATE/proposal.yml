@@ -1,0 +1,41 @@
+name: Proposal
+description: Something to improve in Agency for everyone, with the steps to see it.
+title: "Proposal: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Reproduce on a sample project; describe your rules in a sentence, never paste your brain, your queue or details of your product. How a proposal is tried and decided: https://agency-framework.vercel.app/improve
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong, or what is missing.
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who it hurts
+      description: Which kind of user meets it, and how often.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: To see it
+      description: The steps that make it happen on a sample project.
+    validations:
+      required: true
+  - type: input
+    id: try
+    attributes:
+      label: To try
+      description: A branch (repository and branch name) or a disk, if you already have one.
+  - type: checkboxes
+    id: private
+    attributes:
+      label: Nothing private
+      options:
+        - label: This issue contains no line of my brain, no question from my queue and no detail of my product.
+          required: true
