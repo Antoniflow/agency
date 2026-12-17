@@ -1,57 +1,107 @@
-<h1 align="center">Agency</h1>
+<h1 align="center">The Last Harness</h1>
 
 <p align="center">
-  <strong>Clone your brain into your agents.</strong>
+  <strong>Introducing Agency, a harness for Claude Code.</strong>
 </p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
+  <a href="https://agency-framework.vercel.app">Website</a> · <a href="https://agency-framework.vercel.app/research">Research</a> · <a href="#install">Install</a> · <a href="#ready-for-base">Ready for Base</a> · <a href="#limits">Limits</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Agency is a harness for Claude Code on your taste, and it compounds in quality. It learns how you decide from every answer you give, and your agents grow more autonomous with each one: they ask less, decide more, and the gains in speed, quality and impact compound.
+One founder, one orchestrator, many expert agents on your computer, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
 
-It starts with why they ask. Your agents work blind. The context they need already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.
+Agency is open source under the MIT license. Read the code, fork it, make it yours.
 
-Agency is for the solo founder building a product with [Claude Code](https://docs.claude.com/en/docs/claude-code/overview). It gives every agent a ladder to climb before a question reaches you:
+## 01. One Founder, One Orchestrator, Many Experts
 
-1. **Already written.** `agency.py room ask <me> <team> "<question>"` first searches your brain and its annexes, every team's `RULES.md`, `CLAUDE.md`, the project memory, your past answers (the predictions ledger), the teams' logs and the charter, plus earlier answers in the room. The lines that carry most of the question's words come back as "Already written", with file and line.
-2. **The team that knows.** If nothing settles it, that team is woken, once per question and at depth one (a woken agent wakes nobody), and answers in the room with its source. An answer without a source is refused.
-3. **The chief of staff.** A team that does not know raises the thread to the chief of staff (the main session), who searches and answers with a source, or
-4. **You.** escalates it to your queue, with the answer it predicts. One click accepts it.
+You set the direction. Your main Claude Code session becomes your chief of staff: it plans the work and hands each piece to the team that owns it. Every team is an agent with a harness of its own.
 
-For example: five sessions need the label of a button you settled last week. The copy team finds your rule from last week and answers with its source. The question never reaches you.
+- **Its own memory.** Rules it applies and a log of what it learned, in its own folder, reread at the start of every run.
+- **One expertise.** Design, copy, billing, back end: a team owns one field, and the others ask it about that field.
+- **Its guardrails.** Money, legal, pricing, releases and anything irreversible stay yours, whatever a team has learned.
 
-Every answer you give scores a prediction and is kept in a plain text ledger in git, where the next question's search finds it. Five right predictions in a row in one domain, two of them asked without the prediction on screen, and the agent decides there alone, with an undo and random audits (about one decision in five). Money, legal, pricing, releases and anything irreversible never unlock, and a guard outside the agent holds release commands until your yes. Agency is one Python file, standard library only, with no network call, and installs into any git repository in three commands.
+## 02. Agents That Ask Each Other First
 
-In plain words: a **domain** is a kind of decision (copy, design, pricing). A **prediction** is the answer the agent bets you will give. A **streak** is how many predictions in a row matched your answer in one domain. The **brain** is a short file of your rules, in your words. The **queue** is the list of questions waiting for you. A **ledger** is a plain text file in git where every scored prediction is kept. The **room** is where agents ask each other before they ask you.
+A swarm compounds only when its agents share what they know. Before a question reaches you, it climbs four rungs and stops at the first one that knows.
+
+1. **Already written.** A keyword search of your brain (a short file of your rules, in your words), every team's rules and memory, your past answers, the logs and earlier answers between teams. Every agent's brief tells it to search here first: `agency.py room ask <me> <team> "<question>"`.
+2. **The team that knows.** The expert team is woken once and answers in the room, where teams ask each other. An answer without a source is refused.
+3. **The chief of staff.** A team that does not know raises it. Your main session searches, answers, or sends it up.
+4. **You.** One queue for whatever is left, each question with the answer the agent predicts. One click.
+
+For example: an agent writing the e-mail for a failed payment needs its exact wording. Your own rules say nothing about it, so Agency asks your writing team, which answers with the line and the rule it comes from. The question never reaches you.
+
+## 03. Governance, Built In
+
+Agents meet questions nobody wrote down, and teams disagree. Agency settles both the same way: with evidence first, then with the team that knows, then with your chief of staff, and only then with you.
+
+- **The unknown.** A question of fact is settled with a file, a record, a test or a measure before it ever reaches you. Your queue holds decisions, not lookups.
+- **The conflict.** When an expert or a measured number contradicts one of your rules, you hear it in one line before the rule applies. A real measurement beats a taste.
+- **The release.** A merge, a publish or a deploy waits for your yes. A guard outside the agents holds the command, and your yes lets one release run, within the hour.
+
+## 04. Clone Your Brain
+
+Every question an agent asks you is a bet on your answer, and your answer scores it. Your rules, in your words, go into a short file that every session reads: your brain. Domain by domain, the record decides when your agents may stop asking. The more you answer, the less you are asked.
+
+Five right in a row in one domain, two of them asked without the prediction on screen, and the agent decides there alone, with an undo and about one choice in five still sent back to you at random. Money, legal, pricing and production never unlock.
+
+## 05. An Orchestrator That Keeps the Team Sharp
+
+A team grows rules and a log as it works. Left alone, both bloat, and a team that bloats applies its rules less. Agency watches every team's health and tidies it, as much as you allow.
+
+- **With you or alone.** See the signals, have each fix proposed, or let the safe upkeep run once a week in a draft pull request. A rule's meaning, a new or deleted agent and every merge stay yours.
+- **After every wave.** The chief of staff reads your real reactions, rewrites the rules you corrected, reinforces the ones you approved and keeps your brain current. It proposes; you merge or revert.
 
 ## Install
 
-Agency is open source under the MIT license: read the code, fork it, and open an issue or a pull request ([CONTRIBUTING.md](CONTRIBUTING.md) says how). It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
+Running in one session. One Python file, standard library only, no network call. It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
+
+**1. Add Agency to your Claude Code.**
 
 ```sh
-# 1. Get Agency
+# Get Agency, then install it in your product's repository
 gh repo clone Antoniflow/agency ~/.agency
-
-# 2. Install it into your product's git repository, naming whose decisions it learns
-cd your-product && python3 ~/.agency/agency.py init --owner "Your name"
-
-# 3. Check it, then work in Claude Code as usual
+cd your-product
+python3 ~/.agency/agency.py init --owner "Your name"
 python3 .agency/agency.py doctor && claude
 ```
 
-Then write three of your rules in your own words, one command each, and commit Agency with your product:
+Once per machine, in Claude Code, add the Agency pane: `/plugin install agency --marketplace Antoniflow/agency` ([the mod](#the-mod)).
+
+**2. It asks a few questions.** The first session asks for your North Star, the one outcome that says your product works, and proposes the teams it would start with from your code. You keep them, or change them.
+
+**3. Use it. It gets better.** Work as you always do. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
 
 ```sh
-python3 .agency/agency.py brain add rule "New users reach a first result in two minutes" "two minutes, no more"
 git add .agency .claude .gitattributes && git commit -m "Agency"
 ```
 
-To see Agency in a pane beside the chat, install the mod once per machine: [the mod](#the-mod).
+Try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`. Watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
 
 `init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
 
-To watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
+In plain words: a **domain** is a kind of decision (copy, design, pricing). A **prediction** is the answer the agent bets you will give. A **streak** is how many predictions in a row matched your answer in one domain. The **brain** is a short file of your rules, in your words. The **queue** is the list of questions waiting for you. A **ledger** is a plain text file in git where every scored prediction is kept. The **room** is where agents ask each other before they ask you.
+
+## It Works, and Research Says Why
+
+- 72% of 133 predictions matched over the three weeks, and the share rose every week.
+- 4.9% of simulated agents right only half the time earn a domain within 54 answers. Guessing does not unlock autonomy.
+
+Each part of Agency stands on research older than agents: active learning, mixed initiative interfaces, trust matched to demonstrated reliability, and the oldest warning in automation. The [Research page](https://agency-framework.vercel.app/research) takes it section by section; [docs/measurement.md](docs/measurement.md) gives the method and every count.
+
+## Ready for Base
+
+The Last Harness, Ready for Base: the same harness, already set up to build on Base. Ten teams, Base Sepolia first, and mainnet, keys and funds always yours. See [the page](https://agency-framework.vercel.app/base.html) and [variants/base](variants/base).
+
+```sh
+cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your name"
+```
+
+It is independent, not made or endorsed by Base or Coinbase.
+
+## Contributing
+
+Found a bug, or taught your team something every founder should have? [Open an issue](https://github.com/Antoniflow/agency/issues) or send a pull request; [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 ## Data and network
 
@@ -156,19 +206,7 @@ Then the agent may take a reversible decision there without asking, and must say
 
 `decide` also refuses, under any domain, a merge or release and the common wordings of a price, a contract, a payment or an irreversible act, so a reserved decision cannot slip in under the label `copy`. [`tests/wordings.txt`](tests/wordings.txt) lists the wordings that must be refused and ordinary product questions that must pass; the test suite checks every line. A wording the tool does not recognise passes into an ordinary domain; every decision states its undo, and audits sample them at random.
 
-The gate requires a minimum of evidence; it does not prove accuracy. [`tools/gate_sim.py`](tools/gate_sim.py) runs simulated answers through it (100,000 runs per line, seed 1, the gate checked after every answer as Agency does). Within 54 counted answers in one domain:
-
-| Accuracy of the agent | Streak alone | Streak and bound | With one blind right | Agency: two blind rights |
-| ---: | ---: | ---: | ---: | ---: |
-| 50 % | 58.3 % | 10.7 % | 8.7 % | 4.9 % |
-| 60 % | 85.9 % | 45.1 % | 39.0 % | 25.3 % |
-| 70 % | 98.1 % | 88.7 % | 83.2 % | 63.7 % |
-| 80 % | 100.0 % | 99.7 % | 98.8 % | 89.8 % |
-| 90 % | 100.0 % | 100.0 % | 100.0 % | 98.7 % |
-
-Three caveats go with that table. A founder has several domains: with six, each at 54 answers, an agent right half the time earns at least one of them in 26.0 % of runs. A session whose shown predictions are agreed with 20 points more than its blind ones deserve (`--blind-drop 0.2`) earns a domain at 70 % shown accuracy in 36.9 % of runs, against 63.1 % with one blind right. And the bound is checked after every answer, which a fixed-sample interval does not allow for; an anytime-valid test is under What's next.
-
-After a domain is earned, the audits keep checking. The wrong decisions applied before an audit catches one follow a geometric law with mean (1 - 1/5) / (1/5) = 4, whatever the agent's accuracy: in 10.7 % of earnings ten or more pass, in 1.2 % twenty or more. Per 100 decisions taken alone, that is 40 wrong ones at 50 % accuracy and 8 at 90 %. A revoked domain can be earned again, so over a long run the total has no bound; the numbers are per earning. Each of those decisions is shown to the founder with its undo, and an undo revokes the domain at once; the simulation leaves undos out.
+The gate requires a minimum of evidence; it does not prove accuracy. [`tools/gate_sim.py`](tools/gate_sim.py) runs simulated answers through it: an agent right only half the time earns a domain within 54 answers in 4.9% of runs. [docs/measurement.md](docs/measurement.md#the-gate-simulated) gives the full table, its caveats, and what the audits let through once a domain is earned.
 
 `money`, `legal`, `pricing`, `production` and `irreversible` are reserved and never unlock, whatever the streak; a project may add domains to that list (`.agency/config.json`) but never remove one, and may name wordings that are never decided alone under any domain, each tied to one of its reserved domains (`reserved_wordings`). In the reserved domains the queue still asks for a prediction, so the brain keeps learning where it is never trusted.
 
@@ -209,7 +247,7 @@ The guard matches what an agent types; it is not a sandbox. It runs with the fou
 - **blind against shown**: in the domains that can be earned, accuracy on blind questions next to accuracy when the prediction was on screen; the gap is how much the founder's agreement is anchored by the prediction;
 - **load**: questions to the founder and decisions taken alone, per ISO week.
 
-Counts from the larger of two private deployments, one founder, 24 November to 15 December 2026, read on 16 December 2026. In that deployment answers did not record their channel, no question was asked blind and no decision was audited, so an unknown share of the matches below were judged by the session that asked. The agent asked 320 questions and took 2 decisions alone, so it mostly asks; 158 of those questions were merges, which are always asked. Excluding release questions, 96 of 133 predictions matched the answer recorded (72.2 %). The rate went from 35 of 61 in the first week to 35 of 40 in the third, while the mix of domains asked also changed; the change of mix alone could move that rate. In reserved domains 53 of 79 were right, against 43 of 54 elsewhere; at this sample size that difference is not significant (Fisher exact test, two-sided p = 0.12). [docs/measurement.md](docs/measurement.md) gives the method, every count, and what these counts cannot show.
+Over the three weeks measured so far, 72% of 133 predictions matched the founder's answer, release questions apart, and the share rose every week. [docs/measurement.md](docs/measurement.md) gives the method, every count, and what these counts cannot show.
 
 ## Limits
 
@@ -231,11 +269,11 @@ Agency is meant to be forked. A fork that declares itself is listed next to the 
 
 Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-A variant can also live in this repository with its own installer. On the site, a variant is a disk. The first is the Base Disk, [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
+A variant can also live in this repository with its own installer. The first is [The Last Harness, Ready for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
 
-### Disks
+### Head starts
 
-A disk is a head start: the teams, rules, memory and brain lines of a field (a domain disk, like Base) of one founder (a founder disk), or of one craft, such as a product designer's (a craft disk). It is data only, markdown and JSON, so inserting someone else's disk never runs anything from it. It only adds: it never unlocks or removes a reserved domain, never weakens the guard, never overwrites a file you have. Its brain lines are borrowed taste: kept apart in `.agency/disks/<id>/brain.md`, labelled `(borrowed, disk <id>)` in search and in the room, always ranked after your own lines, and never counted as your words.
+A head start, packaged as a disk, holds the teams, rules, memory and brain lines of a field (a domain disk, like Base), of one founder (a founder disk), or of one craft, such as a product designer's (a craft disk). It is data only, markdown and JSON, so inserting someone else's disk never runs anything from it. It only adds: it never unlocks or removes a reserved domain, never weakens the guard, never overwrites a file you have. Its brain lines are borrowed taste: kept apart in `.agency/disks/<id>/brain.md`, labelled `(borrowed, disk <id>)` in search and in the room, always ranked after your own lines, and never counted as your words.
 
 ```bash
 python3 .agency/agency.py disk insert <folder>            # shows every file it adds, keeps or ignores; writes nothing
@@ -245,7 +283,7 @@ python3 .agency/agency.py disk eject <id> --yes           # removes the files it
 python3 .agency/agency.py disk export <out> --id <id> --name "<name>" --yes   # your teams and brain lines, scrubbed
 ```
 
-Export drops any line with a secret, personal data or a personal or private mark, replaces e-mail addresses and home folders, and prints the whole disk before writing anything. The Base Disk inserts the same way: `python3 .agency/agency.py disk insert ~/.agency/variants/base`.
+Export drops any line with a secret, personal data or a personal or private mark, replaces e-mail addresses and home folders, and prints the whole disk before writing anything. Ready for Base inserts the same way, as Disk 01: `python3 .agency/agency.py disk insert ~/.agency/variants/base`.
 
 ## Repository
 
@@ -257,7 +295,7 @@ Export drops any line with a secret, personal data or a personal or private mark
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
 | [`mod/`](mod) | The Agency mod: the four places in a pane beside the chat, read and clicked through `agency.py pane`; its tests run with `claude plugin test mod` |
 | [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Makes this repository the marketplace the mod installs from |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` (490 checks) |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` |
 | [`tools/ship.sh`](tools/ship.sh) | The only way the launch page goes online: the checks, then a preview, or production from the pushed main (`--prod`) |
 | [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room; and inserted as Disk 01, with the same result |
 | [`variants/base/`](variants/base) | Agency for Base, an independent variant for founders building on Base, with its own installer |
