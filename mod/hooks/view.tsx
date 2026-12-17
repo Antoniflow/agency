@@ -552,12 +552,27 @@ function notInstalled(f: Frame) {
   ])
 }
 
+function refusedHere(f: Frame, why: string) {
+  const { Box, Text } = f.T
+  return card(f, [
+    <Text size="body">Agency does not run here.</Text>,
+    small(f, why, 'warning'),
+    small(f, 'To install or reinstall it from a clone you trust, in your own terminal:'),
+    <Box overflowX="scroll">
+      <Text mono size="footnote">
+        python3 ~/.agency/agency.py init
+      </Text>
+    </Box>,
+  ])
+}
+
 export function pane(f: Frame) {
   const { Box, Text, Progress } = f.T
   const v = f.view
   const s = v.snap
   let body: unknown[]
   if (v.installed === false) body = [notInstalled(f)]
+  else if (v.refused) body = [refusedHere(f, v.refused)]
   else if (!s && v.error) {
     body = [
       card(f, [

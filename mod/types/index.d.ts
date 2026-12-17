@@ -62,7 +62,8 @@ export type Snapshot = {
 }
 
 // What the pane last read: the project's root, whether Agency is installed there, the light state, and why a read failed.
-export type View = { root: string; installed: boolean | null; snap: Snapshot | null; error: string; readAt: number }
+// refused: '' when the project's agency.py is the copy installed on this machine, else why the pane does not run it.
+export type View = { root: string; installed: boolean | null; refused: string; snap: Snapshot | null; error: string; readAt: number }
 // The Teams measures, read from the transcripts now and then: they can take seconds on a long history.
 export type Measure = { team: Team; results: Results; readAt: number }
 // The pane's own moment: a click on its way, the question whose free answer is open, the reserved one awaiting its

@@ -176,6 +176,17 @@ echo "$OUT" | grep -qF -- '--command "mcp__wallet__send_transaction to=0x1 value
 guard 0 "a tool that only reads runs" '{"tool_name":"mcp__wallet__get_balance","tool_input":{"address":"0x1"}}'
 guard 0 "a commit message that names a release runs" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"never run gh pr merge by hand\""}}'
 guard 2 "a commit message that runs a release does not" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(gh pr merge 3)\""}}'
+# A pattern that stalls on a command (a repeat inside a repeat) runs out of time: the call is held, never let through.
+python3 - <<'PY'
+import json
+p = ".agency/config.json"; c = json.load(open(p))
+c["release_commands"] = [r"^(a+)+$"]
+json.dump(c, open(p, "w"), indent=2)
+PY
+T0=$(date +%s)
+guard 2 "a release pattern that stalls holds the call" '{"tool_name":"Bash","tool_input":{"command":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"}}'
+[ $(( $(date +%s) - T0 )) -lt 10 ] && ok || ko "the stalled pattern is cut within its budget, well inside the hook's timeout"
+guard 0 "the same pattern on a short command answers at once" '{"tool_name":"Bash","tool_input":{"command":"ls"}}'
 cp "$TMP/config.keep" .agency/config.json
 expect 2 "a release is never decided alone" $A decide copy "Cut a release?" --decision "Released v2" --undo "Roll back"
 expect 2 "a contract is never decided alone" $A decide copy "Wording of the terms of service?" --decision "Short" --undo "Old text"
@@ -802,6 +813,9 @@ has "chief-of-staff.md: the disk's section, once" "the dry run lists the chief o
 has "not Mara's words): 1" "the dry run counts the borrowed lines"
 has "Monthly invoices go out on the fifteenth" "the dry run shows the borrowed lines"
 lacks "Prose that is not a dated line" "only dated lines are borrowed"
+has "You run ops for Mara since" "the dry run shows an agent it adds word for word"
+has "Route invoice questions to the ops team, Mara." "the dry run shows the chief of staff's section word for word"
+has "  \\bstripe\\s+payouts\\s+create\\b" "the dry run shows each release pattern"
 has "Nothing written (dry run)" "the dry run says how to write"
 [ ! -e .claude/agents/ops.md ] && [ ! -e .agency/disks ] && unchanged && ok || ko "a dry run writes nothing"
 expect 2 "an agent's shell does not insert a disk" agent $A disk insert "$D" --yes
@@ -860,6 +874,10 @@ bad_disk "a file that is not UTF-8" 'printf "\xff\xfe\x00" > template/.claude/me
 bad_disk "a file over 64 KB" 'python3 -c "open(\"template/.claude/memory/ops.md\",\"w\").write(\"- x\n\" * 30000)"'
 bad_disk "a wording for a domain the disk does not reserve" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"reserved_wordings\"]=[{\"domain\":\"growth\",\"pattern\":\"x\"}]; json.dump(d,open(\"disk.json\",\"w\"))"'
 bad_disk "a release command that does not compile" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"release_commands\"]=[\"(\"]; json.dump(d,open(\"disk.json\",\"w\"))"'
+bad_disk "a release command that repeats a repeat" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"release_commands\"]=[\"(\\\\w+\\\\s?)*deploy\"]; json.dump(d,open(\"disk.json\",\"w\"))"'
+has "repeats a part that already repeats" "the refusal says why"
+bad_disk "a release tool pattern too long" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"release_tools\"]=[\"x\" * 700]; json.dump(d,open(\"disk.json\",\"w\"))"'
+has "longer than 600" "the refusal says why"
 bad_disk "a deny rule that is not a Read rule" 'python3 -c "import json; d=json.load(open(\"disk.json\")); d[\"deny_reads\"]=[\"Bash(*)\"]; json.dump(d,open(\"disk.json\",\"w\"))"'
 bad_disk "a terminal escape in a file" 'printf "# Ops\n\033[2J\n" > template/.claude/memory/ops.md'
 # Reserved domains are only ever added: a disk that names none removes none, and an eject keeps them.

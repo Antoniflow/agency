@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# The only way the launch page goes online: Vercel project agency-framework (team priime), behind the Vercel login.
+# The only way the launch page goes online: the Vercel project agency-framework, public at https://agency-framework.vercel.app.
 #   bash tools/ship.sh            a preview of this tree, after the checks
 #   bash tools/ship.sh --prod     production, from the pushed main only, after the checks
-# site/ must be linked once: (cd site && vercel link --scope priime --project agency-framework). The link stays out of git.
+# site/ must be linked once: (cd site && vercel link --project agency-framework). The link (site/.vercel/project.json)
+# names the team and the project, so no deploy names them again; it stays out of git.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -14,7 +15,7 @@ case "${1:-}" in
 esac
 stop() { echo "ship: $*" >&2; exit 1; }
 
-[ -f site/.vercel/project.json ] || stop "site/ is not linked: (cd site && vercel link --scope priime --project agency-framework)"
+[ -f site/.vercel/project.json ] || stop "site/ is not linked: (cd site && vercel link --project agency-framework)"
 if [ "$PROD" = 1 ]; then
   [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || stop "production ships from main only"
   [ -z "$(git status --porcelain)" ] || stop "the tree has changes that are not committed"
@@ -34,7 +35,7 @@ done
 
 cd site
 if [ "$PROD" = 1 ]; then
-  vercel deploy --prod --yes --scope priime
+  vercel deploy --prod --yes
 else
-  vercel deploy --yes --scope priime
+  vercel deploy --yes
 fi

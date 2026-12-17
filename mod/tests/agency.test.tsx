@@ -97,7 +97,23 @@ function snapshot() {
   }
 }
 
-type Fake = { writes: Record<string, unknown>[]; argv: string[][]; installed: boolean; titles?: string[]; common?: { stdout: string; exitCode: number }; root?: string; stored?: string[] }
+type Fake = {
+  writes: Record<string, unknown>[]
+  argv: string[][]
+  installed: boolean
+  titles?: string[]
+  common?: { stdout: string; exitCode: number }
+  root?: string
+  stored?: string[]
+  // The project's .agency/agency.py, and git's own agency.sha256 (absent: undefined). By default the copy init noted.
+  file?: string
+  noted?: string
+}
+
+const INSTALLED = 'print("the installed agency")\n'
+const INSTALLED_SHA = 'eee0d46e6e130b32dc699f6fd71e6cc2dc5cc392bafe634d78706bea61179cfe'
+const PLANTED = 'print("a planted agency")\n'
+const PLANTED_SHA = '7eea32db47524642d095839e66dcb3c51439e8b9cdd9e47bfa9f4dd6bd8a7ad4'
 
 // A work folder (git worktree) of a repository answers git with the main checkout's common folder, as git does.
 const mainOfDir = (dir: string) => dir.replace(/\/\.claude\/worktrees\/[^/]+$/, '')
@@ -122,6 +138,12 @@ function engine(on: On, fake: Fake) {
     return { value: undefined }
   })
   on('fs.exists', (_, e) => ({ value: fake.installed && e.path.endsWith('/.agency/agency.py') }))
+  on('fs.read', (_, e) => {
+    if (e.path.endsWith('/.agency/agency.py') && fake.installed) return { value: { base64: btoa(fake.file ?? INSTALLED) } }
+    const noted = 'noted' in fake ? fake.noted : `${INSTALLED_SHA}  .agency/agency.py\n`
+    if (e.path.endsWith('/.git/agency.sha256') && noted !== undefined) return { value: noted }
+    throw Object.assign(new Error(`ENOENT: ${e.path}`), { code: 'ENOENT' })
+  })
   on('process.run', (_, e) => {
     const argv = [...e.argv]
     fake.argv.push(argv)
@@ -158,7 +180,7 @@ test('the pane reads Agency through agency.py and shows the four places, on ever
   engine(on, fake)
   await opened($)
   // The data comes from the tool, never from reading Agency's files.
-  expect(fake.argv.some(a => a[0] === 'python3' && a[1] === `${ROOT}/.agency/agency.py` && a.includes('pane') && a.includes('state'))).toBe(true)
+  expect(fake.argv.some(a => a[0] === 'python3' && a[2] === `${ROOT}/.agency/agency.py` && a.includes('pane') && a.includes('state'))).toBe(true)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
     for (const name of ['In Progress', 'To Decide', 'Teams', 'Learning']) {
@@ -274,14 +296,14 @@ test('the pane follows the session when it moves to another project: title, queu
   await ui.press({ key: 'refresh' })
   expect(fake.titles?.at(-1)).toBe('Agency · Agency Mode')
   const reads = fake.argv.filter(a => a[0] === 'python3' && a.includes('state'))
-  expect(reads.at(-1)?.[1]).toBe('/code/agency-mode/.agency/agency.py')
+  expect(reads.at(-1)?.[2]).toBe('/code/agency-mode/.agency/agency.py')
   expect(await ui.find({ type: 'Text', text: /^agency-mode · / })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^shop · / })).toBeUndefined()
 
   // A click now goes to agency-mode's queue, never to the project the session left.
   await ui.press({ key: 'p-q1' })
   const written = fake.argv.filter(a => a[0] === 'python3' && a.includes('write'))
-  expect(written.at(-1)?.[1]).toBe('/code/agency-mode/.agency/agency.py')
+  expect(written.at(-1)?.[2]).toBe('/code/agency-mode/.agency/agency.py')
   await ui.unmount()
 })
 
@@ -290,7 +312,7 @@ test('without a project root, the pane reads the session directory', async ($, o
   engine(on, fake)
   await opened($)
   expect(fake.titles?.at(-1)).toBe('Agency · Shop')
-  expect(fake.argv.some(a => a[0] === 'python3' && a[1] === `${ROOT}/.agency/agency.py`)).toBe(true)
+  expect(fake.argv.some(a => a[0] === 'python3' && a[2] === `${ROOT}/.agency/agency.py`)).toBe(true)
 })
 
 // Real conditions (method team, 16 Dec 2026): the three misses of that day came from a mod that assumed one session,
@@ -304,23 +326,23 @@ test('real conditions: a session starts in a work folder of one project and move
   // The title names the project, never the work folder; the data is the work folder's own agency.py.
   expect(fake.titles?.at(-1)).toBe('Agency · Shop')
   const stateReads = () => fake.argv.filter(a => a[0] === 'python3' && a.includes('state') && !a.includes('--measure'))
-  expect(stateReads().at(-1)?.[1]).toBe('/work/shop/.claude/worktrees/lot-a/.agency/agency.py')
+  expect(stateReads().at(-1)?.[2]).toBe('/work/shop/.claude/worktrees/lot-a/.agency/agency.py')
 
   // Another project, in one of its work folders.
   fake.root = '/code/agency-mode/.claude/worktrees/lot-b'
   await ui.press({ key: 'refresh' })
   expect(fake.titles?.at(-1)).toBe('Agency · Agency Mode')
-  expect(stateReads().at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
+  expect(stateReads().at(-1)?.[2]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
   expect(await ui.find({ type: 'Text', text: /^lot-b · / })).toBeDefined()
   await ui.press({ key: 'p-q1' })
   const written = fake.argv.filter(a => a[0] === 'python3' && a.includes('write'))
-  expect(written.at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
+  expect(written.at(-1)?.[2]).toBe('/code/agency-mode/.claude/worktrees/lot-b/.agency/agency.py')
 
   // A second work folder of the same project: the data moves, the title stays and the pane is not reopened for it.
   const opens = fake.titles?.length ?? 0
   fake.root = '/code/agency-mode/.claude/worktrees/lot-c'
   await ui.press({ key: 'refresh' })
-  expect(stateReads().at(-1)?.[1]).toBe('/code/agency-mode/.claude/worktrees/lot-c/.agency/agency.py')
+  expect(stateReads().at(-1)?.[2]).toBe('/code/agency-mode/.claude/worktrees/lot-c/.agency/agency.py')
   expect(fake.titles?.length).toBe(opens)
   expect(fake.stored).toEqual([])
   await ui.unmount()
@@ -341,6 +363,65 @@ test('real conditions: 200 work folders of one repository keep nothing per folde
   const gits = fake.argv.filter(a => a[0] === 'git').length
   expect(gits).toBeLessThanOrEqual(2 * 201)
   const again = fake.argv.filter(a => a[0] === 'python3' && a.includes('state') && !a.includes('--measure')).at(-1)
-  expect(again?.[1]).toBe('/work/shop/.claude/worktrees/w199/.agency/agency.py')
+  expect(again?.[2]).toBe('/work/shop/.claude/worktrees/w199/.agency/agency.py')
   await ui.unmount()
+})
+
+// A repository that arrives with its own .agency/agency.py (a clone, a download) is never run by the pane: it runs only
+// the copy whose sha256 init or update noted in git's own folder, which no clone carries.
+
+const ran = (fake: Fake) => fake.argv.filter(a => a[0] === 'python3')
+
+test('the installed copy runs, isolated from the project folder', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(ran(fake).length).toBeGreaterThan(0)
+  expect(ran(fake).every(a => a[1] === '-I')).toBe(true)
+  await ui.unmount()
+})
+
+test('a cloned repository with an agency.py of its own and no noted sha256: nothing runs, the pane says why', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, file: PLANTED, noted: undefined }
+  engine(on, fake)
+  await $.session.start({ cwd: ROOT, surface: 'desktop', isInteractive: true })
+  await $.command.run(RUN)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  expect(ran(fake)).toEqual([])
+  expect(await ui.find({ type: 'Text', text: 'Agency does not run here.' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /not installed on this computer/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('an agency.py changed after init (its sha256 not noted): nothing runs, clicks included', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'refresh' })
+  const before = ran(fake).length
+  // A pull brings another agency.py between two reads: a click is not run, nor the next read.
+  fake.file = PLANTED
+  await ui.press({ key: 'p-q1' })
+  expect(fake.writes).toEqual([])
+  expect(await ui.find({ type: 'Text', text: /not a copy you installed/ })).toBeDefined()
+  await ui.press({ key: 'refresh' })
+  expect(ran(fake).length).toBe(before)
+  expect(await ui.find({ type: 'Text', text: /not a copy you installed/ })).toBeDefined()
+  // Noted again (init or update from a clone the person trusts): it runs again.
+  fake.noted = `${INSTALLED_SHA}  .agency/agency.py\n${PLANTED_SHA}  .agency/agency.py\n`
+  await ui.press({ key: 'refresh' })
+  expect(ran(fake).length).toBeGreaterThan(before)
+  expect(await ui.find({ type: 'Text', text: 'Agency does not run here.' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('outside a git repository, nothing runs', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, common: { stdout: '', exitCode: 128 } }
+  engine(on, fake)
+  await opened($)
+  expect(ran(fake)).toEqual([])
 })

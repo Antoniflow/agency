@@ -33,9 +33,35 @@ def read(path):
 DENY = ["Read(./.env)", "Read(./.env.local)", "Read(./.env.production)", "Read(**/.env)", "Read(~/.foundry/keystores/**)"]
 
 
-def write(path, text):
+class Refused(Exception):
+    pass
+
+
+def inside(root, path):
+    """`path` when it is in the project and reached through no symbolic link (a cloned repository can carry one that
+    points anywhere on the computer); otherwise Refused."""
+    top = os.path.realpath(root)
+    rel = os.path.relpath(os.path.abspath(path), os.path.abspath(root))
+    parts = rel.split(os.sep)
+    if os.path.isabs(rel) or ".." in parts:
+        raise Refused("Refused: %s is outside the project. Nothing more written." % path)
+    at = top
+    for part in parts:
+        at = os.path.join(at, part)
+        if os.path.islink(at):
+            raise Refused("Refused: %s goes through a symbolic link; Agency writes nothing through one. Nothing more "
+                          "written." % rel)
+    if os.path.commonpath([os.path.realpath(at), top]) != top:
+        raise Refused("Refused: %s resolves outside the project. Nothing more written." % rel)
+    return at
+
+
+def write(root, path, text):
+    path = inside(root, path)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    inside(root, path)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(text)
 
 
@@ -74,6 +100,17 @@ def main(argv):
 
     print("\nAgency for Base (independent variant, not made or endorsed by Base or Coinbase):")
     tpl = os.path.join(HERE, "template")
+    try:
+        # Every destination is checked before the first is written.
+        for dirpath, _, files in os.walk(tpl):
+            for name in files:
+                inside(root, os.path.join(root, os.path.relpath(os.path.join(dirpath, name), tpl)))
+        for rel in (".agency/config.json", ".claude/settings.json", ".claude/agents/chief-of-staff.md",
+                    ".agency/variant.json"):
+            inside(root, os.path.join(root, rel))
+    except Refused as e:
+        print(e, file=sys.stderr)
+        return 2
     for dirpath, _, files in os.walk(tpl):
         for name in sorted(files):
             src = os.path.join(dirpath, name)
@@ -82,13 +119,13 @@ def main(argv):
             if os.path.exists(dst):
                 print("  = %s (kept, already there)" % rel)
                 continue
-            write(dst, read(src).replace("{{OWNER}}", owner).replace("{{TODAY}}", day))
+            write(root, dst, read(src).replace("{{OWNER}}", owner).replace("{{TODAY}}", day))
             print("  + %s" % rel)
 
     extra = json.loads(read(os.path.join(HERE, "config.json")))
     new = merged(cfg, extra)
     if new != cfg:
-        write(cfg_path, json.dumps(new, indent=2, ensure_ascii=False) + "\n")
+        write(root, cfg_path, json.dumps(new, indent=2, ensure_ascii=False) + "\n")
         print("  + .agency/config.json: reserved %s; %d release commands; %d wallet tools held; %d reserved wordings"
               % (", ".join(extra["reserved_domains"]), len(extra["release_commands"]), len(extra["release_tools"]),
                  len(extra["reserved_wordings"])))
@@ -103,18 +140,18 @@ def main(argv):
     add = [r for r in DENY if r not in deny]
     if add:
         deny.extend(add)
-        write(sp, json.dumps(st, indent=2) + "\n")
+        write(root, sp, json.dumps(st, indent=2) + "\n")
         print("  + .claude/settings.json: no reading of %s" % ", ".join(add))
 
     chief = os.path.join(root, ".claude", "agents", "chief-of-staff.md")
     text = read(chief)
     if text and MARK not in text:
         add = read(os.path.join(HERE, "chief-of-staff.addendum.md")).replace("{{OWNER}}", owner)
-        write(chief, text.rstrip("\n") + "\n\n" + MARK + "\n" + add)
+        write(root, chief, text.rstrip("\n") + "\n\n" + MARK + "\n" + add)
         print("  + .claude/agents/chief-of-staff.md: the Base section")
 
     card = json.loads(read(os.path.join(HERE, "variant.json")))
-    write(os.path.join(root, ".agency", "variant.json"),
+    write(root, os.path.join(root, ".agency", "variant.json"),
           json.dumps({"name": card["name"], "version": card["version"], "base_version": card["base_version"],
                       "installed": day}, indent=2) + "\n")
     print("  + .agency/variant.json (which variant, which version)")
