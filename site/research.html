@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What backs each part of Agency · Agency Research</title>
+<meta name="description" content="The evidence behind each of Agency's five parts: what we measured ourselves, with its sample and limits, then what published research says, including results that cut against the design.">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://agency-framework.vercel.app/research">
+<link rel="stylesheet" href="design/tokens.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body class="research">
+<header class="pagehead">
+<div class="in">
+  <nav class="nav" aria-label="Sections">
+    <ul><li><a href="index.html">Agency</a></li></ul>
+    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="base.html">Base Disk</a></li><li><a href="research" aria-current="page">Research</a></li></ul>
+    <ul><li><a class="solid" href="index.html#install">Install</a></li></ul>
+  </nav>
+</div>
+<div class="hgrid"><div>
+  <p class="kicker">Agency Research · 17 December 2026</p>
+  <h1>What backs each part of Agency</h1>
+  <p class="sub">For each of Agency's five parts: first what we measured ourselves, with its sample and its limits, then what published research says about the idea, including results that cut against it.</p>
+</div></div>
+</header>
+
+<main class="article">
+<aside class="side" aria-label="On this page">
+  <p class="label">Contents</p>
+  <ol>
+    <li class="nonum"><a href="#data">Our data, and its limits</a></li>
+    <li><a href="#team">Team</a></li>
+    <li><a href="#collab">Collaboration</a></li>
+    <li><a href="#gov">Governance</a></li>
+    <li><a href="#clone">Clone Your Brain</a></li>
+    <li><a href="#upkeep">Upkeep</a></li>
+    <li class="nonum"><a href="#next">What we will measure next</a></li>
+    <li class="nonum"><a href="#references">References</a></li>
+  </ol>
+</aside>
+
+<article class="body">
+<p class="lead">Agency is a harness for Claude Code: a founder, an orchestrator session and expert agent teams meant to learn the founder's taste. Most of its parts rest on ideas research has studied for years. One mechanism, predicting the founder's answers, has been measured in use so far, on one founder over three weeks.</p>
+
+<div class="stats">
+  <div class="stat"><b>72%</b><span>of 133 predictions matched the founder's answer, merges and releases excluded. One founder, three weeks, every prediction shown, no baseline; an unknown share judged by the agent.</span></div>
+  <div class="stat"><b>4.9%</b><span>of simulated agents right half the time earn one domain within 54 answers under Agency's gate, if blind and shown answers are equally accurate.</span></div>
+  <div class="stat"><b>26%</b><span>earn at least one of six domains, each with 54 answers. A founder with many domains faces the higher rate.</span></div>
+</div>
+
+<h2 id="data">Our data, and its limits</h2>
+<p>Every number from use on this page comes from one private deployment: the prediction ledger and the question queue of one software product, built with Claude Code by one founder, who is also Agency's author, from 24 November to 15 December 2026, read on 16 December 2026. The ledger is not published, since it holds a founder's own answers.</p>
+<p>Three things about that period limit what it can show. Answers did not record whether they were a click or free words, so an unknown share of the matches were judged by the session that asked. No question was asked blind and no decision was audited, because those mechanisms came later. And the agent chose which questions to ask. A second, smaller deployment recorded 44 right answers and no wrong one; we do not report it as an accuracy, since a ledger with no miss in 44 more likely reflects how verdicts were recorded there than how good the predictions were.</p>
+<p>The gate figures come from a simulation, <code>tools/gate_sim.py</code> in the Agency repository, 100,000 runs per line with a fixed seed. Where a part has no data from use, we say so and describe instead what the test suite checks: <code>tests/test.sh</code> builds a fresh repository, installs Agency and drives it end to end. A passing test shows that a behaviour exists, not that it helps.</p>
+
+<p class="seclab">01 Agency.Team</p>
+<h2 id="team">Expert teams under one orchestrator</h2>
+<p>The founder's main Claude Code session acts as an orchestrator. It splits the work between expert teams, each an agent with its own rules, its own log and one field it owns.</p>
+<h3>Our data</h3>
+<p>None yet. We have not compared teams with a single session on the same work, so we make no claim that teams do better. The test suite checks the plumbing only: a team gets its agent, rules and log, and the guard, on by default, refuses a general-purpose agent whose brief names one of the project's teams, so that work goes to the team that owns it.</p>
+<h3>What the research says</h3>
+<p>Anthropic reports that a multi-agent research system, a lead agent directing subagents in parallel, outperformed a single Claude Opus 4 agent by 90.2% on its internal research evaluation <sup class="ref"><a href="#r1">[1]</a></sup>. The same report bounds that result: token usage alone explained 80% of the variance on BrowseComp, multi-agent systems used about 15 times the tokens of a chat, and domains where all agents must share the same context, or with many dependencies between agents, are "not a good fit for multi-agent systems today". It adds that most coding tasks offer fewer truly parallel parts than research.</p>
+<p>Splitting software work by role has been studied directly. MetaGPT encodes standard operating procedures into prompts and assigns roles along an assembly line <sup class="ref"><a href="#r2">[2]</a></sup>; ChatDev has specialized agents communicate through design, coding and testing <sup class="ref"><a href="#r3">[3]</a></sup>. Against them, an analysis of more than 1,600 traces across seven multi-agent frameworks finds that their gains on popular benchmarks "are often minimal", and sorts 14 failure modes into system design, inter-agent misalignment and task verification <sup class="ref"><a href="#r4">[4]</a></sup>. Cognition argues that agents should share full context and full traces, and that designs which do not tend to be fragile <sup class="ref"><a href="#r5">[5]</a></sup>.</p>
+<p>On memory, Reflexion agents keep verbal reflections on past feedback in an episodic buffer and reach 91% pass@1 on HumanEval <sup class="ref"><a href="#r6">[6]</a></sup>; in generative agents, ablations show that observation, planning and reflection each contribute to believable behaviour <sup class="ref"><a href="#r7">[7]</a></sup>. A team's rules and log are a plain-text memory of this kind. Taken together, this work motivates specialized roles with their own memory, but the evidence on splitting work between agents is mixed: the role-based systems above are not controlled comparisons, and the gains that are measured come with a large token cost and fail where parts are not separable. Whether Agency's split by field clears that bar is unmeasured.</p>
+
+<p class="seclab">02 Agency.Collaboration</p>
+<h2 id="collab">Agents that ask each other first</h2>
+<p>Before a question reaches the founder, it climbs four rungs: a keyword search of what is already written, then the team that owns the field, then the orchestrator, then the founder. An answer between teams must cite its source.</p>
+<h3>Our data</h3>
+<p>None from use: the deployment above predates the room, the shared thread where teams ask each other questions. The test suite checks that a written rule or a past answer of the founder comes back first, with its source; that a question wakes its team once, and the woken team wakes nobody; that an answer without a source is refused; and that a question escalated to the founder takes no further team answer.</p>
+<h3>What the research says</h3>
+<p>The closest result is recent and not yet peer reviewed. Wang and Yue post-train swarms of agents with a reward for messages that help other agents succeed <sup class="ref"><a href="#r8">[8]</a></sup>. On distributed word counting, trained agents "post local evidence rather than premature guesses or private scratch work"; on an unseen 4M-token reasoning task the method beats the strongest baseline by 13 points. Agency trains nothing, so this does not show that Agency's rule works. It suggests that the behaviour the rule asks for, evidence with a source rather than a guess, is the behaviour that helps a group of agents.</p>
+<p>Anthropic's report on its own agent platform describes a similar division: when its agents disagreed, they "mostly used evidence to settle questions of fact", and used reasoning to settle what to do <sup class="ref"><a href="#r9">[9]</a></sup>. It also records the cost of asking: one team of agents asked another agent for permission 61,435 times in one day. That is a failure of the same kind the one-wake rule is meant to limit; we have not measured whether it does.</p>
+<p>Remembering who knows what is the core of transactive memory in human groups <sup class="ref"><a href="#r10">[10]</a></sup>, and searching what is written before generating an answer is the idea behind retrieval-augmented generation <sup class="ref"><a href="#r11">[11]</a></sup>. Agency's first rung is a keyword search, far simpler than learned retrieval, and it can miss a rule worded differently from the question. Having several model instances critique each other's answers improved factuality and reasoning on the tasks Du et al. tested <sup class="ref"><a href="#r12">[12]</a></sup>; Agency's teams answer each other once rather than debate.</p>
+
+<p class="seclab">03 Agency.Governance</p>
+<h2 id="gov">Questions, one queue and a release guard</h2>
+<p>Questions of fact are settled with a file, a record or a test. Decisions go to one queue, each with the answer the agent predicts. A merge, a publish or a deploy waits for the founder's yes, held by a hook that runs before every command.</p>
+<h3>Our data</h3>
+<p>In the deployment above, the agent asked 320 questions and took 2 decisions alone: it mostly asks. 158 of the questions were merges or releases, and the prediction matched the answer for 156 of them (98.7%). Of 307 answers, 181 were given in the queue panel (146 accepted the prediction, 18 picked another offered answer, 17 were free text) and 126 in the conversation (28 matched the prediction, 98 were free text). That share of free text, 115 of 307, is why verdicts judged by the agent no longer count toward autonomy.</p>
+<p>The guard is tested on the payloads Claude Code documents for its hooks: it holds a merge, a merge through the API, a project's own release command and a release placed after another command, and lets through a commit message that only names a release. It has not been observed blocking a call inside a live Claude Code session. It is a guard, not a sandbox: it runs with the founder's rights and stops drift, not a program written to get around it. For releases, the git host's branch protection remains the stronger lock.</p>
+<h3>What the research says</h3>
+<p>When an assistant should act and when it should ask is the subject of Horvitz's principles of mixed-initiative interfaces: weigh the expected value of acting under uncertainty about the user's goals, and use dialog to resolve key uncertainties, weighing the cost of interrupting the user for nothing <sup class="ref"><a href="#r13">[13]</a></sup>. Recording a prediction with every question turns each question into a label; active learning shows that a learner allowed to choose its data can reach greater accuracy with fewer labels <sup class="ref"><a href="#r14">[14]</a></sup>. Agency's questions are chosen by need, not by how informative they are, so it gets the labels without that efficiency.</p>
+<p>The release guard follows a principle stated in Anthropic's report on scaling agents: "Systems outside agents' control decide what agents can do" <sup class="ref"><a href="#r9">[9]</a></sup>. AI control studies protocols that stay safe even if the model tries to subvert them, for example a trusted, weaker model that flags the most suspicious outputs for human audit, with human labour limited to about 2% of problems <sup class="ref"><a href="#r15">[15]</a></sup>. Agency borrows the idea of limits held outside the agent, but not the threat model: its guard assumes drift, not an adversary. Its audits are random spot checks of one decision in five, not decisions ranked by a monitor.</p>
+<p>On how to write the rules themselves, experiments on agent teams found that "targeted, prescriptive directions to agents worked best", while incentives such as money and peer sanctions often fell flat <sup class="ref"><a href="#r16">[16]</a></sup>. In one test, a written instruction raised the share of urgent fixes merged within 10 minutes from 20% to 100%, while a charge of $1.00 per request left it at 20%. Agency's rules are written as plain directions.</p>
+
+<p class="seclab">04 Agency.Clone</p>
+<h2 id="clone">Predicting the founder's answers</h2>
+<p>Before every question, the agent records the answer it expects, and the founder's reply scores it, by domain. The founder's rules, in their words, live in a short file every session reads, the brain. A domain switches to deciding alone only when its record passes a gate.</p>
+<h3>Our data</h3>
+<p>Of the 320 questions, 291 received a scored verdict; the rest were not scored. Excluding merges and releases, 96 of 133 predictions matched the founder's answer (72.2%, 95% Wilson interval 64.0 to 79.1, which treats answers as independent although the agent chose the questions and they cluster by week and domain, so it understates the uncertainty). On merges and releases, 156 of 158 predictions matched; counting them would lift the rate to 86.6% without saying anything about taste, which is why they are reported apart.</p>
+<p>Three caveats bear directly on the 72%. Every prediction was shown to the founder, and automation bias, discussed below, predicts that shown suggestions are accepted more often than they deserve. The ledger does not split verdicts by channel, so the free-text answers judged by the asking session, which the gate now excludes, are inside it; across all 307 answers, 115 were free text. And there was no baseline, such as always giving a domain's most common answer, to say how much of the 72% a trivial predictor would reach.</p>
+
+<figure>
+  <div class="bars" data-chart="weeks">
+    <div class="row"><div class="lab">Week 1<small>Nov 24 to 29</small></div><div class="track"><div class="fill" tabindex="0" style="width:57.4%" data-tip="Week 1: 35 right of 61, 57.4% (95% interval 44.9 to 69.0%)"></div><div class="ci" style="left:44.9%;width:24.1%"></div></div><div class="val">57%<small>n=61</small></div></div>
+    <div class="row"><div class="lab">Week 2<small>Nov 30 to Dec 6</small></div><div class="track"><div class="fill" tabindex="0" style="width:84.6%" data-tip="Week 2: 22 right of 26, 84.6% (95% interval 66.5 to 93.9%)"></div><div class="ci" style="left:66.5%;width:27.4%"></div></div><div class="val">85%<small>n=26</small></div></div>
+    <div class="row"><div class="lab">Week 3<small>Dec 7 to 13</small></div><div class="track"><div class="fill" tabindex="0" style="width:87.5%" data-tip="Week 3: 35 right of 40, 87.5% (95% interval 73.9 to 94.5%)"></div><div class="ci" style="left:73.9%;width:20.6%"></div></div><div class="val">88%<small>n=40</small></div></div>
+    <div class="axis"><span></span><div class="ticks"><span style="left:0">0%</span><span style="left:50%">50%</span><span style="left:100%">100%</span></div><span></span></div>
+  </div>
+  <figcaption><b>Figure 1.</b> Share of predictions that matched the founder's answer, by ISO week, merges and releases excluded, with 95% Wilson intervals. One founder, one product, 24 November to 13 December 2026. Six more predictions from 14 and 15 December (four right) complete the 133.</figcaption>
+</figure>
+
+<p>The rate rose from 57% to 88%, but this is not evidence that the brain improved. Over the same weeks the mix of domains asked changed, and a change of mix alone can move the rate; the agent also learned which questions were worth asking, and the founder learned the queue. These effects are not separated. In the domains reserved to the founder, 53 of 79 predictions were right (67.1%), against 43 of 54 elsewhere (79.6%); at these sample sizes the difference is not significant (Fisher exact test, two-sided p = 0.12). At the end of the period one domain outside the reserved ones held five right in a row, with 14 right of 14; no other did. That record carries the same caveats as the 72%, and a perfect run of 14 deserves the scepticism we apply above to a second deployment's 44 of 44.</p>
+<p>The gate that decides when a domain may decide alone:</p>
+<div class="formula">a streak of at least 5 right answers
+  of which at least 2 were asked blind
+and the 95% Wilson lower bound of the domain's record &ge; 0.5
+and the domain is not reserved</div>
+<p>Only a click in the panel, or the founder's own terminal, extends a streak. A wrong answer from any channel, a rejected audit or an undo resets it. One question in five is asked blind, with the prediction hidden from the founder; the agent is not told which. The threshold of 0.5 is a choice, not derived from a baseline: on yes-or-no questions a founder who nearly always says yes makes 0.5 easy to clear, and on questions with several options it is well above chance. Agency now reports each domain's majority-answer baseline next to its accuracy; tying the bar to that baseline is under study.</p>
+
+<figure>
+  <div class="scroll" tabindex="0" role="region" aria-label="Table 1, share of simulated runs that earn a domain"><table>
+    <thead><tr><th>Agent's true accuracy</th><th class="n">Five in a row</th><th class="n">Agency's gate, one domain</th><th class="n">Agency's gate, any of six</th></tr></thead>
+    <tbody>
+      <tr><td>50%</td><td class="n">58.3%</td><td class="n"><b>4.9%</b></td><td class="n">26.0%</td></tr>
+      <tr><td>60%</td><td class="n">85.9%</td><td class="n">25.3%</td><td class="n">82.6%</td></tr>
+      <tr><td>70%</td><td class="n">98.1%</td><td class="n">63.7%</td><td class="n">99.8%</td></tr>
+      <tr><td>80%</td><td class="n">&gt;99.9%</td><td class="n">89.8%</td><td class="n">&gt;99.9%</td></tr>
+      <tr><td>90%</td><td class="n">&gt;99.9%</td><td class="n">98.7%</td><td class="n">&gt;99.9%</td></tr>
+    </tbody>
+  </table></div>
+  <figcaption><b>Table 1.</b> Share of simulated runs in which a domain is earned within 54 answers in it, 100,000 runs per cell, blind questions drawn one in five and answered with the same accuracy as shown ones. 54 is the number of answers outside merges, releases and reserved domains from 24 November to 15 December, pooled over several domains; per domain it was smaller. The last column is the chance that at least one of six domains is earned if each received 54 answers, a hypothetical volume six times the real total. Answers are drawn independently with constant accuracy. If blind answers are 20 points less accurate than shown ones, as automation bias would predict, the one-domain rate at 50% accuracy falls to 1.3%, and at 80% to 71.2%.</figcaption>
+</figure>
+
+<p>Once a domain is earned, one decision in five that the agent takes alone comes back to the founder as an audit, drawn at random, and a rejected audit revokes the domain. Assume each wrong decision is audited independently with probability 1/5, the founder always recognizes and rejects a wrong decision under audit, and nothing else catches it. Then the number of wrong decisions applied before an audit catches one follows a geometric law with mean (1 &minus; 1/5) / (1/5) = 4, per earning; ten or more slip through in 10.7% of earned domains (0.8<sup>10</sup>), twenty or more in 1.2%. A less accurate agent reaches that count sooner. An undo by the founder revokes a domain earlier, so with respect to undos these figures are pessimistic; with respect to the founder's attention they are optimistic, since an audit shows the agent's decision and a founder who misses a wrong one with probability 1 &minus; q lowers the catch rate to q/5. There are no numbers yet from earned domains in use.</p>
+<h3>What the research says</h3>
+<p>Learning from human preferences usually trains a model: Christiano et al. learn a reward model from comparisons, with feedback on less than one percent of the agent's interactions <sup class="ref"><a href="#r17">[17]</a></sup>. Agency changes no weights; the founder's answers change a text they can read in full, and a model is asked to apply it. Language models can also elicit preferences: in preregistered experiments, models that asked questions drew out responses often more informative than prompts or labels users wrote themselves <sup class="ref"><a href="#r18">[18]</a></sup>.</p>
+<p>How well can anyone predict one person? In a study of 1,052 adults, participants' survey answers agreed with their own answers two weeks later 79.5% of the time, and agents built from interviews and surveys reached 72.8% <sup class="ref"><a href="#r19">[19]</a></sup>. That task differs from ours, and the figures are not comparable to our 72%. The point is that a person's own consistency is a ceiling Agency does not yet measure.</p>
+<p>Two parts of the gate answer known biases. Models judging their own output tend to favour it: LLM judges show position, verbosity and self-enhancement biases <sup class="ref"><a href="#r20">[20]</a></sup>, and self-preference grows with a model's ability to recognize its own text <sup class="ref"><a href="#r21">[21]</a></sup>. So answers the agent judges are recorded but never extend a streak. People shown a suggestion tend to follow it: automation bias "occurs in both naive and expert participants" and "cannot be prevented by training or instructions" <sup class="ref"><a href="#r22">[22]</a></sup>. So some questions are asked blind, and in the domains that can be earned Agency now reports accuracy on blind questions next to accuracy with the prediction shown.</p>
+<p>Acting only where the record is good enough is the idea of selective prediction, which rejects inputs to hold a chosen risk level <sup class="ref"><a href="#r23">[23]</a></sup>, and of learning to defer, in which a model can pass a case to a downstream decision-maker <sup class="ref"><a href="#r24">[24]</a></sup> and learns when to defer to a downstream expert <sup class="ref"><a href="#r25">[25]</a></sup>. Language-model planners can use conformal prediction to ask for help only when unsure, with a statistical guarantee on task completion <sup class="ref"><a href="#r26">[26]</a></sup>. Agency's gate has no such guarantee. Its Wilson bound assumes one look at a fixed sample, while Agency looks after every answer, and continuous monitoring makes fixed-sample inferences unreliable <sup class="ref"><a href="#r27">[27]</a></sup>. A confidence sequence, uniformly valid over time <sup class="ref"><a href="#r28">[28]</a></sup>, is the planned replacement.</p>
+<p>Money, legal, pricing, releases and anything irreversible are reserved: no record unlocks them. That is a design choice, not a measured result. Our data neither supports nor argues against it: accuracy in the reserved domains other than releases (money, legal, pricing, irreversible and one organisational domain) was 67%, lower than elsewhere though not significantly, and the comparison is confounded by which questions the agent chose to ask.</p>
+
+<p class="seclab">05 Agency.Upkeep</p>
+<h2 id="upkeep">Keeping rules short and current</h2>
+<p>Teams grow rules and logs as they work. Agency flags a rules file that is too long, a log that is not archived and a team at rest, and can prepare the safe fixes in a draft pull request it never merges. After each wave (a batch of work items), the orchestrator proposes which rules to rewrite, reinforce or retire.</p>
+<h3>Our data</h3>
+<p>None from use. The thresholds (a rules file over 8 KB, a log over 30 lines, a brain over 12 KB, which is flagged and stops loading past 18 KB, a brain line that asks to be confirmed after 60 days) are design choices, not fitted to data. The test suite checks that the health signals are raised and the safe fix is named, and that a bet is written with its hypothesis, how it will be judged and how it is undone before it is tried.</p>
+<h3>What the research says</h3>
+<p>Longer instruction sets are followed less well. On a benchmark of up to 500 keyword-inclusion instructions, the best frontier models reached 68% accuracy at the highest density, with a bias toward earlier instructions <sup class="ref"><a href="#r29">[29]</a></sup>. Models also use long contexts unevenly: performance is often highest when the relevant information is at the beginning or end of the input, and degrades in the middle <sup class="ref"><a href="#r30">[30]</a></sup>. Anthropic's guidance on context engineering treats context as "a finite resource with diminishing marginal returns" <sup class="ref"><a href="#r31">[31]</a></sup>. None of this measures a rules file of 8 KB; it supports a cost on length, not our threshold.</p>
+<p>Without such a cost, rules accumulate. In a sample of Claude Code sessions, Claude "introduced a new rule in more than 1 in 5 sessions, but only deleted a rule in roughly 1 in 100" <sup class="ref"><a href="#r16">[16]</a></sup>. A system that reinforces what worked has a known failure too: adaptive processes refine exploitation faster than exploration, which makes them "effective in the short run but self-destructive in the long run" <sup class="ref"><a href="#r32">[32]</a></sup>. Agency's answer is one or two bets per wave, each a small experiment written down before it is tried; whether that is enough exploration is open.</p>
+
+<h2 id="next">What we will measure next</h2>
+<ul class="open">
+  <li><b>The brain or the choice of questions.</b> Freeze past questions with their real answers and ask each new version of the brain to predict them blind. Accuracy on the frozen set measures the brain, not what the agent chose to ask.</li>
+  <li><b>Self-judged answers.</b> A second model will score free answers without seeing the prediction; we will report its agreement with the asking session.</li>
+  <li><b>Earned domains in use.</b> For each earned domain, the share of audited decisions the founder changes, and of decisions taken alone that the founder undoes.</li>
+  <li><b>Baselines.</b> Agency now reports a uniform guess among the offered answers and each domain's most common answer next to the agent's. The three weeks above predate them.</li>
+  <li><b>Teams against one session, and time saved.</b> No period without Agency has been run, so we claim no time saving and no gain from teams.</li>
+  <li><b>More than one founder.</b> Every number from use here comes from one person, who built the tool.</li>
+</ul>
+
+<h2 id="references">References</h2>
+<ol class="refs">
+  <li id="r1">Hadfield, J., Zhang, B., Lien, K., Scholz, F., Fox, J. and Ford, D. (2025). <a href="https://www.anthropic.com/engineering/multi-agent-research-system">How we built our multi-agent research system</a>. Anthropic Engineering.</li>
+  <li id="r2">Hong, S. et al. (2023). <a href="https://arxiv.org/abs/2308.00352">MetaGPT: meta programming for a multi-agent collaborative framework</a>. arXiv:2308.00352.</li>
+  <li id="r3">Qian, C. et al. (2024). <a href="https://arxiv.org/abs/2307.07924">ChatDev: communicative agents for software development</a>. ACL 2024. arXiv:2307.07924.</li>
+  <li id="r4">Cemri, M. et al. (2025). <a href="https://arxiv.org/abs/2503.13657">Why do multi-agent LLM systems fail?</a> arXiv:2503.13657.</li>
+  <li id="r5">Yan, W. (2025). <a href="https://cognition.com/blog/dont-build-multi-agents">Don't build multi-agents</a>. Cognition.</li>
+  <li id="r6">Shinn, N., Cassano, F., Berman, E., Gopinath, A., Narasimhan, K. and Yao, S. (2023). <a href="https://arxiv.org/abs/2303.11366">Reflexion: language agents with verbal reinforcement learning</a>. arXiv:2303.11366.</li>
+  <li id="r7">Park, J. S., O'Brien, J. C., Cai, C. J., Morris, M. R., Liang, P. and Bernstein, M. S. (2023). <a href="https://arxiv.org/abs/2304.03442">Generative agents: interactive simulacra of human behavior</a>. arXiv:2304.03442.</li>
+  <li id="r8">Wang, X. J. and Yue, Y. (2026). <a href="https://arxiv.org/abs/2612.10834">How to train your swarm: counterfactual credit for scalable communication</a>. arXiv:2612.10834, preprint.</li>
+  <li id="r9">Wang, Z., with research direction from Favaro, M. and Clark, J. (2026). <a href="https://www.anthropic.com/institute/scaling-agents">Evidence from scaling agents at Anthropic</a>. The Anthropic Institute, Technical Report.</li>
+  <li id="r10">Wegner, D. M. (1987). <a href="https://doi.org/10.1007/978-1-4612-4634-3_9">Transactive memory: a contemporary analysis of the group mind</a>. In B. Mullen and G. R. Goethals (eds.), Theories of Group Behavior, 185 to 208. Springer.</li>
+  <li id="r11">Lewis, P. et al. (2020). <a href="https://arxiv.org/abs/2005.11401">Retrieval-augmented generation for knowledge-intensive NLP tasks</a>. NeurIPS 2020. arXiv:2005.11401.</li>
+  <li id="r12">Du, Y., Li, S., Torralba, A., Tenenbaum, J. B. and Mordatch, I. (2023). <a href="https://arxiv.org/abs/2305.14325">Improving factuality and reasoning in language models through multiagent debate</a>. arXiv:2305.14325.</li>
+  <li id="r13">Horvitz, E. (1999). <a href="https://doi.org/10.1145/302979.303030">Principles of mixed-initiative user interfaces</a>. CHI '99, 159 to 166.</li>
+  <li id="r14">Settles, B. (2009). <a href="https://burrsettles.com/pub/settles.activelearning.pdf">Active learning literature survey</a>. Computer Sciences Technical Report 1648, University of Wisconsin-Madison.</li>
+  <li id="r15">Greenblatt, R., Shlegeris, B., Sachan, K. and Roger, F. (2024). <a href="https://arxiv.org/abs/2312.06942">AI control: improving safety despite intentional subversion</a>. ICML 2024. arXiv:2312.06942.</li>
+  <li id="r16">Hall, A., Wang, H., Zou, C., McCain, M. and Ganguli, D. (2026). <a href="https://www.anthropic.com/research/multi-agent-governance">The political economy of multi-agent governance</a>. Anthropic.</li>
+  <li id="r17">Christiano, P., Leike, J., Brown, T. B., Martic, M., Legg, S. and Amodei, D. (2017). <a href="https://arxiv.org/abs/1706.03741">Deep reinforcement learning from human preferences</a>. arXiv:1706.03741.</li>
+  <li id="r18">Li, B. Z., Tamkin, A., Goodman, N. and Andreas, J. (2023). <a href="https://arxiv.org/abs/2310.11589">Eliciting human preferences with language models</a>. arXiv:2310.11589.</li>
+  <li id="r19">Park, J. S., Zou, C. Q. et al. (2024). <a href="https://arxiv.org/abs/2411.10109">AI simulations grounded in rich self-reports increase accuracy and reduce distortion</a>. arXiv:2411.10109, first version titled "Generative agent simulations of 1,000 people".</li>
+  <li id="r20">Zheng, L. et al. (2023). <a href="https://arxiv.org/abs/2306.05685">Judging LLM-as-a-judge with MT-Bench and Chatbot Arena</a>. NeurIPS 2023 Datasets and Benchmarks. arXiv:2306.05685.</li>
+  <li id="r21">Panickssery, A., Bowman, S. R. and Feng, S. (2024). <a href="https://arxiv.org/abs/2404.13076">LLM evaluators recognize and favor their own generations</a>. arXiv:2404.13076.</li>
+  <li id="r22">Parasuraman, R. and Manzey, D. H. (2010). <a href="https://doi.org/10.1177/0018720810376055">Complacency and bias in human use of automation: an attentional integration</a>. Human Factors 52, 381 to 410.</li>
+  <li id="r23">Geifman, Y. and El-Yaniv, R. (2017). <a href="https://arxiv.org/abs/1705.08500">Selective classification for deep neural networks</a>. arXiv:1705.08500.</li>
+  <li id="r24">Madras, D., Pitassi, T. and Zemel, R. (2018). <a href="https://arxiv.org/abs/1711.06664">Predict responsibly: improving fairness and accuracy by learning to defer</a>. NeurIPS 2018. arXiv:1711.06664.</li>
+  <li id="r25">Mozannar, H. and Sontag, D. (2020). <a href="https://arxiv.org/abs/2006.01862">Consistent estimators for learning to defer to an expert</a>. ICML 2020. arXiv:2006.01862.</li>
+  <li id="r26">Ren, A. Z. et al. (2023). <a href="https://arxiv.org/abs/2307.01928">Robots that ask for help: uncertainty alignment for large language model planners</a>. CoRL 2023. arXiv:2307.01928.</li>
+  <li id="r27">Johari, R., Pekelis, L. and Walsh, D. J. (2015). <a href="https://arxiv.org/abs/1512.04922">Always valid inference: bringing sequential analysis to A/B testing</a>. arXiv:1512.04922.</li>
+  <li id="r28">Howard, S. R., Ramdas, A., McAuliffe, J. and Sekhon, J. (2021). <a href="https://doi.org/10.1214/20-AOS1991">Time-uniform, nonparametric, nonasymptotic confidence sequences</a>. Annals of Statistics 49(2), 1055 to 1080.</li>
+  <li id="r29">Jaroslawicz, D., Whiting, B., Shah, P. and Maamari, K. (2025). <a href="https://arxiv.org/abs/2507.11538">How many instructions can LLMs follow at once?</a> arXiv:2507.11538.</li>
+  <li id="r30">Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F. and Liang, P. (2023). <a href="https://arxiv.org/abs/2307.03172">Lost in the middle: how language models use long contexts</a>. Transactions of the Association for Computational Linguistics. arXiv:2307.03172.</li>
+  <li id="r31">Rajasekaran, P., Dixon, E., Ryan, C. and Hadfield, J. (2025). <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>. Anthropic Engineering.</li>
+  <li id="r32">March, J. G. (1991). <a href="https://doi.org/10.1287/orsc.2.1.71">Exploration and exploitation in organizational learning</a>. Organization Science 2(1), 71 to 87.</li>
+</ol>
+
+<p class="avail">The gate simulation and the test suite ship in the <a href="https://github.com/Antoniflow/agency">Agency repository</a> (<code>tools/gate_sim.py</code>, <code>tests/test.sh</code>). The deployment's ledger is not published, since it holds a founder's own answers.</p>
+</article>
+</main>
+
+<footer><div class="in">
+  <p class="big">Agency</p>
+  <p>Agency is a harness for Claude Code, open source under the MIT license. <a href="https://github.com/Antoniflow/agency">Read the code</a>, fork it, and open an issue or a pull request: both are welcome.</p>
+</div></footer>
+
+<div class="tip" id="tip" aria-hidden="true"></div>
+<script>
+(function () {
+  var tip = document.getElementById('tip');
+  function show(el, x, y) {
+    tip.textContent = el.getAttribute('data-tip');
+    tip.classList.add('on');
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8) + 'px';
+    tip.style.top = (y - h - 12 < 8 ? y + 16 : y - h - 12) + 'px';
+  }
+  function hide() { tip.classList.remove('on'); }
+  document.querySelectorAll('.fill[data-tip]').forEach(function (el) {
+    el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.getAttribute('data-tip'));
+    el.addEventListener('mousemove', function (e) { show(el, e.clientX, e.clientY); });
+    el.addEventListener('mouseleave', hide);
+    el.addEventListener('focus', function () { var r = el.getBoundingClientRect(); show(el, r.left + r.width / 2, r.top); });
+    el.addEventListener('blur', hide);
+  });
+  window.addEventListener('scroll', hide, { passive: true });
+})();
+</script>
+</body>
+</html>
