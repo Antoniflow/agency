@@ -35,21 +35,21 @@ export const PACE = 1.5
 const AUTHORED: Meta[] = [
   {
     id: 'team',
-    label: 'Your main session handing one direction to your teams',
+    label: 'Your orchestrator turning one request into a brief, sessions side by side, one merged result',
     n: '01',
     tab: 'Team',
     title: 'One Founder, One Orchestrator, Many Experts',
-    hint: 'One direction, split between the teams that own it',
+    hint: 'Request, brief, teams in parallel, one checked result',
     duration: 11400,
     beats: [
-      { at: 0, readout: 'You give one direction, in plain words' },
-      { at: 2000, readout: 'Your main session splits it between your teams' },
-      { at: 4200, readout: 'Design and copy start on their part' },
-      { at: 6400, readout: 'Billing and back end work from their own rules and log' },
-      { at: 8600, readout: 'The price itself is yours: it goes to your queue' },
+      { at: 0, readout: 'You give one direction to your orchestrator' },
+      { at: 2000, readout: 'It writes a brief and opens one session per team' },
+      { at: 4200, readout: 'The teams work side by side; the price waits for you' },
+      { at: 6400, readout: 'Deliveries merged and checked against the brief' },
+      { at: 8600, readout: 'Each team keeps what it learned' },
     ],
     alt:
-      'You ask for a yearly plan on the pricing page. Your main session, the orchestrator, splits it between your design, copy, billing and back end teams, and the Teams place of the Agency pane counts a new mission for each. Each team works from its own rules and log. The yearly price is reserved to you, so it goes to your queue instead of to a team.',
+      'You ask your orchestrator, your main session, for a yearly plan on the pricing page. It writes a brief with only the context that matters and opens one session per part, for your design, copy, billing and back end teams; the In Progress place of the Agency pane shows the four side by side. The yearly price is reserved to you, so it goes to your queue. The orchestrator merges the four deliveries, checks them against the brief and brings you one pull request to review. Then each team writes what it learned into its own rules and log.',
     section: { id: 'team', title: 'the team' },
   },
   {

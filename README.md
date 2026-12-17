@@ -8,17 +8,19 @@
   <a href="https://agency-framework.vercel.app">Website</a> · <a href="https://agency-framework.vercel.app/research">Research</a> · <a href="#install">Install</a> · <a href="#ready-for-base">Ready for Base</a> · <a href="#limits">Limits</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-One founder, one orchestrator, many expert agents on your computer, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
+One founder, one orchestrator, and your own swarm agent team on your computer: many expert agents, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
 
 Agency is open source under the MIT license. Read the code, fork it, make it yours.
 
 ## 01. One Founder, One Orchestrator, Many Experts
 
-You set the direction. Your main Claude Code session becomes your chief of staff: it plans the work and hands each piece to the team that owns it. Every team is an agent with a harness of its own.
+You set the direction; your own swarm agent team does the work. You talk to one conversation, your orchestrator, and every conversation keeps a short context. Each request goes around the same loop.
 
-- **Its own memory.** Rules it applies and a log of what it learned, in its own folder, reread at the start of every run.
-- **One expertise.** Design, copy, billing, back end: a team owns one field, and the others ask it about that field.
-- **Its guardrails.** Money, legal, pricing, releases and anything irreversible stay yours, whatever a team has learned.
+1. **Your request.** You say what you want, in plain words, to your main Claude Code session: your orchestrator and chief of staff.
+2. **One brief.** It pulls only the context that matters, turns your request into a brief and splits it between the teams that own each part.
+3. **Teams in parallel.** Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers. Money, legal, pricing, releases and anything irreversible stay yours.
+4. **Merged and checked.** The orchestrator brings the deliveries back, merges them and checks them against the brief before you see the result.
+5. **Each team keeps it.** Every team writes what it learned into its own rules and log, so less needs saying next time. The whole harness and each team's own grow sharper, and so does what one founder can ship.
 
 ## 02. Agents That Ask Each Other First
 
@@ -33,7 +35,7 @@ For example: an agent writing the e-mail for a failed payment needs its exact wo
 
 ## 03. Governance, Built In
 
-Agents meet questions nobody wrote down, and teams disagree. Agency settles both the same way: with evidence first, then with the team that knows, then with your chief of staff, and only then with you.
+Agents meet questions nobody wrote down, and teams disagree. Your swarm settles both the same way: with evidence first, then with the team that knows, then with your chief of staff, and only then with you.
 
 - **The unknown.** A question of fact is settled with a file, a record, a test or a measure before it ever reaches you. Your queue holds decisions, not lookups.
 - **The conflict.** When an expert or a measured number contradicts one of your rules, you hear it in one line before the rule applies. A real measurement beats a taste.
@@ -70,7 +72,7 @@ Once per machine, in Claude Code, add the Agency pane: `/plugin install agency -
 
 **2. It asks a few questions.** The first session asks for your North Star, the one outcome that says your product works, and proposes the teams it would start with from your code. You keep them, or change them.
 
-**3. Use it. It gets better.** Work as you always do. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
+**3. Use it. It gets better.** Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
 
 ```sh
 git add .agency .claude .gitattributes && git commit -m "Agency"
@@ -91,7 +93,7 @@ Each part of Agency stands on research older than agents: active learning, mixed
 
 ## Ready for Base
 
-The Last Harness, Ready for Base: the same harness, already set up to build on Base. Ten teams, Base Sepolia first, and mainnet, keys and funds always yours. See [the page](https://agency-framework.vercel.app/base.html) and [variants/base](variants/base).
+The Last Harness, Ready for Base: the same harness, already set up to build on Base. Your own swarm of ten teams, Base Sepolia first, and mainnet, keys and funds always yours. See [the page](https://agency-framework.vercel.app/base.html) and [variants/base](variants/base).
 
 ```sh
 cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your name"
