@@ -81,6 +81,7 @@ try:
 except ImportError:  # Windows
     sys.stderr.write("Agency runs on macOS and Linux (it locks files with fcntl). Windows is not supported; WSL is untested.\n")
     raise SystemExit(2)
+import calendar
 import glob
 import hashlib
 import json
@@ -1831,7 +1832,7 @@ def permit(root, cfg, cmd):
         by = fold(events(qpath, QID), cfg)
         said = flat(cmd)
         yes = [x for x in by.values() if x["domain"] == "production" and x["state"] == "answered" and x["auto"] == "right"
-               and x["how"] in COUNTED and lets(x, said)]
+               and (x["how"] in COUNTED or x["how"] == "chat") and lets(x, said)]
         if not yes:
             return ""
         x = max(yes, key=lambda x: x["tsAnswer"])
@@ -1927,6 +1928,62 @@ def teams_named(brief_text, teams):
     return [t for t in teams if re.search(r"(^|[^\w-])%s($|[^\w-])" % re.escape(t), brief_text)]
 
 
+# A yes the owner types themselves in the conversation counts like a click for a production question: the session
+# records it with `answer <id> "Yes" --via chat`, and the guard lets that through only when the session's own transcript
+# holds a message the owner typed after the question that says yes. Injected text (system reminders, a plugin's or
+# another session's message, a task notification) never counts.
+CHAT_ANSWER = re.compile(r"agency\.py\s+answer\s+(q\d+)\b.*--via[=\s]+chat\b", re.S)
+TYPED_YES = re.compile(r"^(yes|yep|yeah|oui|ok|okay|go ahead|lgtm|approved)\b")
+NOT_YES = re.compile(r"\b(not|no|don t|wait|later|hold|stop)\b")
+NOT_TYPED = re.compile(r"^(the \S+ plugin sent a message|another claude session sent a message|\[system notification|"
+                       r"this is an automated)", re.I)
+
+
+def typed_yes_since(path, since):
+    """Whether the owner typed a yes in this transcript at or after `since` (epoch seconds)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            rows = f.readlines()[-4000:]
+    except (OSError, TypeError):
+        return False
+    has_origin = any('"origin"' in r for r in rows)
+    for row in rows:
+        try:
+            e = json.loads(row)
+        except ValueError:
+            continue
+        if not isinstance(e, dict) or e.get("type") != "user":
+            continue
+        text = human_text(e, has_origin)
+        if not text or NOT_TYPED.match(text):
+            continue
+        try:
+            when = calendar.timegm(time.strptime(str(e.get("timestamp", ""))[:19], "%Y-%m-%dT%H:%M:%S"))
+        except ValueError:
+            continue
+        said = flat(text)
+        if when >= since - 5 and TYPED_YES.match(said) and not NOT_YES.search(said):
+            return True
+    return False
+
+
+def chat_yes_held(root, cfg, cmd, transcript):
+    """The refusal of a production answer relayed from the conversation that the owner did not type, or ""."""
+    m = CHAT_ANSWER.search(cmd)
+    if not m:
+        return ""
+    qpath = os.path.join(common_dir(root), QUEUE_FILE)
+    with Lock(qpath):
+        x = fold(events(qpath, QID), cfg).get(m.group(1))
+    if not x or x["domain"] != "production" or x["state"] != "open":
+        return ""
+    if typed_yes_since(transcript, x["ts"]):
+        return ""
+    return ("Agency: %s is a production question; a yes from the conversation is recorded only when %s typed it "
+            "themselves in this conversation, after the question, and the guard does not find it there. Otherwise "
+            "their click in the panel. Refused." % (m.group(1), cfg["owner"]))
+
+
 def held(o, cmd):
     """The guard's refusal of a release without a yes, with the exact question that would let it run once."""
     said = " ".join(cmd.split())
@@ -1934,7 +1991,8 @@ def held(o, cmd):
         return ("Agency: a release command runs after %s's yes to a production question that carries it, and this one "
                 "is too long to carry (%d characters, %d at most): shorten it (a script, a variable), or %s runs it "
                 "themselves. Refused." % (o, len(said), MAX_COMMAND, o))
-    return ("Agency: a release command runs after %s's yes, clicked by them, to a production question that carries "
+    return ("Agency: a release command runs after %s's yes (clicked by them, or typed by them in this conversation and "
+            "recorded with answer <id> \"Yes\" --via chat), to a production question that carries "
             "this exact command beside it: python3 %s ask production \"<what changes for %s, in plain words, without "
             "a pull request number or a command>\" --predict \"Yes\" --choice \"Not now\" --command \"%s\" "
             "[--command \"<another step>\"] [--until HH:MM] (at most %d commands, each run once, until that time, at "
@@ -1966,6 +2024,10 @@ def guard(root, data, on=True):
         if re.search(r"\.claude/settings[^/\s]*\.json", rest) and WRITE_OPS.search(rest):
             return ("Agency: .claude/settings.json carries Agency's hooks; change it with the Edit tool, keeping them. "
                     "Refused.")
+        if on:
+            chat = chat_yes_held(root, cfg, cmd, data.get("transcript_path"))
+            if chat:
+                return chat
         if on and release_command(root, cfg, cmd):
             got = "" if data.get("trial") is True else permit(root, cfg, cmd)
             if not got:
@@ -2562,7 +2624,7 @@ def project_cmd(root, cfg, args, opts):
                 up["updated"] = t
             said = "%s: open, %d step(s)%s." % (ident, len(steps), ", lot of %s" % parent if parent else "")
         else:
-            p = find_project(d, rest[0])
+            p = find_project(d, rest[0], open_only=cmd != "done")
         if cmd == "step":
             n, state = rest[1], rest[2]
             if not n.isdigit() or not 1 <= int(n) <= len(p["steps"]):
@@ -2596,6 +2658,15 @@ def project_cmd(root, cfg, args, opts):
                 news = check_text(news, "the news", cfg, "the projects")
                 p["news"] = news[:160]
             said = "%s: step %s is %s." % (p["id"], n, state)
+            # Every step done, the release included, in the project and its lots: the card is finished, without waiting
+            # for a session to say so (the one that shipped may not be the one that opened it).
+            top = find_project(d, p["parent"], open_only=False) if p.get("parent") else p
+            group = [top] + lots_of(d, top)
+            if not top.get("finished") and all(e["state"] == "done" for x in group for e in x["steps"]) and any(
+                    e["kind"] == "ship" for x in group for e in x["steps"]):
+                for x in group:
+                    x["finished"] = t
+                said += " Every step is done, the release included: %s is finished." % top["id"]
         elif cmd == "point":
             # Before the release when it is still to come: a thing not to forget is done before shipping.
             at = len(p["steps"])
@@ -2606,8 +2677,12 @@ def project_cmd(root, cfg, args, opts):
             p["steps"].insert(at, e)
             said = "%s: one more thing not to forget, step %d." % (p["id"], at + 1)
         elif cmd == "done":
+            # Done on a lot finishes its project when everything there is done; otherwise the refusal says what remains.
             if p.get("parent"):
-                raise Refused("Refused: %s is a lot of %s; done is said of the project." % (p["id"], p["parent"]))
+                p = find_project(d, p["parent"], open_only=False)
+            if p.get("finished"):
+                print("%s: already finished." % p["id"])
+                return 0
             group = [p] + lots_of(d, p)
             left = [e["title"] for x in group for e in x["steps"] if e["state"] != "done"]
             if left:
