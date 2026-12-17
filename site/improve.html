@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Improve Agency Together: a harness that is never finished</title>
+<meta name="description" content="Fix something in your own Agency that would help others, and propose it. Anyone can try it the same day in a copy of their project. What proves itself becomes the default, and reaches every install with each brain left as it is.">
+<link rel="stylesheet" href="design/tokens.css">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="improve.css">
+</head>
+<body class="improve">
+<header class="pagehead">
+<div class="in">
+  <nav class="nav" aria-label="Sections">
+    <ul><li><a href="index.html">Agency</a></li></ul>
+    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="base.html">Base Disk</a></li><li><a href="research">Research</a></li><li><a href="improve" aria-current="page">Improve</a></li></ul>
+    <ul><li><a class="solid" href="index.html#install">Install</a></li></ul>
+  </nav>
+  <p class="kicker">Agency · Improve It Together</p>
+  <h1>The Last Harness Is Never the Last Version</h1>
+  <p class="sub">You will fix things in your own Agency, because something annoyed you once too often. When the fix would help others, propose it. Anyone can try it the same day. What proves itself becomes the default for everyone, and reaches every install with each brain left as it is.</p>
+</div>
+</header>
+
+<main>
+<section class="wide sec-gap" aria-labelledby="loop">
+  <h2 id="loop" data-k="Loop">Four Steps, From Your Fix to Everyone's Default</h2>
+  <ol class="steps">
+    <li><span class="sn">01</span><b>Propose</b><span>Say what goes wrong, who it hurts and how to see it happen.</span></li>
+    <li><span class="sn">02</span><b>Try</b><span>Anyone runs it in a copy of their project. Delete the copy to step back.</span></li>
+    <li><span class="sn">03</span><b>Prove</b><span>People who tried it say whether they kept it, and why.</span></li>
+    <li><span class="sn">04</span><b>Default</b><span>Once it clears the bar, it ships to everyone.</span></li>
+  </ol>
+</section>
+
+<section class="wide band" aria-labelledby="propose">
+  <h2 id="propose" data-k="Propose">Propose: Start From the Problem</h2>
+  <div class="two">
+    <div>
+      <p class="lead">A proposal starts as an issue, before any code: what goes wrong, who it hurts, and the steps that make it happen on a sample project. If you already changed your harness, add the branch or the disk to try.</p>
+      <p>Issues are public. Your brain, your queue and your product stay out of them: describe the rule in a sentence, reproduce on a sample project, never paste the file.</p>
+      <p><a class="btn p" href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a proposal</a></p>
+    </div>
+    <figure class="win"><div class="tb"><span>an example proposal</span><span>issue</span></div>
+<dl class="pane kv">
+  <dt>Problem</dt><dd>The chief of staff asks again a question I already answered in the conversation.</dd>
+  <dt>Who</dt><dd>Anyone who answers in the chat instead of the queue.</dd>
+  <dt>To see it</dt><dd>1. Answer q3 in the chat. 2. Start a new session. 3. q3 is asked again.</dd>
+  <dt>To try</dt><dd>github.com/you/agency, branch chat-answers</dd>
+</dl></figure>
+  </div>
+</section>
+
+<section class="wide sec-gap" aria-labelledby="try">
+  <h2 id="try" data-k="Try">Try It the Same Day, in a Copy</h2>
+  <p class="lead">Nobody waits for a merge to benefit. Every trial runs in a copy of your project, so your real one never moves. Commit first: the copy starts from your last commit, brain included. To step back, delete the copy.</p>
+  <div class="two">
+    <div>
+      <h3>A change to the harness: a branch</h3>
+      <figure class="win"><div class="tb"><span>try a branch</span><span>your own terminal</span></div>
+<pre class="pane">git clone your-product ~/trial
+git clone -b chat-answers https://github.com/you/agency ~/agency-trial
+<span class="c"># read what it changes before it runs</span>
+git -C ~/agency-trial fetch https://github.com/Antoniflow/agency main
+git -C ~/agency-trial diff FETCH_HEAD -- agency.py template/
+cd ~/trial &amp;&amp; python3 ~/agency-trial/agency.py init</pre></figure>
+    </div>
+    <div>
+      <h3>Taste, teams and rules: a disk</h3>
+      <figure class="win"><div class="tb"><span>try a disk</span><span>in the copy too</span></div>
+<pre class="pane">cd ~/trial
+<span class="c"># shows everything it would add, adds nothing</span>
+python3 .agency/agency.py disk insert ../their-disk
+python3 .agency/agency.py disk insert ../their-disk --yes</pre></figure>
+    </div>
+  </div>
+  <p class="note">A branch is someone else's code. Once installed, it runs at every session start, every message and every tool call in that copy. A disk runs no code, but its teams tell agents what to do. Read both before you try them.</p>
+</section>
+
+<section class="wide band" aria-labelledby="prove">
+  <h2 id="prove" data-k="Prove">Prove It: A Trial Counts More Than a Vote</h2>
+  <div class="two">
+    <div>
+      <p class="lead">A thumbs up on the issue means worth trying. What moves a proposal forward is a trial report on the issue: the commit you tried, how many days, kept or removed, and why.</p>
+      <p>A report that something broke counts when it names the commit and the steps to see it.</p>
+    </div>
+    <figure class="win"><div class="tb"><span>an example trial report</span><span>comment</span></div>
+<dl class="pane kv">
+  <dt>Tried</dt><dd>commit 3f2a91c, 9 days, on a Next.js app</dd>
+  <dt>Result</dt><dd>kept</dd>
+  <dt>Why</dt><dd>four questions I had answered in the chat were not asked again</dd>
+  <dt>Broke</dt><dd>nothing</dd>
+</dl></figure>
+  </div>
+</section>
+
+<section class="wide sec-gap" aria-labelledby="default">
+  <h2 id="default" data-k="Default">The Bar to Become the Default</h2>
+  <p class="lead">The maintainer sorts each proposal into one of two tracks.</p>
+  <div class="two">
+    <div class="card bar">
+      <span class="sec">track 1</span><b class="md">A fix</b>
+      <p>A bug, or a guard that lets through what it should stop.</p>
+      <ul>
+        <li>comes with a test that fails before and passes after;</li>
+        <li>every test passes.</li>
+      </ul>
+    </div>
+    <div class="card bar">
+      <span class="sec">track 2</span><b class="md">A change of behaviour</b>
+      <p>Anything that changes what Agency does or asks, and anything that touches the guard, the hooks, the install or the brain's format.</p>
+      <ul>
+        <li>everything a fix needs;</li>
+        <li>three people other than its author tried it for at least a week and kept it;</li>
+        <li>no breakage that someone can reproduce.</li>
+      </ul>
+    </div>
+  </div>
+  <p>On both tracks the charter is never weakened and the maintainer has the last word. Until enough people try proposals, the maintainer can merge a change of behaviour with the reason written in its pull request.</p>
+  <p>Once merged, it reaches you when you upgrade, in your own terminal:</p>
+  <figure class="win"><div class="tb"><span>upgrade</span><span>keeps your brain</span></div>
+<pre class="pane">git -C ~/.agency pull
+cd your-product &amp;&amp; python3 ~/.agency/agency.py init</pre></figure>
+</section>
+
+<section class="wide band ink" aria-labelledby="never">
+  <h2 id="never" data-k="Charter">What No Proposal Can Change</h2>
+  <ul class="domains" aria-label="Reserved domains"><li>money</li><li>legal</li><li>pricing</li><li>production</li><li>irreversible</li></ul>
+  <ul class="plain">
+    <li>Reserved domains never unlock, however good a proposal is.</li>
+    <li>Nothing in your brain leaves your machine.</li>
+    <li>A proposal can make the guard stricter. Loosening it takes a written reason and the maintainer's yes.</li>
+  </ul>
+</section>
+
+<section class="wide sec-gap" aria-labelledby="limits">
+  <h2 id="limits" data-k="Limits">What an Upgrade Does Not Reach Yet</h2>
+  <p>An upgrade replaces the harness and its charter. A file it once added to your project, such as the chief of staff, is kept as it is, with your changes. A proposal that improves one of those files shows in a new install, not in yours or in a trial copy. To take it, compare your file with the one in <code>~/.agency/template</code>.</p>
+</section>
+</main>
+
+<footer><div class="in">
+  <p class="big">The Last Harness Is Never the Last Version</p>
+  <p class="motto">Your fix, everyone's harness.</p>
+  <p class="foot-links"><a href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a proposal</a> · <a href="https://github.com/Antoniflow/agency/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="index.html">Agency</a></p>
+</div></footer>
+</body>
+</html>

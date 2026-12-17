@@ -271,7 +271,7 @@ Agency is meant to be forked. A fork that declares itself is listed next to the 
 2. Edit [`variant.json`](variant.json): `"kind": "variant"`, its name, a one-line tagline, up to five lines on what it changes, and whether it keeps the guardrails.
 3. Add the topic `agency-variant` to your repository.
 
-Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone start as a proposal: anyone can try it in a copy of their project, and what proves itself becomes the default ([how a proposal is tried and decided](https://agency-framework.vercel.app/improve)). The paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 A variant can also live in this repository with its own installer. The first is [The Last Harness, Ready for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
 

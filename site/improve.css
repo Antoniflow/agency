@@ -1,0 +1,38 @@
+/* Improve Agency Together: the page's own layout, on top of page.css. */
+.improve .band { --bg: var(--ground); padding-block: 70px 100px; }
+.improve .band.ink { --bg: var(--ground-ink); color: var(--paper); }
+.improve .band.ink h2, .improve .band.ink p, .improve .band.ink li { color: var(--paper); }
+.improve .band.ink h2::before { border-color: var(--paper); color: var(--paper); }
+.improve .sec-gap { padding-block: 70px 40px; }
+.improve h2 { margin-top: 0; }
+.improve h3 { font-size: 24px; margin: 10px 0 10px; }
+.improve p { max-width: 720px; }
+.improve .lead { margin-top: 0; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+
+.steps { list-style: none; padding: 0; margin: 30px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.steps li { border: 1px solid var(--ink); background: var(--paper); padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.steps .sn { font: 400 22px/1 var(--terminal); color: var(--ink); }
+.steps b { font: 500 28px/1 var(--grotesk); }
+.steps li > span:last-child { font-size: 15px; line-height: 1.4; }
+.steps li:last-child { background: var(--ground-2); }
+@media (max-width: 860px) { .steps { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+.improve .win { margin: 0 0 14px; }
+.improve .win pre.pane { white-space: pre-wrap; overflow-wrap: anywhere; font: 400 14px/1.5 var(--mono); color: var(--ink); }
+.improve .win pre.pane b { color: var(--ink); font-weight: 600; }
+.improve .win pre.pane .c { color: var(--gray-60, #666); }
+
+.card.bar { padding: 16px 18px; gap: 8px; }
+.card.bar p { margin: 0; }
+.card.bar ul { margin: 4px 0 0; padding-left: 18px; }
+
+.domains { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 20px 0 30px; }
+.domains li { font: 400 20px/1 var(--terminal); padding: 6px 10px; background: var(--paper); color: var(--ink) !important; border: 1px solid var(--paper); }
+
+.improve dl.kv { margin: 3px; padding: 14px 16px; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; font: 400 14px/1.5 var(--mono); color: var(--ink); }
+.improve dl.kv dt { font-weight: 600; }
+.improve dl.kv dd { margin: 0; }
+@media (max-width: 520px) { .improve dl.kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .improve dl.kv dd { margin-bottom: 8px; } }
