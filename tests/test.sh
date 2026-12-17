@@ -110,7 +110,9 @@ expect 0 "a product code that looks like an IBAN is not one" $A ask copy "Show S
 expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
 expect 2 "no personal domain" $A ask personal "Which flat?" --predict "The first"
 expect 2 "duplicate choices refused" $A ask copy "Which headline?" --predict "A" --choice "a"
-expect 0 "a release question in production" $A ask production "Merge the onboarding branch?" --predict "Yes" --session s1
+expect 2 "a production question without its commands is refused" $A ask production "Merge the onboarding branch?" --predict "Yes" --session s1
+has "carries its exact commands" "the refusal says the commands go with it, so the owner is not asked twice"
+expect 0 "a release question in production" $A ask production "Put the onboarding live?" --predict "Yes" --command "gh pr merge 2 --squash" --session s1
 has "rank: reserved" "production is reserved"
 
 # Wordings: what decide refuses under any domain, and ordinary product questions it lets through.
@@ -186,6 +188,14 @@ decide_ok() { # decide_ok <domain> <question>: when the draw makes it an audit, 
   return 1
 }
 decide_ok copy "Button label for signup?" && ok || ko "copy decides alone: $OUT"
+grep -q '| self | decided |' .agency/predictions.md && ko "a decision wrote the ledger before journal" || ok
+expect 0 "journal writes what the queue owes the ledger" $A journal
+has "line(s) added" "journal says what it added"
+expect 0 "journal twice" $A journal
+has "nothing to add" "journal is idempotent"
+grep '^- ' .agency/predictions.md | tail -1 >> .agency/predictions.md  # the same line, left twice by two merged branches
+expect 0 "journal after a merge" $A journal
+has "1 duplicate(s) removed" "journal keeps the first copy of a line written twice"
 grep -q '| self | decided | q[0-9]*$' .agency/predictions.md && ok || ko "a self line is written with its id"
 expect 0 "domains" $A domains
 has "copy             EARNED" "copy shows as earned"
@@ -211,6 +221,8 @@ has "Actually keep a small image" "the turn hook delivers the answer"
 OUT="$(echo '{"session_id":"s2"}' | $A hook turn)"
 [ -z "$OUT" ] && ok || ko "an answer is delivered once: $OUT"
 expect 0 "free answer scored wrong" $A score "$q" --verdict wrong
+grep -q "Actually keep a small image" .agency/predictions.md && ko "score wrote the tracked ledger" || ok
+has "next \`journal\`" "score says the line comes with journal"
 earn tone && ok || ko "tone is earned"
 expect 0 "ask tone" $A ask tone "Exclamation marks in errors?" --predict "No" --session s2
 q="$(echo "$OUT" | head -1)"
@@ -220,6 +232,7 @@ has "waits to be judged" "the refusal names the unjudged answer"
 $A score "$q" --verdict wrong >/dev/null
 expect 2 "a free answer judged wrong resets the domain" $A decide tone "Tone of the 404 page?" --decision "Plain" --undo "Old text" --session s2
 has "streak of 0" "the judged wrong reset the streak"
+$A journal >/dev/null
 grep -Eq '\| judged( blind)? \| q[0-9]+$' .agency/predictions.md && ok || ko "a judged answer is tagged in the ledger"
 
 # Stats: production apart, channels, and the baselines read from the queue.
@@ -249,6 +262,7 @@ for i in 1 2 3 4 5 6 7; do
 done
 expect 2 "seven rights from scripts, an agent's pty and the chat earn nothing" $A decide ui "Corner radius of cards?" --decision "8px" --undo "4px"
 has "streak of 0 out of 5 counted answers" "the refusal says why"
+$A journal >/dev/null
 grep -q '| script | q[0-9]*$' .agency/predictions.md && ok || ko "a script answer is tagged in the ledger"
 grep -q '| chat | q[0-9]*$' .agency/predictions.md && ok || ko "a chat answer is tagged in the ledger"
 expect 2 "--via panel is not a command-line channel" $A answer q1 "Yes" --via panel
@@ -283,11 +297,13 @@ term $A answer "$AUD" "Keep the old label" --via review >/dev/null
 expect 2 "an audit answered in other words is not judged by the session" $A score "$AUD" --verdict right
 $A score "$AUD" >/dev/null
 expect 2 "a wrong audit resets the domain" $A decide labels "Label of the last button?" --decision "Save" --undo "Old"
+$A journal >/dev/null
 grep -q 'audit | q[0-9]*$' .agency/predictions.md && ok || ko "an audit is tagged in the ledger"
 
 # About one question in five is asked blind.
 $A queue --json | python3 -c 'import json,sys; b=[i for i in json.load(sys.stdin)["items"] if i.get("blind")]; assert b, "no blind question"' && ok || ko "some questions are asked blind"
 agent $A queue --json | python3 -c 'import json,sys; b=[i for i in json.load(sys.stdin)["items"] if i["state"]=="open" and i.get("blind") is not None]; assert not b, b' && ok || ko "the agent does not see which open questions are blind"
+$A journal >/dev/null
 grep -q ' blind | q[0-9]*$' .agency/predictions.md && ok || ko "a blind answer is tagged in the ledger"
 
 # The guard: Claude Code runs it before the agent's tool calls.
@@ -352,12 +368,13 @@ expect 2 "--until without a command is refused" $A ask production "Put it live t
 expect 2 "the same command twice is refused" $A ask production "Put it live tonight?" --predict "Yes" --command "gh pr merge 3" --command "gh  pr merge 3"
 expect 0 "the owner is asked in plain words" $A ask production "Put the onboarding live for every new user?" --predict "Yes" --choice "Not now" --command "gh pr merge 3 --squash" --session s5
 pid="$(echo "$OUT" | head -1)"
-$A queue | grep -qF '    commands, once each, within 60 minutes of the yes: "gh pr merge 3 --squash"' && ok || ko "the queue shows the sessions the command beside the question: $($A queue)"
+$A queue | grep -qF '    commands, within 60 minutes of the yes: "gh pr merge 3 --squash"' && ok || ko "the queue shows the sessions the command beside the question: $($A queue)"
 $A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["question"]=="Put the onboarding live for every new user?" and x["commands"]==["gh pr merge 3 --squash"], x' "$pid" && ok || ko "the question stays in plain words, the command in its own field"
 guard 2 "no release before the yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review
 guard 0 "the merge runs on the owner's yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-guard 2 "one yes, one run of each command" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
+guard 0 "a blocked or failed attempt does not use the yes up" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
+AGENCY_NOW=$(( $(date +%s) + 3700 )) guard 2 "the yes ends after its hour" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 expect 0 "a longer command asked" $A ask production "Put the billing page live?" --predict "Yes" --choice "Not now" --command "gh pr merge 7 --squash --delete-branch" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to a long command does not permit a shorter piece of it" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7"}}'
@@ -369,9 +386,10 @@ TZ=UTC AGENCY_NOW=$N expect 2 "--until more than 12 hours ahead is refused" $A a
 TZ=UTC AGENCY_NOW=$N expect 2 "--until that is not a time is refused" $A ask production "Ship tonight's changes?" --predict "Yes" --command "gh pr merge 8" --until 2am
 TZ=UTC AGENCY_NOW=$N expect 0 "one question, several commands, until 02:00" $A ask production "Ship tonight's onboarding and billing changes?" --predict "Yes" --command "gh pr merge 8" --command "gh pr merge 9" --until 02:00 --session s5
 pre="$(echo "$OUT" | head -1)"
-TZ=UTC AGENCY_NOW=$N $A queue | grep -qF 'commands, once each, until 02:00: "gh pr merge 8" ; "gh pr merge 9"' && ok || ko "the queue shows the list and the time"
+TZ=UTC AGENCY_NOW=$N $A queue | grep -qF 'commands, until 02:00: "gh pr merge 8" ; "gh pr merge 9"' && ok || ko "the queue shows the list and the time"
 TZ=UTC AGENCY_NOW=$((N + 60)) term $A answer "$pre" "Yes" --via review >/dev/null
 TZ=UTC AGENCY_NOW=$((N + 3600)) guard 0 "the first listed command runs" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 8"}}'
+TZ=UTC AGENCY_NOW=$((N + 3650)) guard 0 "and runs again before 02:00 if the first try was blocked" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 8"}}'
 TZ=UTC AGENCY_NOW=$((N + 3700)) guard 2 "a command off the list does not" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 10"}}'
 TZ=UTC AGENCY_NOW=$((N + 7300)) guard 2 "the second, after 02:00, does not" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 9"}}'
 TZ=UTC AGENCY_NOW=$N expect 0 "another pre-approval" $A ask production "Ship the settings page tonight?" --predict "Yes" --command "gh pr merge 11" --command "gh pr merge 12" --until 02:00 --session s5
@@ -385,9 +403,6 @@ expect 0 "an older question that quotes its command" $A ask production "Run gh p
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 0 "still permits it once" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 13 --squash"}}'
 guard 2 "and once only" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 13 --squash"}}'
-expect 0 "a question without a command" $A ask production "Publish v2 now?" --predict "Yes" --session s5
-term $A answer "$(echo "$OUT" | head -1)" "Yes" --via chat >/dev/null
-guard 2 "a yes to a question that carries no command permits nothing" '{"tool_name":"Bash","tool_input":{"command":"npm publish"}}'
 # A yes the owner types in the conversation counts like a click, once the guard finds it in the session's transcript,
 # typed after the question; injected text (a reminder, a plugin's or another session's message) never counts.
 talk() { local f=$1; shift; python3 -c 'import json,sys,time
@@ -409,7 +424,7 @@ talk "$T/yes.jsonl" "<system-reminder>context</system-reminder> yes go ahead"
 guard 0 "the yes the owner typed is recorded" "$(chat_answer "$cq" "$T/yes.jsonl")"
 agent $A answer "$cq" "Yes" --via chat --session s5 >/dev/null
 guard 0 "the merge runs on the owner's typed yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 21 --squash"}}'
-guard 2 "once" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 21 --squash"}}'
+guard 2 "and that command only" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 22 --squash"}}'
 expect 0 "a question outside production" $A ask copy "Shorter welcome line?" --predict "Yes" --session s5
 guard 0 "a chat answer outside production needs no transcript" "$(chat_answer "$(echo "$OUT" | head -1)" "$T/none.jsonl")"
 rm -rf "$T"

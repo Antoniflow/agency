@@ -248,12 +248,12 @@ function progress(f: Frame, s: Snapshot) {
 
 // ---------------------------------------------------------------- To decide
 
-// A production yes lets exact commands run once each: said in plain words, the commands stay with the agent.
+// A production yes lets exact commands run until it ends: said in plain words, the commands stay with the agent.
 function letsThrough(x: Item): string {
   const n = x.commands?.length ?? 0
   if (!n) return ''
   const until = x.until ? `until ${new Date(x.until * 1000).toTimeString().slice(0, 5)}` : 'for an hour'
-  return ` Your yes lets the agent run ${n === 1 ? 'this step' : `these ${n} steps`} once, ${until}.`
+  return ` Your yes lets the agent run ${n === 1 ? 'this step' : `these ${n} steps`}, ${until}.`
 }
 
 function question(f: Frame, s: Snapshot, x: Item) {

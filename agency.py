@@ -15,12 +15,13 @@ Setup
 
 The decision queue (everything that waits for the owner, in one place)
   ask <domain> "<question>" --predict "<answer>" [--choice "<other>"]... [--evidence <https or path>] [--blocking]
-      [--command "<exact release command>"]... [--until HH:MM]   production only: the yes lets each command run once
+      [--command "<exact release command>"]... [--until HH:MM]   production only: the yes lets these commands run
   decide <domain> "<question>" --decision "<what was done>" --undo "<how to undo it>"   only in an earned domain
   answer <id> "<the owner's words>" --via review|chat
   undo <id> --via review|chat                            the owner undoes a decision taken alone
   withdraw <id>                                          a question that became useless
-  score <id> [--verdict right|wrong]                     write the prediction line in .agency/predictions.md
+  score <id> [--verdict right|wrong]                     keep the prediction's verdict in the queue
+  journal                                                write the lines the queue owes .agency/predictions.md
   queue [--json]                                         open questions, blocking first
   review                                                 the owner answers the queue in the terminal
   panel [--port <n>] [--no-open] [--transcripts <dir>]   the owner's panel in the browser, on this machine only
@@ -136,7 +137,7 @@ COUNTED = ("panel", "terminal")
 # question, once per yes.
 PERMIT_MINUTES = 60
 # A production question carries the release commands its yes lets through beside its text, never inside it: the owner
-# reads what changes for them, in plain words; the guard reads the exact commands. At most MAX_COMMANDS, each run once,
+# reads what changes for them, in plain words; the guard reads the exact commands. At most MAX_COMMANDS, let through
 # until the time given with --until (at most MAX_UNTIL_HOURS ahead), or PERMIT_MINUTES after the yes without one.
 MAX_COMMANDS = 6
 MAX_COMMAND = 400
@@ -768,6 +769,11 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
     domain = check_domain(domain, cfg)
     question = clean(question, "the question", MAX_QUESTION, cfg)
     commands, until = check_commands(list(commands), until, domain, question)
+    # A production question always carries its exact commands: without them the owner's yes lets nothing through and
+    # they are asked a second time.
+    if domain == "production" and not commands and not quoted(question):
+        raise Refused("Refused: a production question carries its exact commands (--command \"<command>\", "
+                      "[--until HH:MM]), or the owner's yes lets nothing through. Nothing written.")
     if RELEASE.search(said_of(question)) and domain not in cfg["reserved"]:
         raise Refused("Refused: a question about merging or releasing is asked in a domain reserved to the owner "
                       "(production). Nothing written.")
@@ -803,7 +809,7 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
         print("In the queue, rank: %s." % RANKS[0 if blocking else 1 if domain in cfg["reserved"] else 2])
         if commands:
             print("Its yes lets %s, %s." % (
-                "this command run once" if len(commands) == 1 else "these %d commands run once each" % len(commands),
+                "this command run" if len(commands) == 1 else "these %d commands run" % len(commands),
                 "until %s" % time.strftime("%H:%M", time.localtime(until)) if until else
                 "within %d minutes of the yes" % PERMIT_MINUTES))
     return evt["id"]
@@ -869,10 +875,9 @@ def q_decide(root, cfg, qpath, domain, question, decision, evidence, session, un
         evt = base_event(root, "decision", domain, question, decision, evidence, session, evts)
         evt["undo"] = undo
         append(qpath, evt)
-    wrote = write_prediction(root, evt["date"], domain, question, decision, "", "self", "decided", evt["id"])
     print(evt["id"])
-    print("Decided for %s, visible and undoable (`undo %s`).%s" % (cfg["owner"], evt["id"], "" if wrote else
-          " No 'self' line written: no prediction ledger in this folder."))
+    print("Decided for %s, visible and undoable (`undo %s`); its ledger line comes with the next `journal`."
+          % (cfg["owner"], evt["id"]))
     return 0
 
 
@@ -935,7 +940,7 @@ def q_undo(qpath, cfg, ident, via):
 def q_withdraw(qpath, cfg, ident):
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
-        if x["state"] == "answered" and x["commands"] and not x["revoked"] and not x["permitted"]:
+        if x["state"] == "answered" and x["commands"] and not x["revoked"]:
             append(qpath, {"t": "withdraw", "id": ident, "ts": now()})
             print("%s: its yes lets no more commands through." % ident)
             return 0
@@ -967,6 +972,8 @@ def q_deliver(qpath, cfg, session, wait=0, quiet=False):
 
 
 def q_score(root, cfg, qpath, ident, verdict):
+    """The verdict is kept in the queue; the ledger tracked by git is written by `journal`, at the chief of staff's
+    pass, in its own pull request: scoring never leaves the work folder dirty, and an answer never costs one more merge."""
     with Lock(qpath):
         x = lookup(fold(events(qpath, QID), cfg), ident)
         if x["state"] not in ("answered", "undone"):
@@ -974,22 +981,55 @@ def q_score(root, cfg, qpath, ident, verdict):
         if x["verdict"] and verdict and verdict != x["verdict"]:
             raise Refused("Refused: %s is already judged '%s' from the owner's click; that verdict does not change."
                           % (ident, x["verdict"]))
-        judged_by_session = not x["verdict"]
         verdict = x["verdict"] or verdict
         if verdict not in ("right", "wrong"):
             raise Refused("Refused: a free answer needs --verdict right or --verdict wrong, judged on the owner's words, "
                           "never on your opinion. Nothing written.")
-        try:
-            actual = '"%s"' % clean(x["answer"], "the answer", MAX_ANSWER, cfg)
-        except Refused:
-            actual = "answer not copied"
-        how = "judged" if judged_by_session and x["type"] == "question" else (x["how"] or "")
-        how = " ".join([how] + [t for t in ("audit", "blind") if x.get(t)]).strip()
-        if not write_prediction(root, x["date"], x["domain"], x["question"], x["predict"], actual, verdict, how, ident):
-            raise Refused("Refused: no prediction ledger (%s) in this folder. Nothing written." % PREDICTIONS)
         if not x["scored"]:
             append(qpath, {"t": "scored", "id": ident, "verdict": verdict, "ts": now()})
-    print("%s: prediction scored %s in %s." % (ident, verdict, PREDICTIONS))
+    print("%s: prediction scored %s in the queue; it enters %s at the next `journal`." % (ident, verdict, PREDICTIONS))
+    return 0
+
+
+def journal_lines(by, cfg):
+    """The lines the queue owes the ledger, in order: "self" for a decision taken alone, then each scored verdict."""
+    for x in sorted(by.values(), key=lambda y: (y["ts"], int(y["id"][1:]))):
+        if x["type"] == "decision":
+            yield (x["date"], x["domain"], x["question"], x["predict"], "", "self", "decided", x["id"])
+        if x["scored"] and x["verdict"] in ("right", "wrong"):
+            try:
+                actual = '"%s"' % clean(x["answer"], "the answer", MAX_ANSWER, cfg)
+            except Refused:
+                actual = "answer not copied"
+            how = "judged" if x["type"] == "question" and not x["auto"] else (x["how"] or "")
+            how = " ".join([how] + [t for t in ("audit", "blind") if x.get(t)]).strip()
+            yield (x["date"], x["domain"], x["question"], x["predict"], actual, x["verdict"], how, x["id"])
+
+
+def q_journal(root, cfg, qpath):
+    path = os.path.join(root, PREDICTIONS)
+    if not os.path.isfile(path):
+        raise Refused("Refused: no prediction ledger (%s) in this folder. Nothing written." % PREDICTIONS)
+    with Lock(qpath):
+        due = list(journal_lines(fold(events(qpath, QID), cfg), cfg))
+    before = read(path).count("\n")
+    for line in due:
+        write_prediction(root, *line)
+    # Two branches that wrote the same line leave it twice after a merge: the first copy stays.
+    lines = read(path).split("\n")
+    seen, kept = set(), []
+    for line in lines:
+        if line.startswith("- ") and line in seen:
+            continue
+        seen.add(line)
+        kept.append(line)
+    twice = len(lines) - len(kept)
+    if twice:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(kept))
+    added = len(kept) - 1 - before + twice
+    said = (["%d line(s) added" % added] if added else []) + (["%d duplicate(s) removed" % twice] if twice else [])
+    print("Journal: %s in %s." % (", ".join(said), PREDICTIONS) if said else "Journal up to date: nothing to add.")
     return 0
 
 
@@ -1010,7 +1050,7 @@ def q_list(qpath, cfg, as_json):
     for x in opened:
         print("%s . %s . %s . %s -> predicted: %s" % (x["id"], x["rank"], x["domain"], x["question"], x["predict"]))
         if x["commands"]:
-            print("    commands, once each, %s: %s" % (
+            print("    commands, %s: %s" % (
                 "until %s" % time.strftime("%H:%M", time.localtime(x["until"])) if x["until"] else
                 "within %d minutes of the yes" % PERMIT_MINUTES, " ; ".join('"%s"' % c for c in x["commands"])))
     return 0
@@ -1817,9 +1857,10 @@ def lets(x, said):
     yet, before its --until time (or PERMIT_MINUTES after the yes without one); or, as written before the list existed,
     the command its text quotes ("Run <command> ?"), within PERMIT_MINUTES."""
     if x["commands"]:
+        # Valid until its end, even after an attempt: a command the permission system refused or that failed does not
+        # use the yes up, so the owner is never asked twice for the same thing.
         end = x["until"] or x["tsAnswer"] + PERMIT_MINUTES * 60
-        return (not x["revoked"] and now() <= end and said in {flat(c) for c in x["commands"]}
-                and said not in x["used"])
+        return not x["revoked"] and now() <= end and said in {flat(c) for c in x["commands"]}
     return not x["permitted"] and now() - x["tsAnswer"] <= PERMIT_MINUTES * 60 and quoted(x["question"]) == said
 
 
@@ -1985,7 +2026,7 @@ def chat_yes_held(root, cfg, cmd, transcript):
 
 
 def held(o, cmd):
-    """The guard's refusal of a release without a yes, with the exact question that would let it run once."""
+    """The guard's refusal of a release without a yes, with the exact question that would let it run."""
     said = " ".join(cmd.split())
     if len(said) > MAX_COMMAND:
         return ("Agency: a release command runs after %s's yes to a production question that carries it, and this one "
@@ -1995,8 +2036,8 @@ def held(o, cmd):
             "recorded with answer <id> \"Yes\" --via chat), to a production question that carries "
             "this exact command beside it: python3 %s ask production \"<what changes for %s, in plain words, without "
             "a pull request number or a command>\" --predict \"Yes\" --choice \"Not now\" --command \"%s\" "
-            "[--command \"<another step>\"] [--until HH:MM] (at most %d commands, each run once, until that time, at "
-            "most %d hours ahead, or %d minutes after the yes). Or %s runs it themselves. Refused."
+            "[--command \"<another step>\"] [--until HH:MM] (at most %d commands, let through until that time, at "
+            "most %d hours ahead, or %d minutes after the yes, even after a blocked attempt). Or %s runs it themselves. Refused."
             % (o, SELF, o, said.replace('"', '\\"'), MAX_COMMANDS, MAX_UNTIL_HOURS, PERMIT_MINUTES, o))
 
 
@@ -3880,7 +3921,7 @@ function letsThrough(x) {
   const n = (x.commands || []).length;
   if (!n) return "";
   const until = x.until ? "until " + new Date(x.until * 1000).toTimeString().slice(0, 5) : "for an hour";
-  return " Your yes lets the agent run " + (n === 1 ? "this step" : "these " + n + " steps") + " once, " + until + ".";
+  return " Your yes lets the agent run " + (n === 1 ? "this step" : "these " + n + " steps") + ", " + until + ".";
 }
 function question(x) {
   const tag = x.blocking ? ["blocking", "Blocks a session"] : x.reserved ? ["reserved", "Reserved to you"] : x.audit ? ["reserved", "Audit"] : ["", "Can wait"];
@@ -4907,7 +4948,7 @@ def main(argv):
         session, via, verdict = take(args, "--session", ""), take(args, "--via", ""), take(args, "--verdict", "")
         wait = take(args, "--wait", "0")
         blocking, as_json = flag(args, "--blocking"), flag(args, "--json")
-        arity = {"ask": 2, "decide": 2, "answer": 2, "undo": 1, "withdraw": 1, "deliver": 0, "score": 1, "queue": 0,
+        arity = {"ask": 2, "decide": 2, "answer": 2, "undo": 1, "withdraw": 1, "deliver": 0, "score": 1, "journal": 0, "queue": 0,
                  "review": 0}
         if cmd not in arity:
             raise Refused("Refused: unknown command '%s'. See python3 %s --help." % (cmd, SELF))
@@ -4934,6 +4975,8 @@ def main(argv):
             return 0
         if cmd == "score":
             return q_score(root, cfg, qpath, args[0], verdict)
+        if cmd == "journal":
+            return q_journal(root, cfg, qpath)
         if cmd == "review":
             return q_review(qpath, cfg)
         return q_list(qpath, cfg, as_json)
