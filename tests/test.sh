@@ -743,6 +743,21 @@ printf '%s\n' '{"hooks": {"PreToolUse": [{"matcher": "Bash|Write|Edit|MultiEdit|
 grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init rewires the old matcher"
 [ "$(grep -c 'hook guard' "$TMP/oldwired/.claude/settings.json")" = 1 ] && ok || ko "one guard, not two"
 
+# A guard narrowed by a branch tried in this project (it saw Bash only): doctor says so, and init puts it back whole.
+python3 - "$TMP/oldwired/.claude/settings.json" <<'PY'
+import json, sys
+p = sys.argv[1]; s = json.load(open(p))
+for g in s["hooks"]["PreToolUse"]:
+    g["matcher"] = "Bash"
+json.dump(s, open(p, "w"), indent=2)
+PY
+OUT="$(cd "$TMP/oldwired" && python3 .agency/agency.py doctor 2>&1)"; [ $? != 0 ] && ok || ko "doctor fails on a narrowed guard"
+has "the guard hook's matcher in .claude/settings.json misses Agent, Edit, MultiEdit, NotebookEdit, Task, Write, mcp__any_tool" "doctor names what the narrowed guard lets through"
+(cd "$TMP/oldwired" && term python3 "$HERE/agency.py" init . >/dev/null 2>&1) && ok || ko "init over a narrowed guard"
+grep -q '"matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.\*"' "$TMP/oldwired/.claude/settings.json" && ok || ko "init puts the narrowed guard back whole"
+OUT="$(cd "$TMP/oldwired" && python3 .agency/agency.py doctor 2>&1)"; lacks_m() { case "$OUT" in *"$1"*) ko "$2" ;; *) ok ;; esac; }
+lacks_m "matcher in .claude/settings.json misses" "doctor is quiet once the guard is whole"
+
 # Disks: a head start as data only. Insert shows everything first and writes only from the owner's terminal; a disk
 # never runs, unlocks, removes or overwrites anything; its brain lines are borrowed: labelled, ranked after the owner's.
 lacks() { case "$OUT" in *"$1"*) ko "$2: output has '$1': $OUT" ;; *) ok ;; esac; }

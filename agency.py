@@ -2179,6 +2179,20 @@ def hook(root, which):
 MATCHERS = {"SessionStart": "startup|clear|compact", "PreToolUse": "Bash|Write|Edit|MultiEdit|NotebookEdit|Agent|Task|mcp__.*"}
 # The guard's matcher before it saw agent spawns: still accepted in settings, and rewired by init.
 OLD_MATCHERS = {"PreToolUse": ("Bash|Write|Edit|MultiEdit|NotebookEdit|mcp__.*",)}
+# What each hook must see. A matcher that misses one of these (a branch tried here once narrowed it, say) is put back.
+MUST_SEE = {"SessionStart": ("startup", "clear", "compact"),
+            "PreToolUse": ("Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Agent", "Task", "mcp__any_tool")}
+
+
+def misses(event, matcher):
+    """What a hook's matcher lets through that it must see: [] when it sees everything."""
+    if matcher in ("", "*"):
+        return []
+    try:
+        pat = re.compile(matcher)
+    except (re.error, TypeError):
+        return list(MUST_SEE.get(event, ()))
+    return [n for n in MUST_SEE.get(event, ()) if not pat.fullmatch(n)]
 SHA_FILE = os.path.join(DIR, "agency.py.sha256")
 UNION = [".agency/predictions.md", ".agency/scores.md", ".agency/reports.md"]
 HOOKS = {
@@ -2205,7 +2219,7 @@ def wire_hooks(root):
             for h in e.get("hooks", []))]
         if ours:
             for e in ours:
-                if e.get("matcher", "") in OLD_MATCHERS.get(event, ()):
+                if event in MATCHERS and misses(event, e.get("matcher", "")):
                     e["matcher"] = MATCHERS[event]
                     changed = True
             continue
@@ -2322,6 +2336,13 @@ def cmd_doctor(root):
     wired = [h.get("command", "") for e in HOOKS for x in hooks.get(e, []) for h in x.get("hooks", [])]
     line(all(any(c.endswith("hook " + a) and ".agency/agency.py" in c for c in wired) for a in ("session-start", "turn", "guard")),
          ".claude/settings.json wires the three hooks (session start, turn, guard)")
+    for event, arg in (("SessionStart", "session-start"), ("PreToolUse", "guard")):
+        gaps = sorted({n for x in hooks.get(event, []) if isinstance(x, dict) and any(
+            str(h.get("command", "")).endswith("hook " + arg) and ".agency/agency.py" in str(h.get("command", ""))
+            for h in x.get("hooks", []) if isinstance(h, dict)) for n in misses(event, x.get("matcher", ""))})
+        if gaps:
+            line(False, "the %s hook's matcher in .claude/settings.json misses %s: run init again from a clone you trust"
+                 % (arg, ", ".join(gaps)))
     with open(os.path.join(root, SELF), "rb") as f:
         mine = hashlib.sha256(f.read()).hexdigest()
     noted = (read(os.path.join(common_dir(root), "agency.sha256")).split() or read(os.path.join(root, SHA_FILE)).split()
