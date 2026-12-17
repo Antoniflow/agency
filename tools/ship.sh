@@ -24,6 +24,7 @@ fi
 
 echo "ship: checks"
 bash tests/test.sh > /dev/null || stop "bash tests/test.sh failed"
+bash tests/update_test.sh > /dev/null || stop "bash tests/update_test.sh failed"
 bash tests/base_variant_test.sh > /dev/null || stop "bash tests/base_variant_test.sh failed"
 python3 tests/variants_test.py > /dev/null || stop "python3 tests/variants_test.py failed"
 python3 tests/public_copy.py || stop "a making-of note on a public page"

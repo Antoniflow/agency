@@ -7,6 +7,7 @@ unset CLAUDECODE CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_SESSION_ID CLAUDE_CODE_EN
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+export AGENCY_REGISTRY="$TMP/registry"  # init registers each install: never in this machine's own list
 PASS=0
 FAIL=0
 ok() { PASS=$((PASS + 1)); }
@@ -555,7 +556,9 @@ git init -q -b main "$TMP/code"
 (cd "$TMP/code" && eval "$BOARD project step billing-api 1 doing --news 'Endpoints built in the code repository'") >/dev/null 2>&1 && ok || ko "the brief's board command works from another repository: $BOARD"
 $A project list --json | grep -q 'Endpoints built in the code repository' && ok || ko "the card took the news written from another repository"
 guard 0 "the board's full-path command" "$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]+" project step billing-api 1 doing"}}))' "$BOARD")"
-for n in 2 3 4; do $A project step signup $n done >/dev/null; done
+# signup finishes a minute ahead of the clock, so the newest-first order below never depends on the second it runs in.
+LATER=$(( $(date +%s) + 60 ))
+for n in 2 3 4; do AGENCY_NOW=$LATER $A project step signup $n done >/dev/null; done
 expect 0 "done once every step is done" $A project done signup
 expect 0 "done again says it is finished" $A project done signup
 has "already finished" "done on a finished project"
