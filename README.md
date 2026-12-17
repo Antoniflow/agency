@@ -5,42 +5,12 @@
 </p>
 
 <p align="center">
-  <a href="https://agency-framework.vercel.app">Website</a> · <a href="https://agency-framework.vercel.app/research">Research</a> · <a href="#start-in-3-steps">Start in 3 steps</a> · <a href="#community">Community</a> · <a href="https://agency-framework.vercel.app/#join">Waitlist</a> · <a href="#ready-for-base">Ready for Base</a>
+  <a href="https://agency-framework.vercel.app">Website</a> · <a href="https://agency-framework.vercel.app/research">Research</a> · <a href="#install">Install</a> · <a href="#ready-for-base">Ready for Base</a> · <a href="#limits">Limits</a> · <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 One founder, one orchestrator, and your own swarm agent team on your computer: many expert agents, each with its own memory, expertise and guardrails. They ask each other first, settle the unknown through a governance built in, and clone your brain as you answer, while the orchestrator keeps the whole team sharp.
 
 Agency is open source under the MIT license. Read the code, fork it, make it yours.
-
-## Start in 3 steps
-
-Free, open source, and running in your next Claude Code session. One Python file, standard library only, no network call. It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
-
-**1. Add Agency to your Claude Code.**
-
-```sh
-# Get Agency, then install it in your product's repository
-gh repo clone Antoniflow/agency ~/.agency
-cd your-product
-python3 ~/.agency/agency.py init --owner "Your name"
-python3 .agency/agency.py doctor && claude
-```
-
-Once per machine, in Claude Code, add the Agency pane: `/plugin install agency --marketplace Antoniflow/agency` ([the mod](#the-mod)).
-
-**2. It asks a few questions.** The first session asks for your North Star, the one outcome that says your product works, and proposes the teams it would start with from your code. You keep them, or change them.
-
-**3. Use it. It gets better.** Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
-
-```sh
-git add .agency .claude .gitattributes && git commit -m "Agency"
-```
-
-Try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`. Watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
-
-`init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
-
-In plain words: a **domain** is a kind of decision (copy, design, pricing). A **prediction** is the answer the agent bets you will give. A **streak** is how many predictions in a row matched your answer in one domain. The **brain** is a short file of your rules, in your words. The **queue** is the list of questions waiting for you. A **ledger** is a plain text file in git where every scored prediction is kept. The **room** is where agents ask each other before they ask you.
 
 ## 01. One Founder, One Orchestrator, Many Experts
 
@@ -48,7 +18,7 @@ You set the direction; your own swarm agent team does the work. You talk to one 
 
 1. **Your request.** You say what you want, in plain words, to your main Claude Code session: your orchestrator and chief of staff.
 2. **One brief.** It pulls only the context that matters, turns your request into a brief and splits it between the teams that own each part.
-3. **Teams in parallel.** Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers.
+3. **Teams in parallel.** Each team runs its part in its own session, side by side, with its own memory, expertise and guardrails, until it delivers. Money, legal, pricing, releases and anything irreversible stay yours.
 4. **Merged and checked.** The orchestrator brings the deliveries back, merges them and checks them against the brief before you see the result.
 5. **Each team keeps it.** Every team writes what it learned into its own rules and log, so less needs saying next time. The whole harness and each team's own grow sharper, and so does what one founder can ship.
 
@@ -84,6 +54,36 @@ A team grows rules and a log as it works. Left alone, both bloat, and a team tha
 - **With you or alone.** See the signals, have each fix proposed, or let the safe upkeep run once a week in a draft pull request. A rule's meaning, a new or deleted agent and every merge stay yours.
 - **After every wave.** The chief of staff reads your real reactions, rewrites the rules you corrected, reinforces the ones you approved and keeps your brain current. It proposes; you merge or revert.
 
+## Install
+
+Running in one session. One Python file, standard library only, no network call. It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
+
+**1. Add Agency to your Claude Code.**
+
+```sh
+# Get Agency, then install it in your product's repository
+gh repo clone Antoniflow/agency ~/.agency
+cd your-product
+python3 ~/.agency/agency.py init --owner "Your name"
+python3 .agency/agency.py doctor && claude
+```
+
+Once per machine, in Claude Code, add the Agency pane: `/plugin install agency --marketplace Antoniflow/agency` ([the mod](#the-mod)).
+
+**2. It asks a few questions.** The first session asks for your North Star, the one outcome that says your product works, and proposes the teams it would start with from your code. You keep them, or change them.
+
+**3. Use it. It gets better.** Keep one conversation with your orchestrator and let it open a session per subject, so the work runs in parallel. Every answer you give lands in your brain or scores a prediction, so the next piece of work starts closer to your taste, and fewer questions reach you. Commit Agency with your product:
+
+```sh
+git add .agency .claude .gitattributes && git commit -m "Agency"
+```
+
+Try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`. Watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
+
+`init` adds a `.agency/` folder (the brain, the ledgers, the charter and a copy of `agency.py`), a `chief-of-staff` agent, three hooks in `.claude/settings.json` (the session brief, the answers at each turn, and the guard before each tool call) and a `.gitattributes` line so ledgers from two branches merge without a conflict. It writes the checksum of the copy it installs to `.agency/agency.py.sha256`, and `doctor` compares the installed copy against it. It never overwrites a brain, a ledger or a setting that already exists; run it again to upgrade, from your own terminal. `doctor` runs the hooks once, tries the guard on calls it must refuse and calls it must let through, and warns while the brain is empty. `python3 .agency/agency.py off` switches Agency off for one clone and changes nothing else.
+
+In plain words: a **domain** is a kind of decision (copy, design, pricing). A **prediction** is the answer the agent bets you will give. A **streak** is how many predictions in a row matched your answer in one domain. The **brain** is a short file of your rules, in your words. The **queue** is the list of questions waiting for you. A **ledger** is a plain text file in git where every scored prediction is kept. The **room** is where agents ask each other before they ask you.
+
 ## It Works, and Research Says Why
 
 - 72% of 133 predictions matched over the three weeks, and the share rose every week.
@@ -101,11 +101,9 @@ cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your nam
 
 It is independent, not made or endorsed by Base or Coinbase.
 
-## Community
+## Contributing
 
-Agency gets sharper every time a founder teaches their team something new. Talk with the founders building with it, ask for what you need and vote on what ships next, in [the forum on the website](https://agency-framework.vercel.app/#community). Fixed something in your own harness? [Propose it](https://agency-framework.vercel.app/improve): others try it the same day, and what proves itself ships to everyone. [CONTRIBUTING.md](CONTRIBUTING.md) says how.
-
-[Join the waitlist](https://agency-framework.vercel.app/#join) to hear when a new release or a new disk ships.
+Found a bug, or taught your team something every founder should have? [Open an issue](https://github.com/Antoniflow/agency/issues) or send a pull request; [CONTRIBUTING.md](CONTRIBUTING.md) says how.
 
 ## Data and network
 
@@ -255,6 +253,16 @@ The guard matches what an agent types; it is not a sandbox. It runs with the fou
 
 Over the three weeks measured so far, 72% of 133 predictions matched the founder's answer, release questions apart, and the share rose every week. [docs/measurement.md](docs/measurement.md) gives the method, every count, and what these counts cannot show.
 
+## Limits
+
+- **Tested by one founder on one machine so far.** Every measured number comes from one person's projects.
+- **The guard runs with your own rights.** It stops drift, not a program written on purpose to get around it. Use your git host's branch protection for releases as well.
+- **The agent chooses which questions it asks, and in which domain**, so measured accuracy reflects that choice. Random audits sample what it actually decides alone.
+- **No period without Agency has been measured yet**, so no time saving is claimed.
+- **The gate is checked after every answer**, while its bound assumes one look at a fixed sample, so its stated error rate is approximate.
+
+The guards, and what each one answers, are in the [charter](template/.agency/CHARTER.md).
+
 ## Make it yours
 
 Agency is meant to be forked. A fork that declares itself is listed next to the base on the project page:
@@ -269,7 +277,7 @@ A variant can also live in this repository with its own installer. The first is 
 
 ### Head starts
 
-A head start, packaged as a disk, holds the teams, rules, memory and brain lines of a field (a domain disk, like Base), of one founder (a founder disk), or of one craft, such as a product designer's (a craft disk). It is data only, markdown and JSON, so inserting someone else's disk never runs anything from it. It only adds: it never unlocks or removes a reserved domain, never weakens the guard, never overwrites a file you have. Its brain lines are borrowed taste: kept apart in `.agency/disks/<id>/brain.md`, labelled `(borrowed, disk <id>)` in search and in the room, always ranked after your own lines, and never counted as your words.
+A head start, packaged as a diskette, holds the teams, rules, memory and brain lines of a field (a domain diskette, like Base), of one founder (a founder diskette), or of one craft, such as a product designer's (a craft diskette). It is data only, markdown and JSON, so inserting someone else's diskette never runs anything from it. It only adds: it never unlocks or removes a reserved domain, never weakens the guard, never overwrites a file you have. Its brain lines are borrowed taste: kept apart in `.agency/disks/<id>/brain.md`, labelled `(borrowed, disk <id>)` in search and in the room, always ranked after your own lines, and never counted as your words.
 
 ```bash
 python3 .agency/agency.py disk insert <folder>            # shows every file it adds, keeps or ignores; writes nothing
@@ -279,7 +287,7 @@ python3 .agency/agency.py disk eject <id> --yes           # removes the files it
 python3 .agency/agency.py disk export <out> --id <id> --name "<name>" --yes   # your teams and brain lines, scrubbed
 ```
 
-Export drops any line with a secret, personal data or a personal or private mark, replaces e-mail addresses and home folders, and prints the whole disk before writing anything. Ready for Base inserts the same way, as Disk 01: `python3 .agency/agency.py disk insert ~/.agency/variants/base`.
+Export drops any line with a secret, personal data or a personal or private mark, replaces e-mail addresses and home folders, and prints the whole diskette before writing anything. Ready for Base inserts the same way, as Diskette 01: `python3 .agency/agency.py disk insert ~/.agency/variants/base`.
 
 ## Repository
 
@@ -293,7 +301,7 @@ Export drops any line with a secret, personal data or a personal or private mark
 | [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Makes this repository the marketplace the mod installs from |
 | [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` |
 | [`tools/ship.sh`](tools/ship.sh) | The only way the launch page goes online: the checks, then a preview, or production from the pushed main (`--prod`) |
-| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room; and inserted as Disk 01, with the same result |
+| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room; and inserted as Diskette 01, with the same result |
 | [`variants/base/`](variants/base) | Agency for Base, an independent variant for founders building on Base, with its own installer |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |

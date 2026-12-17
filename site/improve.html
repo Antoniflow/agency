@@ -8,22 +8,71 @@
 <link rel="stylesheet" href="design/tokens.css">
 <link rel="stylesheet" href="page.css">
 <link rel="stylesheet" href="improve.css">
+<script src="community.js" defer></script>
 </head>
 <body class="improve">
 <header class="pagehead">
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="index.html">Agency</a></li></ul>
-    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="base.html">Base Disk</a></li><li><a href="research">Research</a></li><li><a href="improve" aria-current="page">Improve</a></li></ul>
+    <ul class="mid"><li><a href="tour.html">How It Works</a></li><li><a href="base.html">Base Diskette</a></li><li><a href="research">Research</a></li><li><a href="improve" aria-current="page">Improve</a></li><li><a href="#community">Community</a></li></ul>
     <ul><li><a class="solid" href="index.html#install">Install</a></li></ul>
   </nav>
   <p class="kicker">Agency · Improve It Together</p>
   <h1>The Last Harness Is Never the Last Version</h1>
   <p class="sub">You will fix things in your own Agency, because something annoyed you once too often. When the fix would help others, propose it. Anyone can try it the same day. What proves itself becomes the default for everyone, and reaches every install with each brain left as it is.</p>
+  <div class="ctas"><a class="cta go" href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a Proposal</a><a class="cta" href="#community">Join the Conversation</a></div>
+  <p class="hero-note">Free to join, open to everyone. <a href="#join">Join the waitlist</a> to hear when a new release ships.</p>
 </div>
 </header>
 
 <main>
+<section class="wide sec-gap" aria-labelledby="start">
+  <h2 id="start" data-k="Start">Start in 3 Steps</h2>
+  <ol class="start3">
+    <li><span class="sn">01</span><b>Say Hello</b><span>Tell the community what you build and what your swarm shipped this week.</span><a class="btn p" href="#forum" data-forum-tab="talk">Join the Conversation</a></li>
+    <li><span class="sn">02</span><b>Ask or Propose</b><span>Request what you miss, or propose the fix you already made in your own harness.</span><a class="btn p" href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a Proposal</a></li>
+    <li><span class="sn">03</span><b>Try and Report</b><span>Try someone's proposal in a copy of your project and say if you kept it. That is what makes it the default.</span><a class="btn p" href="#try">Try a Proposal</a></li>
+  </ol>
+</section>
+
+<section class="wide sec-gap community" aria-labelledby="community">
+  <h2 id="community" data-k="Community">Talk, Ask, Vote</h2>
+  <p class="lead">Agency gets sharper every time a founder teaches their team something new. Talk with the people building with it, ask for what you need, and vote on what ships next. The best ideas here become everyone's default.</p>
+  <div class="ends three">
+    <a class="end" href="#forum" data-forum-tab="talk">
+      <span class="label">Talk</span>
+      <span class="end-h">Ask and Share</span>
+      <span class="end-p">Questions, setups, what your swarm shipped this week, the one rule that changed everything for your team.</span>
+      <span class="end-go">Start a Conversation</span>
+    </a>
+    <a class="end" href="#forum" data-forum-tab="requests">
+      <span class="label">Request</span>
+      <span class="end-h">Ask for What You Need</span>
+      <span class="end-p">A team you wish came ready, a view in the pane, a diskette for your stack. Upvote the requests you want most.</span>
+      <span class="end-go">Make a Request</span>
+    </a>
+    <a class="end" href="#propose">
+      <span class="label">Propose</span>
+      <span class="end-h">Change the Default</span>
+      <span class="end-p">Fixed something in your own harness? Propose it. Others try it the same day, and what proves itself ships to everyone.</span>
+      <span class="end-go">Propose a Change</span>
+    </a>
+  </div>
+  <div class="win forum" id="forum" data-repo="Antoniflow/agency" data-repo-id="R_kgDOWXDWew" data-category="General" data-category-id="DIC_kwDOWXDWe84DNtNw">
+    <div class="tb"><span>agency.forum</span><span>open to everyone</span></div>
+    <div class="pane">
+      <div class="forum-tabs" role="tablist" aria-label="Forum threads">
+        <button type="button" role="tab" aria-selected="true" data-term="Talk: ask and share" data-tab="talk">Talk</button>
+        <button type="button" role="tab" aria-selected="false" data-term="Requests: what should ship next" data-tab="requests">Requests</button>
+        <button type="button" role="tab" aria-selected="false" data-term="Proposals: change the default" data-tab="proposals">Proposals</button>
+      </div>
+      <div class="forum-body" role="tabpanel"><div class="giscus"></div></div>
+      <p class="forum-foot">Post with your GitHub account, react to vote. <a href="https://github.com/Antoniflow/agency/discussions">Browse every thread</a></p>
+    </div>
+  </div>
+</section>
+
 <section class="wide sec-gap" aria-labelledby="loop">
   <h2 id="loop" data-k="Loop">Four Steps, From Your Fix to Everyone's Default</h2>
   <ol class="steps">
@@ -38,7 +87,7 @@
   <h2 id="propose" data-k="Propose">Propose: Start From the Problem</h2>
   <div class="two">
     <div>
-      <p class="lead">A proposal starts as an issue, before any code: what goes wrong, who it hurts, and the steps that make it happen on a sample project. If you already changed your harness, add the branch or the disk to try.</p>
+      <p class="lead">A proposal starts as an issue, before any code: what goes wrong, who it hurts, and the steps that make it happen on a sample project. If you already changed your harness, add the branch or the diskette to try.</p>
       <p>Issues are public. Your brain, your queue and your product stay out of them: describe the rule in a sentence, reproduce on a sample project, never paste the file.</p>
       <p><a class="btn p" href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a proposal</a></p>
     </div>
@@ -67,15 +116,15 @@ git -C ~/agency-trial diff FETCH_HEAD -- agency.py template/
 cd ~/trial &amp;&amp; python3 ~/agency-trial/agency.py init</pre></figure>
     </div>
     <div>
-      <h3>Taste, teams and rules: a disk</h3>
-      <figure class="win"><div class="tb"><span>try a disk</span><span>in the copy too</span></div>
+      <h3>Taste, teams and rules: a diskette</h3>
+      <figure class="win"><div class="tb"><span>try a diskette</span><span>in the copy too</span></div>
 <pre class="pane">cd ~/trial
 <span class="c"># shows everything it would add, adds nothing</span>
 python3 .agency/agency.py disk insert ../their-disk
 python3 .agency/agency.py disk insert ../their-disk --yes</pre></figure>
     </div>
   </div>
-  <p class="note">A branch is someone else's code. Once installed, it runs at every session start, every message and every tool call in that copy. A disk runs no code, but its teams tell agents what to do. Read both before you try them.</p>
+  <p class="note">A branch is someone else's code. Once installed, it runs at every session start, every message and every tool call in that copy. A diskette runs no code, but its teams tell agents what to do. Read both before you try them.</p>
 </section>
 
 <section class="wide band" aria-labelledby="prove">
@@ -124,26 +173,29 @@ python3 .agency/agency.py disk insert ../their-disk --yes</pre></figure>
 cd your-product &amp;&amp; python3 ~/.agency/agency.py init</pre></figure>
 </section>
 
-<section class="wide band ink" aria-labelledby="never">
-  <h2 id="never" data-k="Charter">What No Proposal Can Change</h2>
-  <ul class="domains" aria-label="Reserved domains"><li>money</li><li>legal</li><li>pricing</li><li>production</li><li>irreversible</li></ul>
-  <ul class="plain">
-    <li>Reserved domains never unlock, however good a proposal is.</li>
-    <li>Nothing in your brain leaves your machine.</li>
-    <li>A proposal can make the guard stricter. Loosening it takes a written reason and the maintainer's yes.</li>
-  </ul>
-</section>
+<section class="wide band join" aria-labelledby="join"><div>
+  <h2 id="join" data-k="Waitlist">Join the Waitlist</h2>
+  <div class="join-grid">
+    <p class="lead">Be the first to hear when a new release or a new diskette ships. A short e-mail when something lands, nothing else.</p>
+    <form class="join-form" action="/api/waitlist" method="post" novalidate>
+      <label for="join-email">Your e-mail</label>
+      <input id="join-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@yourproduct.com">
+      <label for="join-what">What are you building? <span>optional</span></label>
+      <input id="join-what" name="building" type="text" maxlength="200" placeholder="A billing app for freelancers">
+      <div class="hp" aria-hidden="true"><label for="join-company">Company</label><input id="join-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
+      <button type="submit">Join the Waitlist</button>
+      <p class="join-status" role="status" aria-live="polite"></p>
+      <p class="join-fine">Your e-mail is only used to send you Agency news. Reply to any of them to be removed.</p>
+    </form>
+  </div>
+</div></section>
 
-<section class="wide sec-gap" aria-labelledby="limits">
-  <h2 id="limits" data-k="Limits">What an Upgrade Does Not Reach Yet</h2>
-  <p>An upgrade replaces the harness and its charter. A file it once added to your project, such as the chief of staff, is kept as it is, with your changes. A proposal that improves one of those files shows in a new install, not in yours or in a trial copy. To take it, compare your file with the one in <code>~/.agency/template</code>.</p>
-</section>
 </main>
 
 <footer><div class="in">
   <p class="big">The Last Harness Is Never the Last Version</p>
   <p class="motto">Your fix, everyone's harness.</p>
-  <p class="foot-links"><a href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a proposal</a> · <a href="https://github.com/Antoniflow/agency/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="index.html">Agency</a></p>
+  <p class="foot-links"><a href="https://github.com/Antoniflow/agency/issues/new?template=proposal.yml">Open a proposal</a> · <a href="#community">Community</a> · <a href="#join">Waitlist</a> · <a href="https://github.com/Antoniflow/agency/blob/main/CONTRIBUTING.md">Contributing</a> · <a href="index.html">Agency</a></p>
 </div></footer>
 </body>
 </html>
