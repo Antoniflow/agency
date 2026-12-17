@@ -90,7 +90,8 @@ body.onbase :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
 .onbase .win pre.pane b { color: var(--gray-60); }
 
 /* Disk 01: the head carries the disk; the first section types out the real install. */
-.onbase h2::before { content: counter(sec, decimal-leading-zero) " Disk01." attr(data-k); }
+.onbase h2::before { content: "Agency.Base." attr(data-k); }
+.onbase h2[data-n]::before { content: attr(data-n) " Agency." attr(data-k); }
 .disk-head { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 70px; align-items: end; margin-top: 70px; }
 .disk-head .kicker { margin-top: 0 !important; }
 .disk-fig { margin: 0 8px 8px 0; }

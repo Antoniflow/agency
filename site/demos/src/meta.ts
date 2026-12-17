@@ -15,7 +15,7 @@ export type Meta = {
   /** A short name for the scene's frame, for assistive technology */
   label: string
   alt: string
-  /** The page section this tab sums up: its anchor and title. A demo without one plays only in the film. */
+  /** The page section this tab sums up: its anchor and title. A demo without one is not on the page (film only, or kept for later). */
   section?: { id: string; title: string }
 }
 
@@ -129,7 +129,7 @@ const AUTHORED: Meta[] = [
   {
     id: 'disk',
     label: 'Inserting the Base disk into a project',
-    n: '05',
+    n: '09',
     tab: 'Disks',
     title: 'Level Up, One Disk at a Time',
     hint: 'A field of expertise, inserted in one command',
@@ -143,12 +143,11 @@ const AUTHORED: Meta[] = [
     ],
     alt:
       'You tell the session your payments move onchain, on Base. It runs a dry run of Disk 01: the files it would add and the domains it would reserve, with nothing written. You insert it from your own terminal. The Teams place gains nine teams from the disk, and mainnet, keys, funds, upgrades and tokens join the domains reserved to you.',
-    section: { id: 'disks', title: 'disks' },
   },
   {
     id: 'upkeep',
     label: 'Agency tidying a team and leaving the rest to you',
-    n: '06',
+    n: '05',
     tab: 'Upkeep',
     title: 'An Orchestrator That Keeps the Team Sharp',
     hint: 'Three health signals, one fixed without you',
@@ -167,7 +166,7 @@ const AUTHORED: Meta[] = [
   {
     id: 'library',
     label: 'Turning a designer taste into a disk',
-    n: '07',
+    n: '10',
     tab: 'Disk Library',
     title: 'The Disk Library',
     hint: 'Your taste, on a disk anyone can insert',
@@ -181,7 +180,6 @@ const AUTHORED: Meta[] = [
     ],
     alt:
       'A designer asks to put their design taste on a disk. Export runs as a dry run and prints the disk: the brain lines on taste go on it, a line marked personal is dropped, and logs, memory, the queue and the ledgers are left out. They write it from their own terminal, then share the folder in a repository tagged agency-disk, where the Disk Library lists it.',
-    section: { id: 'library', title: 'the Disk Library' },
   },
 ]
 
