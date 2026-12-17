@@ -159,6 +159,39 @@ git show "$B:own.txt" | grep -q own && ok || ko "the project's own files stay"
 git show "$B:.claude/coeur.lock" | grep -q '"PREFIXE": "atlas"' && ok || ko "the lock keeps the values"
 git show "$B:CLAUDE.md" | grep -q "{{" && ko "no token left" || ok
 
+# A branch the update made is made again only with --replace, and never once something was added on top of it.
+expect 2 "the branch exists: refused" agent python3 "$HERE/agency.py" update --source "$TMP/socle" --folder modele --set PROJET=Atlas --set PREFIXE=atlas --branch up
+has "already exists" "says why"
+expect 0 "--replace makes it again" agent python3 "$HERE/agency.py" update --source "$TMP/socle" --folder modele --set PROJET=Atlas --set PREFIXE=atlas --branch up --replace
+git show "up:tools/salon.py" | grep -q "project fix" && ok || ko "the remade branch is the same update"
+expect 0 "--hold puts a group beside" agent python3 "$HERE/agency.py" update --source "$TMP/socle" --folder modele --set PROJET=Atlas --set PREFIXE=atlas --branch up --replace --hold tools/atlas-outil.py
+git show "up:tools/atlas-outil.py" | grep -q "x = 1" && git show "up:tools/atlas-outil.py.core-new" | grep -q "y = 2" && ok || ko "a held tool keeps the project's version, the core's beside"
+git update-ref refs/heads/up "$(git commit-tree "up^{tree}" -p up -m "the project's own work")"
+expect 2 "work added on top: --replace refuses" agent python3 "$HERE/agency.py" update --source "$TMP/socle" --folder modele --set PROJET=Atlas --set PREFIXE=atlas --branch up --replace
+expect 2 "--replace goes with --branch" agent python3 "$HERE/agency.py" update --source "$TMP/socle" --folder modele --set PROJET=Atlas --set PREFIXE=atlas --check --replace
+
+# Files that depend on each other move together: a clash on the queue tool holds back the guard and its test.
+OUT="$(cd "$HERE" && python3 -c '
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("agency", "agency.py"); a = importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+m = {"groups": [[".claude/hooks/garde.py", "tools/a-trancher.py", ".claude/settings.json"]]}
+base = {".claude/hooks/garde.py": b"g1\n", "tools/garde.test.sh": b"t1\n", "tools/a-trancher.py": b"a1\n",
+        "tools/a-trancher.test.sh": b"at1\n", "tools/salon.py": b"s1\n", ".claude/settings.json": b"{}\n"}
+new = {k: (v.replace(b"1", b"2"), "100644") for k, v in base.items()}
+new[".claude/settings.json"] = (b"{}\n", "100644")
+def acts(ours, hold=()):
+    return {r: act for r, act, _, _, _ in a.core_plan(base, new, lambda r: ours.get(r, base.get(r)), m, hold=hold)}
+x = acts({"tools/a-trancher.py": b"a1 mine\n"})
+print("group-held" if all(x[f] == "side" for f in (".claude/hooks/garde.py", "tools/garde.test.sh", "tools/a-trancher.py", "tools/a-trancher.test.sh")) and x["tools/salon.py"] == "write" else "group-split %r" % x)
+y = acts({}, hold=("tools/garde.test.sh",))
+print("hold-group" if y[".claude/hooks/garde.py"] == "side" and y["tools/a-trancher.py"] == "side" and y["tools/salon.py"] == "write" else "hold-split %r" % y)
+z = acts({})
+print("free" if all(v == "write" for v in z.values()) else "held-for-nothing %r" % z)
+')"
+has "group-held" "a clash in a group holds back all of it"
+has "hold-group" "--hold holds back the whole group"
+has "free" "nothing held when nothing clashes"
+
 # A clean git merge that breaks Python counts as a clash.
 OUT="$(cd "$HERE" && python3 -c '
 import importlib.util, sys
