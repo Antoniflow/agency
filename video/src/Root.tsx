@@ -1,6 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Audio, Composition, Sequence, interpolate, staticFile } from "remotion";
-import { Clip, EndCard, Hook } from "./scenes";
+import { Clip, Clone, EndCard, Team } from "./scenes";
 import { C, clamp, loadFonts } from "./ui";
 import { FPS, PARTS, TOTAL } from "./timeline";
 import { TAKES } from "./takes";
@@ -13,7 +13,7 @@ const musicVolume = (f: number) => {
     duck = Math.max(duck, interpolate(f, [a - 8, a, b, b + 10], [0, 1, 1, 0], clamp));
   }
   const fade = interpolate(f, [0, 4, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp);
-  return fade * (0.45 - 0.33 * duck); // under the voice 0.12 (about 12 dB below it), in the gaps 0.45
+  return fade * (0.3 - 0.22 * duck); // under the voice 0.08, in the gaps 0.3: never above the voice
 };
 
 loadFonts();
@@ -23,7 +23,7 @@ export const Agency: React.FC = () => (
     <Audio src={staticFile("music.wav")} volume={musicVolume} />
     {PARTS.map((p) => (
       <Sequence key={p.id} from={p.from} durationInFrames={p.length}>
-        {p.id === "hook" ? <Hook /> : p.id === "end" ? <EndCard /> : <Clip id={p.id} />}
+        {p.id === "team" ? <Team /> : p.id === "clone" ? <Clone /> : p.id === "end" ? <EndCard /> : <Clip id={p.id} />}
       </Sequence>
     ))}
     {TAKES.map((t) => (

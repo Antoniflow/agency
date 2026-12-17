@@ -1,13 +1,22 @@
-// The film's cuts and its captions. Cuts fall on the music's beat (100 bpm: a beat is 18 frames, a bar 72).
-// Each product scene is a run of frames from site/demos (tools/capture.mjs), played faster than the page plays it.
+// The film's cuts and its captions. Cuts fall on the music's bars (100 bpm: a beat is 18 frames, a bar 72).
+// Four beats, one idea each: the team, the room, the queue, the brain; then the end card.
 import { TAKES } from "./takes.ts";
 
 export const FPS = 30;
 
-export type Part = { id: "hook" | "ladder" | "queue" | "autonomy" | "guard" | "end"; from: number; length: number };
-const CUTS: [Part["id"], number][] = [["hook", 0], ["ladder", 108], ["queue", 378], ["autonomy", 576], ["guard", 918], ["end", 1188]];
-export const TOTAL = 1368; // 45.6 s; the end card holds 6 s
+export type Part = { id: "team" | "ladder" | "queue" | "clone" | "end"; from: number; length: number };
+const CUTS: [Part["id"], number][] = [["team", 0], ["ladder", 324], ["queue", 612], ["clone", 936], ["end", 1224]];
+export const TOTAL = 1404; // 46.8 s; the end card holds 6 s
 export const PARTS: Part[] = CUTS.map(([id, from], i) => ({ id, from, length: (i + 1 < CUTS.length ? CUTS[i + 1][1] : TOTAL) - from }));
+
+/** A product scene filmed from site/demos (tools/capture.mjs): `speed` times the page's pace, after `lead` frames on
+ * the scene's first frame, so its beats land on the words that name them. */
+export const CLIPS: Record<string, { speed: number; lead: number; to: number }> = {
+  ladder: { speed: 2, lead: 0, to: 18.9 }, // the writing team's answer lands on "the team that knows"
+  queue: { speed: 1, lead: 11, to: 11 }, // the click lands on "one click"; the pricing question, reserved, stays
+};
+/** The capture of each clip: node tools/capture.mjs <id> <w> <h> public/frames/<w|v>/<id> <30 / speed> 0 <to> --bare */
+export const captureArgs = (id: string) => [String(FPS / CLIPS[id].speed), "0", String(CLIPS[id].to)];
 
 /** The part of the frame that carries a product scene: the top 85 % of the wide frame, 81 % of the upright one (a
  * phone's player draws taller controls). Below it is left to a player's controls. */
