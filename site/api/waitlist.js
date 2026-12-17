@@ -1,13 +1,23 @@
 // The waitlist: one private file per e-mail address in the project's Vercel Blob store. Writing the same address
-// again replaces its file, so a second sign-up never makes a duplicate. No IP address or other data is kept.
+// again replaces its file, so a second sign-up never makes a duplicate. No IP address or other data is stored: the
+// sign-up count per address lives in this function's memory for ten minutes, as a hash.
 import { createHash } from "node:crypto";
 import { put } from "@vercel/blob";
-import { check } from "./_waitlist-check.js";
+import { check, gate, limiter } from "./_waitlist-check.js";
+
+const tooMany = limiter();
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Use the form on the page." });
+  }
+  const refused = gate({ contentType: req.headers["content-type"], origin: req.headers.origin });
+  if (refused) return res.status(refused.status).json({ error: refused.error });
+  const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim();
+  if (tooMany(createHash("sha256").update(ip).digest("hex"))) {
+    res.setHeader("Retry-After", "600");
+    return res.status(429).json({ error: "Too many sign-ups from here. Try again in a few minutes." });
   }
   let body = req.body;
   if (typeof body === "string") { try { body = JSON.parse(body); } catch { body = null; } }
