@@ -7,6 +7,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 V="$HERE/variants/base"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+export AGENCY_REGISTRY="$TMP/registry"  # init registers each install: never in this machine's own list
 PASS=0
 FAIL=0
 ok() { PASS=$((PASS + 1)); }

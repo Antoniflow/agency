@@ -6,6 +6,15 @@ One file, Python 3.8+ standard library, macOS and Linux. Installed into a projec
 Setup
   python3 agency.py init [<project>] --owner "<name>"     install or upgrade Agency in a git repository
   python3 .agency/agency.py doctor                         say what is wired and what is not
+  python3 .agency/agency.py update [--check | --branch [<name>]] [--all [--registry <file>]] [--source <clone>]
+                                                           bring the core up to date: the guard, the hooks, this file,
+                                                           the charter, the chief of staff; the project's own files
+                                                           (brain, ledgers, config, its teams) are never touched. Each
+                                                           core file merges three ways, so the project's changes stay;
+                                                           a clash leaves the core's version beside it as <file>.core-new.
+                                                           --branch writes a commit on a new branch and touches no work
+                                                           tree (an agent may only check or branch); in place is the
+                                                           owner's act. --all: every folder in ~/.agency/projects
   python3 .agency/agency.py on | off                       switch Agency on or off for this clone (local, never committed)
   python3 .agency/agency.py brain add rule|taste|proof "<the rule>" "<the owner's words>"   one dated line in the brain
   python3 .agency/agency.py north-star "<the owner's words>"     the one outcome that says the product works
@@ -88,12 +97,14 @@ import hashlib
 import json
 import math
 import os
+import posixpath
 import re
 import secrets
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 from datetime import date, timedelta
@@ -210,7 +221,7 @@ RELEASE_COMMANDS = [
 # Agency's own state: written by agency.py, never by an agent's tool call. Reading them is fine.
 PROTECTED = (r"\.agency/agency\.py", r"\.agency/config\.json", r"\.agency/predictions\.md",
              r"agency-queue\.jsonl", r"agency-room\.jsonl", r"agency-state\.json", r"agency-panel\.json", r"agency\.sha256",
-             r"\.agency/disks/.+")
+             r"\.agency/disks/.+", r"\.agency/core\.lock")
 # In a shell command, also a glob or a bare file name inside a cd into .agency, and the state folder itself.
 PROTECTED_SHELL = (r"\.agency/brain\.md", r"agency-[a-z]*[*?\[{]", r"\bcd\s+\S*\.agency\b", r"\.git/\S*agency",
                    r"\.agency/disks\b")
@@ -2253,6 +2264,8 @@ def cmd_init(target, owner):
         for name in files:
             src = os.path.join(dirpath, name)
             rel = os.path.relpath(src, tpl)
+            if rel == CORE_MANIFEST:
+                continue  # the template's own map of what is core, never a project file
             dst = os.path.join(root, rel)
             framework = rel in (CHARTER,)
             if os.path.exists(dst) and not framework:
@@ -2286,6 +2299,7 @@ def cmd_init(target, owner):
     for path in (os.path.join(root, SHA_FILE), os.path.join(common_dir(root), "agency.sha256")):
         with open(path, "w", encoding="utf-8") as f:
             f.write("%s  %s\n" % (digest, SELF))
+    locked = core_install_lock(root, {"owner": owner or settings(root)["owner"], "date": today()})
     print("Agency %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
     for rel in created:
         print("  + %s" % rel)
@@ -2295,6 +2309,8 @@ def cmd_init(target, owner):
     if missing:
         print("  + .gitattributes (ledgers merge without conflict)")
     print("  %s .claude/settings.json hooks (SessionStart, UserPromptSubmit, PreToolUse guard)" % ("+" if wired else "="))
+    if locked:
+        print("  + .agency/core.lock (what the core put down, for update; this project is in ~/.agency/projects)")
     print("\nNext:\n  1. Three of your rules, in your own words, for example:\n"
           "     python3 %s brain add rule \"New users reach the first result in two minutes\" \"two minutes, no more\"\n"
           "  2. Commit: git add .agency .claude .gitattributes && git commit -m \"Agency\"\n"
@@ -2349,6 +2365,16 @@ def cmd_doctor(root):
              or [""])[0]
     line(mine == noted, "%s matches the copy init installed (sha256 %s)%s" % (SELF, mine[:16], "" if mine == noted else
          ": it was changed since, or init predates the check; run init again from a clone you trust"))
+    lock = core_lock_read(root)
+    if not lock:
+        line(False, "no .agency/core.lock: run init again from a clone, then update keeps the core current", warn=True)
+    else:
+        src, c = lock.get("source", ""), lock.get("commit", "")
+        mains = [r for r in ("origin/main", "origin/master") if os.path.isdir(src) and git_ok(src, "rev-parse", "--verify", "-q", r)]
+        on_main = any(git_ok(src, "merge-base", "--is-ancestor", c, r) for r in mains)
+        line(on_main or not mains, "core from %s at %s%s" % (src, c[:12], "" if on_main else
+             (": not on its published main branch (a trial version); update from main when the trial ends"
+              if mains else " (source not found here)")), warn=True)
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
     star = north_star(root)
     line(bool(star), "North Star: %s" % (star or "not set; the first session asks for it (python3 %s north-star "
@@ -4848,6 +4874,567 @@ def disk_cmd(root, cfg, args):
 
 # Command line ---------------------------------------------------------------------------------------------------------
 
+# The core and the project: one update for every install -------------------------------------------------------------
+#
+# A source (a clone of this repository, or any git repository with a core.json in its template folder) lists the files
+# that are the core. Everything else in a project is the project's own: the update never reads, writes or creates it.
+# Each install keeps a lock: the source, the source commit installed, and for each core file the git blob it put down.
+# An update merges each core file three ways (the blob it put down, the project's file, the template at the new commit):
+# the project's changes stay, the core's improvements arrive. An agent may only check, or write a new branch; in place,
+# it replaces the guard and the hooks, so it is the owner's act, like init.
+
+CORE_MANIFEST = "core.json"
+CORE_SIDE = ".core-new"
+CORE_LOCKS = (".agency/core.lock", ".claude/coeur.lock")
+CORE_REGISTRY = os.path.join("~", ".agency", "projects")
+CORE_VERSION_KEY = re.compile(r"^VERSION\s*=\s*['\"]?(\d+(?:\.\d+)*)", re.M)
+CORE_GROUPED = ("tools/", ".claude/hooks/")
+CORE_TOKEN = re.compile(r"\{\{[A-Z_]+\}\}")
+
+
+def gitb(cwd, *args, data=None, env=None):
+    """git with bytes in and out; refuses with git's own words."""
+    got = subprocess.run(["git", *args], cwd=cwd, input=data, capture_output=True, env=env)
+    if got.returncode != 0:
+        raise Refused("Refused: git %s in %s failed: %s" % (" ".join(args[:2]), cwd,
+                                                            got.stderr.decode("utf-8", "replace").strip()[:300]))
+    return got.stdout
+
+
+def git_ok(cwd, *args):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True).returncode == 0
+
+
+def git_blob(cwd, ref, path):
+    try:
+        return gitb(cwd, "cat-file", "blob", "%s:%s" % (ref, path))
+    except Refused:
+        return None
+
+
+def core_manifest(src, folder, ref):
+    raw = git_blob(src, ref, posixpath.join(folder, CORE_MANIFEST) if folder not in ("", ".") else CORE_MANIFEST)
+    try:
+        m = json.loads(raw.decode("utf-8")) if raw else None
+    except ValueError:
+        m = None
+    if not isinstance(m, dict) or not isinstance(m.get("lock"), str) or not isinstance(m.get("core"), list):
+        raise Refused("Refused: %s has no readable %s (with a lock and a core list) at %s; nothing to update from."
+                      % (os.path.join(src, folder), CORE_MANIFEST, ref))
+    return m
+
+
+def core_fill(text, tokens, values):
+    for token, key in tokens.items():
+        if values.get(key) not in (None, ""):
+            text = text.replace(token, str(values[key]))
+    return text
+
+
+def core_render(src, folder, ref, m, values):
+    """(commit, {path in the project: (bytes, mode)}) for the core files of the template at one commit, filled with the
+    project's values. A token left without a value refuses: a merge would write it into the project."""
+    commit = gitb(src, "rev-parse", "--verify", ref + "^{commit}").decode().strip()
+    tokens = m.get("tokens") or {}
+    extra = m.get("extra") or {}
+    out = {}
+    for rel in m["core"]:
+        dst = core_fill(rel, tokens, values)
+        srcpath = extra.get(rel) or (posixpath.join(folder, rel) if folder not in ("", ".") else rel)
+        line = gitb(src, "ls-tree", commit, "--", srcpath).decode().split()
+        if len(line) < 3 or line[1] != "blob":
+            continue  # not in the template at this commit
+        data = gitb(src, "cat-file", "blob", line[2])
+        if rel in extra:
+            out[dst] = (data, "100755" if line[0] == "100755" else "100644")
+            continue  # a file from outside the template (agency.py itself) is copied as it is, never filled
+        try:
+            text = core_fill(data.decode("utf-8"), tokens, values)
+            for left in CORE_TOKEN.findall(text + dst):
+                if left in tokens:
+                    raise Refused("Refused: %s needs a value for %s (--set %s=...). Nothing written." % (
+                        dst, left, tokens[left]))
+            data = text.encode("utf-8")
+        except UnicodeDecodeError:
+            pass
+        out[dst] = (data, "100755" if line[0] == "100755" else "100644")
+    return commit, out
+
+
+def core_history(src, folder, ref, m, values, renamed):
+    """history(path in the project) -> the core's past versions of that file, newest first, filled like the new one."""
+    tokens, extra = m.get("tokens") or {}, m.get("extra") or {}
+    back = {core_fill(r, tokens, values): r for r in m["core"]}
+    cache = {}
+
+    def history(rel):
+        if rel in cache:
+            return cache[rel]
+        tpl = back.get(rel)
+        olds = [o for o, nw in renamed.items() if nw == rel]
+        paths = []
+        for r in ([tpl] if tpl else []) + olds:
+            paths.append(extra.get(r) or (posixpath.join(folder, r) if folder not in ("", ".") else r))
+        out = []
+        if paths:
+            for c in gitb(src, "log", "--format=%H", ref, "--", *paths).decode().split():
+                for sp in paths:
+                    data = git_blob(src, c, sp)
+                    if data is None:
+                        continue
+                    if not any(sp == extra.get(r) for r in extra):
+                        try:
+                            data = core_fill(data.decode("utf-8"), tokens, values).encode("utf-8")
+                        except UnicodeDecodeError:
+                            pass
+                    if data not in out:
+                        out.append(data)
+                    break
+        cache[rel] = out
+        return out
+    return history
+
+
+def core_version(data):
+    try:
+        hit = CORE_VERSION_KEY.search(data.decode("utf-8")) if data else None
+    except UnicodeDecodeError:
+        return None
+    return tuple(int(x) for x in hit.group(1).split(".")) if hit else None
+
+
+def core_sound(rel, data):
+    """A merge git calls clean can still break a file (two sides that each added the same function). Python must
+    compile, JSON must parse, shell must pass bash -n; otherwise the merge counts as a conflict."""
+    try:
+        if rel.endswith(".py"):
+            compile(data.decode("utf-8"), rel, "exec", dont_inherit=True)
+        elif rel.endswith(".json"):
+            json.loads(data.decode("utf-8"))
+        elif rel.endswith(".sh") or "/hooks/git/" in rel:
+            return subprocess.run(["bash", "-n"], input=data, capture_output=True).returncode == 0
+    except (SyntaxError, ValueError, UnicodeDecodeError):
+        return False
+    return True
+
+
+MISSING = object()
+
+
+def json3(ours, base, theirs):
+    """A three-way merge of JSON values by structure: keys recurse, lists keep the project's order plus what the core
+    added and minus what the core removed. MISSING means a real conflict (both changed one value differently)."""
+    if ours == theirs or theirs == base:
+        return ours
+    if ours == base:
+        return theirs
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        base = base if isinstance(base, dict) else {}
+        out = {}
+        for k in list(ours) + [k for k in theirs if k not in ours]:
+            o, b, t = ours.get(k, MISSING), base.get(k, MISSING), theirs.get(k, MISSING)
+            if o is MISSING:
+                if b is MISSING:
+                    out[k] = t
+                continue  # the project removed it
+            if t is MISSING:
+                if b is MISSING or b != o:
+                    out[k] = o  # the core removed what the project changed: the project's stays
+                continue
+            got = json3(o, None if b is MISSING else b, t)
+            if got is MISSING:
+                return MISSING
+            out[k] = got
+        return out
+    if isinstance(ours, list) and isinstance(theirs, list):
+        base = base if isinstance(base, list) else []
+        gone = [x for x in base if x not in theirs]
+        out = [x for x in ours if x not in gone]
+        out += [x for x in theirs if x not in base and x not in out]
+        return out
+    return MISSING
+
+
+def core_merge3(rel, ours, base, theirs, union=False):
+    if rel.endswith(".json"):
+        try:
+            got = json3(*(json.loads(x.decode("utf-8")) for x in (ours, base, theirs)))
+        except (ValueError, UnicodeDecodeError):
+            got = MISSING
+        return None if got is MISSING else (json.dumps(got, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    if b"\0" in ours + base + theirs:
+        return None
+    tmp = tempfile.mkdtemp(prefix="agency-merge-")
+    try:
+        paths = []
+        for name, data in (("project", ours), ("before", base), ("core", theirs)):
+            p = os.path.join(tmp, name)
+            with open(p, "wb") as f:
+                f.write(data)
+            paths.append(p)
+        got = subprocess.run(["git", "merge-file", "-p"] + (["--union"] if union else []) + paths, capture_output=True)
+        if got.returncode != 0:
+            return None
+        return got.stdout if core_sound(rel, got.stdout) else None
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def core_group(rel):
+    """A tool and its test are taken together or not at all: tools/salon.py with tools/salon.test.sh, the guard in
+    .claude/hooks/garde.py with tools/garde.test.sh."""
+    if not rel.startswith(CORE_GROUPED):
+        return rel
+    return "group:" + posixpath.basename(rel).split(".")[0]
+
+
+def core_lines(data):
+    try:
+        return data.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        return None
+
+
+def core_distance(a, b):
+    """How many lines differ between two versions of a file."""
+    la, lb = core_lines(a), core_lines(b)
+    if la is None or lb is None:
+        return None
+    import difflib
+    sm = difflib.SequenceMatcher(None, la, lb, autojunk=False)
+    return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal")
+
+
+def core_closest(o, n, rel, history, union=False):
+    """When the recorded base does not settle a file (a project that took a later core version by hand, or that had
+    the file before the template), the core's own history may: the past version of the core closest to the project's
+    file is its likely ancestor. Equal to the project's file: the project never changed it, so the new one is taken.
+    Otherwise a three-way merge from that version. Returns (bytes, why) or None."""
+    best = None
+    for old in history(rel):
+        if old == o:
+            return n, "updated (the project had an earlier core version, unchanged)"
+        d = core_distance(o, old)
+        if d is not None and (best is None or d <= best[0]):  # newest first: a tie goes to the older version
+            best = (d, old)
+    if best is None:
+        return None
+    if best[1] == n:
+        return None, "closest to the core's current version (%d line(s) apart, the project's own): kept" % best[0]
+    merged = core_merge3(rel, o, best[1], n, union)
+    return (merged, "merged from the closest earlier core version, the project's changes kept") if merged is not None else None
+
+
+def core_plan(base, new, ours_of, m, history=lambda rel: []):
+    """[(path, action, bytes or None, mode, why)]. base: {path: bytes} as the last install put it down; new: the
+    template now; ours_of(path): the project's bytes or None. Actions: write, side (a conflict: the core's version is
+    written beside it), note (nothing written)."""
+    renamed = m.get("renamed") or {}
+    unions = set(m.get("union") or [])
+    olds = {}
+    for old, now in renamed.items():
+        olds.setdefault(now, []).append(old)
+    plan = []
+    for rel in sorted(set(base) | set(new)):
+        b = base.get(rel)
+        n, mode = new.get(rel, (None, "100644"))
+        o, via = ours_of(rel), rel
+        if o is None:
+            for old in olds.get(rel, []):
+                if ours_of(old) is not None:
+                    o, via = ours_of(old), old
+                    break
+        moved = " (from the project's %s, left in place under its old name)" % via if via != rel else ""
+        if n is None:
+            if o is not None and rel not in renamed:
+                plan.append((rel, "note", None, mode, "no longer in the core: left as it is"))
+            continue
+        if o is None:
+            plan.append((rel, "write", n, mode, "new in the core") if b is None else
+                        (rel, "note", None, mode, "removed by the project: not put back"))
+            continue
+        if b is None:
+            if o != n:
+                got = core_closest(o, n, rel, history, rel in unions)
+                plan.append((rel, "write", got[0], mode, got[1] + moved) if got else
+                            (rel, "side", n, mode, "the project had its own file here before the core"))
+            elif moved:
+                plan.append((rel, "write", n, mode, "renamed" + moved))
+            continue
+        if o == n or b == n:
+            if moved:
+                plan.append((rel, "write", o, mode, "renamed" + moved))
+            continue
+        vo, vn = core_version(o), core_version(n)
+        if vo and vn and vo > vn:
+            plan.append((rel, "note", None, mode, "the project's copy is ahead (VERSION %s, core %s): kept" % (
+                ".".join(map(str, vo)), ".".join(map(str, vn)))))
+            continue
+        if o == b:
+            plan.append((rel, "write", n, mode, "updated" + moved))
+        else:
+            merged = core_merge3(rel, o, b, n, rel in unions)
+            got = (merged, "merged, the project's changes kept") if merged is not None else \
+                core_closest(o, n, rel, history, rel in unions)
+            plan.append((rel, "write", got[0], mode, got[1] + moved) if got
+                        else (rel, "side", n, mode, "changed on both sides: the project's kept, the core's beside it"))
+    plan = [(r, "note", None, md, w) if a == "write" and d is None else (r, a, d, md, w) for r, a, d, md, w in plan]
+    # A tool held back holds back its test, and the reverse.
+    held = {core_group(p[0]) for p in plan if p[1] == "side" or (p[1] == "note" and "ahead" in p[4])}
+    out = []
+    for rel, act, data, mode, why in plan:
+        g = core_group(rel)
+        if act == "write" and g != rel and g in held and why != "new in the core":
+            out.append((rel, "side", new[rel][0], mode, "held back with the rest of its group (a tool and its test)"))
+        else:
+            out.append((rel, act, data, mode, why))
+    return out
+
+
+def core_lock_read(root, ref=None):
+    for rel in CORE_LOCKS:
+        raw = git_blob(root, ref, rel) if ref else (read(os.path.join(root, rel)) or "").encode("utf-8")
+        try:
+            lock = json.loads(raw.decode("utf-8")) if raw else None
+        except ValueError:
+            lock = None
+        if isinstance(lock, dict) and isinstance(lock.get("files"), dict):
+            return lock
+    return None
+
+
+def core_adopted(root, ref, marker, paths):
+    """The base of an install made before the lock: the project's own commit where its marker file first appeared (its
+    birth, or the day it adopted the template). A file added in that very commit was put down by the template; a file
+    that was there before has no base, so it is never replaced."""
+    first = gitb(root, "log", "--format=%H", "--diff-filter=A", ref, "--", marker).decode().split()
+    if not first:
+        raise Refused("Refused: %s has no commit that adds %s, so nothing tells what the template put down." % (
+            root, marker))
+    c = first[-1]
+    parent = git_ok(root, "rev-parse", "--verify", "-q", c + "^")
+    base = {}
+    for rel in paths:
+        data = git_blob(root, c, rel)
+        if data is not None and (not parent or git_blob(root, c + "^", rel) is None):
+            base[rel] = data
+    return c, base
+
+
+def core_project_ref(root):
+    for ref in ("origin/main", "origin/master", "main", "master", "HEAD"):
+        if git_ok(root, "rev-parse", "--verify", "-q", ref + "^{commit}"):
+            return ref
+    raise Refused("Refused: %s has no commit yet; commit the project first." % root)
+
+
+def core_update(root, opts):
+    """One project. Returns (summary line, detail lines). opts: source, folder, ref, set, branch, check."""
+    branch = opts.get("branch")
+    in_place = not branch and not opts.get("check")
+    if in_place:
+        owner_only("Updating Agency's core in place (it replaces the guard and the hooks; an agent uses --branch)")
+    pref = core_project_ref(root) if not in_place else None
+    lock = core_lock_read(root, pref)
+    if not (lock or {}).get("source") and not opts.get("source"):
+        raise Refused("Refused: %s has no core lock yet; give --source <the clone it was installed from>." % root)
+    src = os.path.abspath(os.path.expanduser(opts.get("source") or lock["source"]))
+    folder = opts.get("folder") if opts.get("folder") is not None else (lock or {}).get("folder", "template")
+    ref = opts.get("ref") or next((r for r in ("origin/main", "origin/master", "HEAD")
+                                   if git_ok(src, "rev-parse", "--verify", "-q", r)), "HEAD")
+    m = core_manifest(src, folder, ref)
+    values = dict((lock or {}).get("values") or {})
+    values.update(opts.get("set") or {})
+    commit, new = core_render(src, folder, ref, m, values)
+    renamed = m.get("renamed") or {}
+
+    def ours_of(rel):
+        if pref:
+            return git_blob(root, pref, rel)
+        p = os.path.join(root, rel)
+        if not os.path.isfile(p):
+            return None
+        with open(p, "rb") as f:
+            return f.read()
+
+    if lock:
+        since = lock.get("commit", "")
+        base = {}
+        for rel, sha in lock["files"].items():
+            try:
+                base[renamed.get(rel, rel)] = gitb(root, "cat-file", "blob", sha)
+            except Refused:
+                pass  # a blob git lost: that file then counts as the project's own
+    else:
+        c, adopted = core_adopted(root, pref or "HEAD", m.get("marker") or m["lock"], sorted(set(new) | set(renamed)))
+        base = {renamed.get(k, k): v for k, v in adopted.items()}
+        since = "birth " + c[:12]
+    plan = core_plan(base, new, ours_of, m, core_history(src, folder, ref, m, values, renamed))
+    writes = [(rel, data, mode) for rel, act, data, mode, _ in plan if act == "write"]
+    writes += [(rel + CORE_SIDE, data, mode) for rel, act, data, mode, _ in plan if act == "side"]
+    # The lock keeps, for each core file, the core's version at this commit: whatever the project did with it (took it,
+    # merged it, kept its own, removed it), that version is the common ancestor of the next merge.
+    files = {rel: gitb(root, "hash-object", "-w", "--stdin", data=data).decode().strip() for rel, (data, _) in new.items()}
+    lock_text = (json.dumps({"source": src, "folder": folder, "commit": commit, "values": values,
+                             "files": dict(sorted(files.items()))}, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    n_write = sum(1 for p in plan if p[1] == "write")
+    n_merged = sum(1 for p in plan if p[1] == "write" and p[4].startswith("merged"))
+    n_side = sum(1 for p in plan if p[1] == "side")
+    if not plan and lock and since == commit:
+        summary = "up to date (%s)" % commit[:12]
+    else:
+        summary = "%s -> %s: %d file(s) to write (%d merged with the project's changes), %d to settle" % (
+            since[:20], commit[:12], n_write, n_merged, n_side)
+    details = ["  %s %s: %s" % ({"write": "+", "side": "!", "note": "="}[a], r, why) for r, a, _, _, why in plan]
+    if opts.get("check"):
+        return summary + "; nothing written (--check)", details
+    writes.append((m["lock"], lock_text, "100644"))
+    if branch:
+        name = branch if isinstance(branch, str) else "agency/core-%s" % commit[:8]
+        made = core_commit_branch(root, pref, name, writes, "Agency core %s, from %s\n\n%s\n" % (
+            commit[:12], os.path.basename(src), "\n".join(details)))
+        return summary + "; on branch %s (%s); to undo, delete the branch" % (name, made[:12]), details
+    watched = sorted({w[0] for w in writes} | set(new) | set(renamed))
+    dirty = gitb(root, "status", "--porcelain", "--", *watched).decode().strip()
+    if dirty:
+        raise Refused("Refused: uncommitted changes in the core's files:\n%s\nCommit them, or use --branch. "
+                      "Nothing written." % dirty)
+    tracked = [w[0] for w in writes if os.path.isfile(os.path.join(root, w[0]))]
+    created = [w[0] for w in writes if w[0] not in tracked]
+    for rel, data, mode in writes:
+        p = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+        with open(p, "wb") as f:
+            f.write(data)
+        os.chmod(p, 0o755 if mode == "100755" else 0o644)
+    if any(w[0] == SELF for w in writes):
+        note_sha(root)
+    if os.path.isfile(os.path.join(root, CONFIG)):
+        wire_hooks(root)
+    undo = " && ".join(x for x in ("git checkout -- %s" % " ".join(shlex.quote(p) for p in tracked) if tracked else "",
+                                   "rm %s" % " ".join(shlex.quote(p) for p in created) if created else "") if x)
+    return summary + "; written. To undo before committing: %s" % undo, details
+
+
+def core_commit_branch(root, base_ref, branch, writes, message):
+    """A commit on a new branch from the project's main branch, made in git's object store with a private index: the
+    folder where the project's sessions work is never touched."""
+    if git_ok(root, "rev-parse", "--verify", "-q", "refs/heads/" + branch):
+        raise Refused("Refused: branch %s already exists in %s; merge or delete it first." % (branch, root))
+    parent = gitb(root, "rev-parse", base_ref + "^{commit}").decode().strip()
+    tmp = tempfile.mkdtemp(prefix="agency-index-")
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
+    try:
+        gitb(root, "read-tree", parent, env=env)
+        for rel, data, mode in writes:
+            sha = gitb(root, "hash-object", "-w", "--stdin", data=data).decode().strip()
+            gitb(root, "update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, sha, rel), env=env)
+        tree = gitb(root, "write-tree", env=env).decode().strip()
+        made = gitb(root, "commit-tree", tree, "-p", parent, "-m", message, env=env).decode().strip()
+        gitb(root, "update-ref", "refs/heads/" + branch, made, "", env=env)
+        return made
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def note_sha(root):
+    with open(os.path.join(root, SELF), "rb") as f:
+        digest = hashlib.sha256(f.read()).hexdigest()
+    for path in (os.path.join(root, SHA_FILE), os.path.join(common_dir(root), "agency.sha256")):
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("%s  %s\n" % (digest, SELF))
+    return digest
+
+
+def core_registry(path=None):
+    """The folders of a registry: one per line, or the socle's lines `- date | name | prefix | folder | version`."""
+    path = os.path.expanduser(path or os.environ.get("AGENCY_REGISTRY") or CORE_REGISTRY)
+    out = []
+    for line in (read(path) or "").split("\n"):
+        line = line.strip()
+        fields = [f.strip() for f in line[2:].split(" | ")] if line.startswith("- ") and " | " in line else None
+        folder = fields[3] if fields and len(fields) >= 4 else (line if line and not line.startswith(("#", "-")) else "")
+        folder = os.path.abspath(os.path.expanduser(folder)) if folder else ""
+        if folder and os.path.isdir(folder) and folder not in out:
+            out.append(folder)
+    return out
+
+
+def core_register(root):
+    path = os.path.expanduser(os.environ.get("AGENCY_REGISTRY") or CORE_REGISTRY)
+    here = os.path.abspath(root)
+    if here in core_registry(path):
+        return
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(here + "\n")
+    except OSError:
+        pass
+
+
+def core_install_lock(root, values):
+    """init's lock: the clone it ran from, its commit, and the blob of each core file now in the project."""
+    src = os.path.dirname(os.path.abspath(__file__))
+    if not git_ok(src, "rev-parse", "--verify", "-q", "HEAD"):
+        return False
+    try:
+        m = core_manifest(src, "template", "HEAD")
+        commit, new = core_render(src, "template", "HEAD", m, values)
+    except Refused:
+        return False
+    files = {}
+    for rel in new:
+        p = os.path.join(root, rel)
+        if os.path.isfile(p):
+            with open(p, "rb") as f:
+                files[rel] = gitb(root, "hash-object", "-w", "--stdin", data=f.read()).decode().strip()
+    with open(os.path.join(root, m["lock"]), "w", encoding="utf-8") as f:
+        json.dump({"source": src, "folder": "template", "commit": commit, "values": values,
+                   "files": dict(sorted(files.items()))}, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    core_register(root)
+    return True
+
+
+def cmd_update(root, args):
+    opts = {"source": take(args, "--source"), "folder": take(args, "--folder"), "ref": take(args, "--ref"),
+            "check": flag(args, "--check"), "set": {}}
+    for kv in take_all(args, "--set"):
+        if "=" not in kv:
+            raise Refused("Refused: --set KEY=VALUE.")
+        k, v = kv.split("=", 1)
+        opts["set"][k] = v
+    registry = take(args, "--registry")
+    every = flag(args, "--all")
+    if "--branch" in args:
+        i = args.index("--branch")
+        args.pop(i)
+        opts["branch"] = args.pop(i) if i < len(args) and not args[i].startswith("--") else True
+    if args:
+        raise Refused("Refused: update [--check | --branch [<name>]] [--all [--registry <file>]] [--source <clone>] "
+                      "[--folder <template folder>] [--ref <commit>] [--set KEY=VALUE]...")
+    if every and not opts.get("branch") and not opts["check"]:
+        raise Refused("Refused: update --all writes a branch in each project (--branch) or checks (--check); in place "
+                      "is one project at a time.")
+    roots = core_registry(registry) if every else [root]
+    if every and not roots:
+        raise Refused("Refused: the registry lists no folder that exists.")
+    bad = 0
+    for r in roots:
+        try:
+            summary, details = core_update(r, dict(opts))
+            print("%s: %s" % (r, summary))
+            for d in details:
+                print(d)
+        except Refused as e:
+            bad += 1
+            print("%s: %s" % (r, e))
+    if bad and not every:
+        return 2
+    return 1 if bad else 0
+
+
 def take(args, name, default=None):
     if name in args:
         i = args.index(name)
@@ -4897,6 +5484,8 @@ def main(argv):
         cfg = settings(root)
         if cmd == "doctor":
             return cmd_doctor(root)
+        if cmd == "update":
+            return cmd_update(root, args)
         if cmd == "brain":
             if not args or args.pop(0) != "add":
                 raise Refused('Refused: brain add rule|taste|proof "<the rule>" "<the owner\'s words>".')
