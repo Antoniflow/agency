@@ -7,6 +7,10 @@ import Ladder from './ladder'
 import Queue from './queue'
 import Autonomy from './autonomy'
 import Guard from './guard'
+import Team from './team'
+import Disk from './disk'
+import Upkeep from './upkeep'
+import Library from './library'
 import './demos.css'
 
 // The driver of site/demos/stage.html. One scene per page, in one of two modes:
@@ -17,7 +21,7 @@ import './demos.css'
 // Either way the page exposes window.agencyDemos[<id>]: duration and marks in seconds, seek(seconds) (a Promise, the
 // same frame every time), play(), pause(), replay(), state(). window.agencyDemosReady resolves once the scene is up.
 
-const SCENES: Record<string, ComponentType> = { ladder: Ladder, queue: Queue, autonomy: Autonomy, guard: Guard }
+const SCENES: Record<string, ComponentType> = { team: Team, ladder: Ladder, queue: Queue, autonomy: Autonomy, disk: Disk, upkeep: Upkeep, library: Library, guard: Guard }
 const FRAME = 1000 / 60
 
 const params = new URLSearchParams(location.search)

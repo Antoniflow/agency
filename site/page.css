@@ -612,7 +612,7 @@ h1 { text-wrap: balance; }
 h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 36px; } @media (max-width: 809px) { .paper h2 { font-size: 30px; } }
 @media (min-width: 810px) { .ladder-out .pane { min-height: 214px; } }
 
-/* Demos: four short product scenes (site/demos), each the Agency pane beside a code agent's chat. Each scene runs in
+/* Demos: one short product scene per section of the page (site/demos), each the Agency pane beside a code agent's chat. Each scene runs in
    its own frame from demos/stage.html, on its own clock; demos/host.js loads it when it nears the screen, plays it
    when it is in view and drives the controls below it. */
 .demos { padding-top: 70px; }
@@ -622,6 +622,13 @@ h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 3
 .demo-tabs [role="tab"] .n { font: 300 13px/1 var(--mono); letter-spacing: .05em; }
 @media (hover: hover) { .demo-tabs [role="tab"]:hover { background: var(--mark); } }
 .demo-tabs [role="tab"][aria-selected="true"] { background: var(--ink); color: var(--paper); }
+/* Seven tabs, one per section, in one even row on a wide screen */
+.demo-tabs { display: grid; grid-template-columns: repeat(7, 1fr); }
+.demo-tabs [role="tab"] { justify-content: flex-start; font-size: 16px; padding: 10px 12px; gap: 8px; text-align: left; line-height: 1.15; }
+.demo-deeper { display: inline-flex; align-items: center; gap: 6px; margin: 10px 0 0; padding: 8px 0; font: 500 17px/1 var(--grotesk); letter-spacing: .02em;
+  color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (hover: hover) { .demo-deeper:hover { background: var(--mark); } }
+@media (max-width: 1199px) { .demo-tabs { grid-template-columns: repeat(4, 1fr); } }
 .demo-card { background: var(--chrome); border: 1px solid var(--ink); box-shadow: var(--lift); }
 .demo-card .tb { display: flex; justify-content: space-between; gap: 10px; height: 24px; padding: 0 8px; overflow: hidden; background: var(--ink); color: var(--chrome-light); font: 400 21px/24px var(--terminal); white-space: nowrap; }
 .demo-pane { margin: 3px; background: var(--paper); border: 1px solid var(--ink); padding: 20px 20px 18px; }
@@ -644,7 +651,8 @@ h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 3
 
 @media (max-width: 809px) {
   .demos { padding-top: 50px; }
-  .demo-tabs [role="tab"] { font-size: 16px; padding: 10px; flex: 1 1 calc(50% - 3px); }
+  .demo-tabs { grid-template-columns: 1fr 1fr; }
+  .demo-tabs [role="tab"] { font-size: 15px; padding: 10px; }
   .demo-card .tb { height: auto; white-space: normal; }
   .demo-card .tb span:first-child { display: none; }
   .demo-pane { padding: 8px 4px 12px; }
