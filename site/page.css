@@ -616,7 +616,6 @@ h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 3
    its own frame from demos/stage.html, on its own clock; demos/host.js loads it when it nears the screen, plays it
    when it is in view and drives the controls below it. */
 .demos { padding-top: 70px; }
-.demos-intro { margin: 0 0 28px; max-width: 760px; }
 .demo-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 30px; }
 .demo-tabs [role="tab"] { min-height: 44px; padding: 10px 14px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
   font: 500 18px/1 var(--grotesk); letter-spacing: .03em; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }
@@ -986,3 +985,7 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
   .mp-p .mp-in span { font-size: 12.5px; padding: 4px 5px; }
 }
 @media (prefers-reduced-motion: reduce) { .mp-wire i { display: none; } }
+
+/* The oversize line between the film and the first section: it names what the next sections show. */
+.overture { font: 500 clamp(34px, 4.6vw, 64px)/1.05 var(--grotesk); color: var(--ink); letter-spacing: -.01em; text-wrap: balance; margin: 120px auto 0; }
+@media (max-width: 809px) { .overture { margin-top: 70px; } }
