@@ -88,3 +88,27 @@ body.onbase :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px;
 .onbase .win .tb { height: auto; min-height: 24px; flex-wrap: wrap; }
 /* Shell prompts readable on the white pane (page.css draws them in a pale gray). */
 .onbase .win pre.pane b { color: var(--gray-60); }
+
+/* Disk 01: the head carries the disk; the first section types out the real install. */
+.onbase h2::before { content: counter(sec, decimal-leading-zero) " Disk01." attr(data-k); }
+.disk-head { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 70px; align-items: end; margin-top: 70px; }
+.disk-head .kicker { margin-top: 0 !important; }
+.disk-fig { margin: 0 8px 8px 0; }
+.onbase .pagehead .disk { filter: drop-shadow(8px 8px 0 #fff); }
+.onbase .pagehead .disk .body { stroke: #fff; }
+.insert-fig { margin: 40px 0 0; }
+.insert-fig figcaption { margin-top: 20px; max-width: 820px; }
+.insert-win .pane { overflow-x: auto; }
+.insert-win .l { display: inline; }
+.insert-win.typing .l { visibility: hidden; }
+.insert-win.typing .l.on { visibility: visible; }
+.insert-win .cur { display: inline-block; width: .6em; height: 1.1em; vertical-align: text-bottom; margin-left: 4px; background: var(--base-blue); animation: blink 1s steps(2, jump-none) infinite; }
+.insert-fig + .cards3 { margin-top: 50px; }
+.onbase footer .motto { color: #fff; }
+@media (max-width: 999px) { .disk-head { grid-template-columns: minmax(0, 1fr) 200px; gap: 40px; } }
+@media (max-width: 809px) {
+  .disk-head { grid-template-columns: 1fr; gap: 40px; }
+  .disk-fig { width: 170px; }
+}
+.disk-head h1 { font-size: clamp(54px, 7.2vw, 104px); line-height: .9; margin-bottom: 30px; }
+.disk-head .sub { max-width: 620px; }

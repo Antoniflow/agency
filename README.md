@@ -231,7 +231,7 @@ Agency is meant to be forked. A fork that declares itself is listed next to the 
 
 Once a week a workflow lists the forks and the tagged repositories, reads their `variant.json` and how many changes they carry, and the project page shows them ([`tools/variants.py`](tools/variants.py)). Improvements that help everyone come back to the base as pull requests. Both paths are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-A variant can also live in this repository with its own installer. The first is [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
+A variant can also live in this repository with its own installer. On the site, a variant is a disk. The first is the Base Disk, [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
 
 ## Repository
 

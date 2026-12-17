@@ -713,3 +713,36 @@ h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 3
 .research .ci::before { left: 0; } .research .ci::after { right: 0; }
 .research figcaption::before, .research .note::before { content: none; }
 .research .avail { font-size: 14px; line-height: 1.5; color: var(--ink-86); border-left: 2px solid var(--chrome); padding-left: 14px; margin-top: 60px; }
+
+/* Disks: a variant drawn as a 3.5-inch disk, 1-bit, with the one hard shadow. A disk is a folder of know-how for one
+   field (teams, rules, memory, limits) that inserts into a project next to the brain. */
+.disk { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(8px 8px 0 var(--ink)); }
+.disk .body { fill: var(--disk, #0000ff); stroke: var(--ink); stroke-width: 2; }
+.disk .arrow, .disk .slot, .disk .hole, .disk .band, .disk .dot { fill: var(--ink); }
+.disk .shutter { fill: var(--chrome); stroke: var(--ink); stroke-width: 1.5; }
+.disk .label { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.disk .lt { font: 400 15px var(--terminal); fill: var(--paper); }
+.disk .big { font: 500 40px var(--grotesk); fill: var(--ink); }
+.disk .sm { font: 300 8.5px var(--mono); fill: var(--ink); }
+.disk .rl { stroke: var(--ink); stroke-width: 1; }
+.disk .cur-blk { fill: var(--mark); animation: blink 1s steps(2, jump-none) infinite; }
+.disk.blank { --disk: var(--chrome-light); }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* The Disks section of the launch page */
+.disks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 50px; margin: 50px 0 50px; max-width: 1100px; }
+.disk-card { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 30px; align-items: start; color: var(--ink); text-decoration: none; }
+.disk-card .dn { display: block; font: 500 var(--h3)/1 var(--grotesk); margin: 0 0 14px; }
+a.disk-card .dn { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .12em; }
+.disk-card p { margin: 0; font-size: 17px; line-height: 1.4; }
+.disk-card .k { display: block; font: 300 12px/1.2 var(--mono); letter-spacing: .05em; margin: 0 0 10px; }
+a.disk-card:hover .dn { color: var(--mark); }
+a.disk-card:hover .disk { --disk: #3b3bff; }
+@media (max-width: 1099px) { .disks { grid-template-columns: 1fr; max-width: 640px; } }
+@media (max-width: 809px) { .disk-card { grid-template-columns: 110px minmax(0, 1fr); gap: 20px; } .disk-card .dn { font-size: 22px; } }
+
+/* The close: one line, said once */
+footer .big:has(+ .motto) { margin-bottom: 44px; }
+footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin: 0 0 50px; max-width: none; }
+.sci-teaser .ships { font-size: 17px; margin: 0 0 30px; }
+.sci-teaser .ships code { color: var(--ground-2); background: none; padding: 0; font-size: 15px; overflow-wrap: anywhere; }
