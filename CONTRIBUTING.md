@@ -45,9 +45,9 @@ git merge upstream/main      # then run: bash tests/test.sh
 
 A mod of your own, with its own screens and data, can still stand on the base's mod: copy `mod/hooks/base/` whole into it and import from the copy. That folder knows where the session is now, which project a folder belongs to (the main checkout, the same from every work folder), the pane's title for it, and how a pane follows a session that moves; it imports nothing but the engine. Never edit the copy: a fix to it is made here, with its test in `mod/tests/`, then copied again, so it is written once for every pane.
 
-## 2. Write a disk
+## 2. Write a diskette
 
-A disk is borrowed taste: it gives a fresh Agency an angle from its first session. It holds know-how for one field (a domain disk, like Disk 01 Base in `variants/base/`), the way one founder works (a founder disk), or one person's taste in a craft, such as a product manager's, a product designer's or an art director's (a craft disk). It is data, never code: markdown and JSON only, so inserting someone else's disk runs nothing.
+A diskette is borrowed taste: it gives a fresh Agency an angle from its first session. It holds know-how for one field (a domain diskette, like Diskette 01 Base in `variants/base/`), the way one founder works (a founder diskette), or one person's taste in a craft, such as a product manager's, a product designer's or an art director's (a craft diskette). It is data, never code: markdown and JSON only, so inserting someone else's diskette runs nothing.
 
 ```
 my-disk/
@@ -77,19 +77,19 @@ my-disk/
 }
 ```
 
-`keeps_guardrails` must be `true`. A disk can only make a project refuse more: it may add reserved domains, reserved wordings, release commands the guard holds and files Claude Code may not read, never remove one. Anything in `template/` other than the files above (a script, a `SKILL.md`, a settings file, a hook in an agent's front matter) refuses the whole disk.
+`keeps_guardrails` must be `true`. A diskette can only make a project refuse more: it may add reserved domains, reserved wordings, release commands the guard holds and files Claude Code may not read, never remove one. Anything in `template/` other than the files above (a script, a `SKILL.md`, a settings file, a hook in an agent's front matter) refuses the whole disk.
 
-To start from your own project: `python3 .agency/agency.py disk export ../my-disk --id my-disk --name "My Disk" --type founder` (or `--type craft`, or `--type domain`). It prints the whole disk first and writes nothing until you add `--yes`. It drops lines with a secret, a token, personal data or a personal tag, and replaces e-mail addresses and home folders. Read every line before you share it.
+To start from your own project: `python3 .agency/agency.py disk export ../my-disk --id my-disk --name "My Disk" --type founder` (or `--type craft`, or `--type domain`). It prints the whole diskette first and writes nothing until you add `--yes`. It drops lines with a secret, a token, personal data or a personal tag, and replaces e-mail addresses and home folders. Read every line before you share it.
 
 To try it: `python3 .agency/agency.py disk insert ../my-disk` shows what it would add; `--yes`, typed in your own terminal, adds it. `disk list` and `disk eject <id>` complete the set. Its brain lines stay apart, in `.agency/disks/<id>/brain.md`: they rank after the project owner's own lines and never count as their answers.
 
-To share it: put the folder in a git repository of yours and add the topic `agency-disk`. A repository can hold one disk at its root or several under `disks/<id>/`. `tools/variants.py` finds the ones that declare `"kind": "disk"` and `"keeps_guardrails": true`. There is no upload: whoever wants your disk clones it with git and inserts it from their own folder.
+To share it: put the folder in a git repository of yours and add the topic `agency-disk`. A repository can hold one diskette at its root or several under `disks/<id>/`. `tools/variants.py` finds the ones that declare `"kind": "disk"` and `"keeps_guardrails": true`. There is no upload: whoever wants your diskette clones it with git and inserts it from their own folder.
 
 ## 3. Improve the base
 
 A change that would help every variant belongs in the base. Not sure yet? Ask, request or share in [the forum on the Improve page](https://agency-framework.vercel.app/improve#community) first. The whole path is on [the Improve page](https://agency-framework.vercel.app/improve):
 
-1. **Propose.** Open a [Proposal issue](https://github.com/Antoniflow/agency/issues/new?template=proposal.yml): what goes wrong, who it hurts, the steps that make it happen on a sample project, and the branch or disk to try. Issues are public: never paste your brain, your queue or details of your product.
+1. **Propose.** Open a [Proposal issue](https://github.com/Antoniflow/agency/issues/new?template=proposal.yml): what goes wrong, who it hurts, the steps that make it happen on a sample project, and the branch or diskette to try. Issues are public: never paste your brain, your queue or details of your product.
 2. **Try.** Anyone tries a proposal in a copy of their project, never in the real one: `git clone your-product ~/trial`, read the branch's change against `main`, then run its `agency.py init` in the copy, in your own terminal. To step back, delete the copy.
 3. **Prove.** A trial report on the issue names the commit, how many days, kept or removed, and why. A report that something broke counts when it names the commit and the steps to see it.
 4. **Default.** The maintainer sorts each proposal into one of two tracks:
