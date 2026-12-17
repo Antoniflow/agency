@@ -101,6 +101,14 @@ cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your nam
 
 It is independent, not made or endorsed by Base or Coinbase.
 
+## Safe to install
+
+Three questions every founder asks before letting agents near their machine.
+
+- **Will it take over my computer?** No. Agency is one Python file inside your product's folder, and it acts only inside your Claude Code sessions. It gives Claude Code no new permission: its guard can only refuse. A merge, a push to main, a force push or a deploy waits for your yes.
+- **Could I lose something?** Install writes only inside your project, never over a file you already have, and you commit it as one change. Switch it off with `python3 .agency/agency.py off`, or revert that commit and your code is back as it was.
+- **Will it leak my information?** Agency itself makes no network call: no server, no account, no telemetry. Your brain is a file in your repository and goes where your code goes. The pane runs on your machine only, and the queue refuses API keys, card numbers and e-mail addresses before they are written. Your Claude Code sessions reach the model as they always do ([Data and network](#data-and-network)).
+
 ## Contributing
 
 Found a bug, or taught your team something every founder should have? [Open an issue](https://github.com/Antoniflow/agency/issues) or send a pull request; [CONTRIBUTING.md](CONTRIBUTING.md) says how.

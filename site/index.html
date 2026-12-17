@@ -505,6 +505,29 @@ python3 .agency/agency.py domains</code></pre>
     </a>
   </div>
 </section>
+
+<section class="wide safety" aria-labelledby="safety">
+  <h2 id="safety" data-k="Safety">Safe to Install</h2>
+  <p class="lead narrow">Three questions every founder asks before letting agents near their machine. Three answers you can check in the code.</p>
+  <div class="safe-grid">
+    <div class="safe">
+      <span class="label">Your Computer</span>
+      <h3>Will It Take Over My Computer?</h3>
+      <p>No. Agency is one Python file inside your product's folder, and it acts only inside your Claude Code sessions. It gives Claude Code no new permission: its guard can only refuse. A merge, a push to main, a force push or a deploy waits for your yes.</p>
+    </div>
+    <div class="safe">
+      <span class="label">Your Work</span>
+      <h3>Could I Lose Something?</h3>
+      <p>Install writes only inside your project, never over a file you already have, and you commit it as one change. Switch it off with one command, <code>python3 .agency/agency.py off</code>, or revert that commit and your code is back as it was.</p>
+    </div>
+    <div class="safe">
+      <span class="label">Your Data</span>
+      <h3>Will It Leak My Information?</h3>
+      <p>Agency itself makes no network call: no server, no account, no telemetry. Your brain is a file in your repository and goes where your code goes. The pane runs on your machine only, and the queue refuses API keys, card numbers and e-mail addresses before they are written.</p>
+    </div>
+  </div>
+  <p class="safe-more">Your Claude Code sessions reach the model as they always do. <a href="https://github.com/Antoniflow/agency/blob/main/agency.py">Read the guard in agency.py</a></p>
+</section>
 </main>
 
 <footer><div class="in">
