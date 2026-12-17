@@ -152,8 +152,10 @@ python3 .agency/agency.py ask copy "Label of the signup button?" --predict "Star
 # The founder empties the queue in one go: in the panel, or in the terminal (Enter accepts the prediction).
 python3 .agency/agency.py panel     # or: python3 .agency/agency.py review
 
-# At the agent's next turn, the answer arrives; the prediction is scored.
+# At the agent's next turn, the answer arrives; the prediction is scored in the queue.
 python3 .agency/agency.py score q1
+# The ledger tracked by git catches up once per pass, in its own pull request.
+python3 .agency/agency.py journal
 
 # Five right in a row in "copy", from your own clicks or terminal, two of them asked blind:
 # the agent may now decide copy alone, says so, and says how to undo it.
@@ -235,7 +237,7 @@ Anthropic's report on its own agent teams says: "Systems outside agents' control
 - a call to the panel or the pane from a shell, or to the panel from an MCP tool such as a browser the agent drives;
 - as a trial, while Agency is on: a general agent (`general-purpose`, or no type) whose description or prompt names one of the project's teams (a file of `.claude/agents/`, as a whole word). The refusal says to run the batch again with that team's type; a typed agent, any other type, a brief that names no team, and a team file written after the session started all pass;
 - personal data written into a committed `.agency/*.md` file;
-- a release command (`gh pr merge`, `gh api` merges, a force push, a push to the main branch by name, refspec or `HEAD`, a pushed tag, `npm publish`, `vercel --prod` and their kin; a project adds its own in `.agency/config.json`) unless the founder said yes, from their own channel, to a `production` question that carries that very command in its `--command` list. The question itself stays in plain words (what goes live, for whom); the exact commands sit beside it, up to six, each permitted once, until the `--until` time or 60 minutes after the yes. The yes can be a click, or a yes the founder types in the conversation: the session records it with `--via chat`, and the guard lets that through for a `production` question only when it finds the typed yes in the session's own transcript, after the question.
+- a release command (`gh pr merge`, `gh api` merges, a force push, a push to the main branch by name, refspec or `HEAD`, a pushed tag, `npm publish`, `vercel --prod` and their kin; a project adds its own in `.agency/config.json`) unless the founder said yes, from their own channel, to a `production` question that carries that very command in its `--command` list. The question itself stays in plain words (what goes live, for whom); the exact commands sit beside it, up to six, permitted until the `--until` time or 60 minutes after the yes, so a blocked or failed attempt never costs a second question; a `production` question without its commands is refused. The yes can be a click, or a yes the founder types in the conversation: the session records it with `--via chat`, and the guard lets that through for a `production` question only when it finds the typed yes in the session's own transcript, after the question.
 
 The founder's own acts (`brain add`, `off`, `settings`, `review`, `init` over an install) need a terminal or the panel: the agent's Bash tool has none. The panel opens through the system's own opener, never `$BROWSER`, so the single-use link never passes through a program the agent chose. `doctor` tries the guard on calls it must refuse and calls it must let through. When the guard fails internally, it refuses a call that names a release or Agency's own files and lets any other through, so a bug in Agency does not stop ordinary work. The test suite runs the guard on the payloads Claude Code documents, in 60 cases; it has not been observed blocking a call inside a live Claude Code session.
 
