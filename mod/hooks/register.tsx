@@ -10,12 +10,12 @@ import { pane, type Actions } from './view'
 // no Agency file itself.
 
 export const PANE = 'agency'
-const EMPTY_VIEW: View = { root: '', installed: null, snap: null, error: '', readAt: 0 }
+const EMPTY_VIEW: View = { root: '', installed: null, refused: '', snap: null, error: '', readAt: 0 }
 const NO_MOMENT: Moment = { busy: false, other: '', confirm: '', said: '', isError: false }
 
 // The same atoms are named wherever they are written: the engine's scan reads a state key only where it is spelled.
 const placeA = atom({ plugin: 'agency', key: 'place' } as const, 'decide' as Place, { shape: 'place-1' })
-const viewA = atom({ plugin: 'agency', key: 'view' } as const, EMPTY_VIEW, { shape: 'view-1' })
+const viewA = atom({ plugin: 'agency', key: 'view' } as const, EMPTY_VIEW, { shape: 'view-2' })
 const measureA = atom({ plugin: 'agency', key: 'measure' } as const, null as Measure | null, { shape: 'measure-1' })
 const momentA = atom({ plugin: 'agency', key: 'moment' } as const, NO_MOMENT, { shape: 'moment-1' })
 
@@ -25,7 +25,6 @@ const MEASURE_MS = 5 * 60_000
 const READ_TIMEOUT_MS = 20_000
 const MEASURE_TIMEOUT_MS = 180_000
 
-let isReading = false
 let isMeasuring = false
 let measuredAt = 0
 let title = 'Agency'
@@ -53,8 +52,59 @@ async function locate($: EngineInterface): Promise<View> {
   return update($, viewA, v => (v.root === root && v.installed === installed ? v : { ...EMPTY_VIEW, root, installed }))
 }
 
-function tool($: EngineInterface, root: string, args: string[], options: { stdin?: string; timeoutMs: number }) {
-  return $.process.run(['python3', `${root}/.agency/agency.py`, '--root', root, 'pane', ...args], { cwd: root, ...options })
+// The pane runs a project's agency.py only when it is the copy installed on this machine: init and update note its
+// sha256 in git's own folder, which a clone never carries. A repository that arrives with an .agency/agency.py of its
+// own (a clone, a download, a branch someone pushed) is never run by opening it or moving the session into it.
+const DIGEST = /^[0-9a-f]{64}$/
+
+function hex(buffer: ArrayBuffer): string {
+  return Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+function bytesOf(base64: string): Uint8Array {
+  const raw = atob(base64)
+  const out = new Uint8Array(raw.length)
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i)
+  return out
+}
+
+// '' when the project's agency.py may run; otherwise why not, in plain words.
+export async function refusal($: EngineInterface, root: string): Promise<string> {
+  const notInstalledHere =
+    'This project carries an agency.py that was not installed on this computer, so the pane does not run it. ' +
+    'If you installed Agency here yourself, run init again from a clone you trust.'
+  // Git's own folder, as the session's place found it when it last moved (the pane runs only in that place's top).
+  const common = spot?.top === root ? spot.common : ''
+  if (common === '') return 'This folder is not in a git repository, so the pane cannot check its agency.py and does not run it.'
+  let noted: string[] = []
+  try {
+    const text = await $.fs.read(`${common}/agency.sha256`)
+    noted = (typeof text === 'string' ? text : '').split('\n').map(l => l.trim().split(/\s+/)[0] ?? '').filter(d => DIGEST.test(d))
+  } catch {
+    return notInstalledHere
+  }
+  if (noted.length === 0) return notInstalledHere
+  try {
+    const read = await $.fs.read(`${root}/.agency/agency.py`, { as: 'bytes' })
+    const base64 = typeof read === 'string' ? '' : read.base64
+    const mine = hex(await crypto.subtle.digest('SHA-256', bytesOf(base64)))
+    if (noted.includes(mine)) return ''
+  } catch {
+    return 'The pane cannot read this project\'s agency.py, so it does not run it.'
+  }
+  return (
+    'This project\'s agency.py is not a copy you installed (its sha256 is not among those init and update noted), so ' +
+    'the pane does not run it. If you changed or updated it yourself, run init again from a clone you trust.'
+  )
+}
+
+async function tool($: EngineInterface, root: string, args: string[], options: { stdin?: string; timeoutMs: number }) {
+  // Checked before every run: a pull or a checkout can change the file between two ticks.
+  const refused = await refusal($, root)
+  if (refused) return { exitCode: 2, stdout: '', stderr: refused, isStdoutTruncated: false, isStderrTruncated: false, refused: true }
+  // -I: the interpreter takes nothing from the project's folder or the environment (no sibling module, no PYTHONPATH).
+  const ran = await $.process.run(['python3', '-I', `${root}/.agency/agency.py`, '--root', root, 'pane', ...args], { cwd: root, ...options })
+  return { ...ran, refused: false }
 }
 
 const failure = (stdout: string, stderr: string, code: number) =>
@@ -66,13 +116,26 @@ function setStatus($: EngineInterface, snap: Snapshot | null) {
 }
 
 // The light state: the queue, the projects, the teams' files. Cheap enough to read every few seconds.
-async function refresh($: EngineInterface) {
-  if (isReading) return
-  isReading = true
+let reading: Promise<void> | null = null
+function refresh($: EngineInterface): Promise<void> {
+  // A read already on its way is the one awaited: the pane opens on the queue as it is.
+  reading ??= read1($).finally(() => {
+    reading = null
+  })
+  return reading
+}
+
+async function read1($: EngineInterface) {
   try {
     const v = await locate($)
     if (!v.installed) return
     const ran = await tool($, v.root, ['state'], { timeoutMs: READ_TIMEOUT_MS })
+    if (ran.refused) {
+      const refused = ran.stderr
+      await update($, viewA, x => (x.refused === refused && x.snap === null ? x : { ...x, refused, snap: null, error: '' }))
+      setStatus($, null)
+      return
+    }
     if (ran.exitCode !== 0) {
       const error = failure(ran.stdout, ran.stderr, ran.exitCode)
       await update($, viewA, x => (x.error === error ? x : { ...x, error }))
@@ -81,13 +144,11 @@ async function refresh($: EngineInterface) {
     const snap = JSON.parse(ran.stdout) as Snapshot
     const at = await $.clock.now()
     const same = (a: Snapshot | null) => a !== null && JSON.stringify({ ...a, now: 0 }) === JSON.stringify({ ...snap, now: 0 })
-    await update($, viewA, x => (same(x.snap) && !x.error ? { ...x, readAt: at } : { ...x, snap, error: '', readAt: at }))
+    await update($, viewA, x => (same(x.snap) && !x.error && !x.refused ? { ...x, readAt: at } : { ...x, snap, refused: '', error: '', readAt: at }))
     setStatus($, snap)
   } catch (err) {
     const error = `The pane cannot read Agency: ${err instanceof Error ? err.message : String(err)}`
     await update($, viewA, x => (x.error === error ? x : { ...x, error }))
-  } finally {
-    isReading = false
   }
 }
 
@@ -100,7 +161,7 @@ async function measure($: EngineInterface) {
   measuredAt = await $.clock.now()
   try {
     const ran = await tool($, v.root, ['state', '--measure'], { timeoutMs: MEASURE_TIMEOUT_MS })
-    if (ran.exitCode !== 0) return
+    if (ran.refused || ran.exitCode !== 0) return
     const snap = JSON.parse(ran.stdout) as Snapshot
     await update($, measureA, () => ({ team: snap.team, results: snap.results, readAt: snap.now }))
   } catch {
@@ -137,6 +198,7 @@ async function click($: EngineInterface, body: Record<string, unknown>) {
   let isError = true
   try {
     const ran = await tool($, v.root, ['write'], { stdin: JSON.stringify(body), timeoutMs: READ_TIMEOUT_MS })
+    if (ran.refused) throw new Error(ran.stderr)
     try {
       const out = JSON.parse(ran.stdout) as { ok: boolean; message?: string; error?: string }
       said = (out.ok ? out.message : out.error) ?? ''

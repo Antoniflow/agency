@@ -384,6 +384,40 @@ def common_dir(root):
     return d
 
 
+def project_path(root, rel):
+    """The absolute path of `rel` in the project, for a write. Refused: an absolute path, a `..` or an empty part, a
+    symbolic link anywhere on the way (a cloned repository can carry one that points anywhere on the computer), and
+    anything that resolves outside the project's root."""
+    if not isinstance(rel, str) or not rel or "\0" in rel or os.path.isabs(rel) or rel.startswith("~"):
+        raise Refused("Refused: %r is not a path inside the project. Nothing written." % (rel,))
+    parts = rel.replace(os.sep, "/").split("/")
+    if any(p in ("", ".", "..") for p in parts):
+        raise Refused("Refused: %s leaves the project or names it oddly (an empty part, . or ..). Nothing written." % rel)
+    top = os.path.realpath(root)
+    at = top
+    for part in parts:
+        at = os.path.join(at, part)
+        if os.path.islink(at):
+            raise Refused("Refused: %s goes through a symbolic link (%s); Agency writes nothing through one. Nothing "
+                          "written." % (rel, os.path.relpath(at, top)))
+    if os.path.commonpath([os.path.realpath(at), top]) != top:
+        raise Refused("Refused: %s resolves outside the project. Nothing written." % rel)
+    return at
+
+
+def safe_write(root, rel, data, mode=None):
+    """Writes `data` (bytes) at `rel` in the project, through no symbolic link and nowhere outside it."""
+    path = project_path(root, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    project_path(root, rel)  # the folders just made are the project's own; nothing on the way became a link
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0), 0o644)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    if mode is not None:
+        os.chmod(path, mode)
+    return path
+
+
 def read(path, default=""):
     try:
         with open(path, encoding="utf-8") as f:
@@ -2248,10 +2282,8 @@ def wire_hooks(root):
         entries.append(entry)
         changed = True
     if changed:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(s, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        safe_write(root, os.path.join(".claude", "settings.json"),
+                   (json.dumps(s, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     return changed
 
 
@@ -2267,46 +2299,40 @@ def cmd_init(target, owner):
         raise Refused("Refused: say whose decisions Agency learns: --owner \"<name>\".")
     if owner and (leak(owner) or len(owner) > 60):
         raise Refused("Refused: --owner is a first name or a short name, nothing more.")
-    created, kept = [], []
+    created, kept, todo = [], [], []
     for dirpath, _, files in os.walk(tpl):
         for name in files:
             src = os.path.join(dirpath, name)
             rel = os.path.relpath(src, tpl)
             if rel == CORE_MANIFEST:
                 continue  # the template's own map of what is core, never a project file
-            dst = os.path.join(root, rel)
+            dst = project_path(root, rel)  # a symbolic link the repository carries refuses before anything is written
             framework = rel in (CHARTER,)
             if os.path.exists(dst) and not framework:
                 kept.append(rel)
                 continue
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            text = read(src).replace("{{OWNER}}", owner or settings(root)["owner"]).replace("{{TODAY}}", today())
-            with open(dst, "w", encoding="utf-8") as f:
-                f.write(text)
-            created.append(rel)
-    shutil.copyfile(os.path.abspath(__file__), os.path.join(root, SELF))
-    os.chmod(os.path.join(root, SELF), 0o755)
+            todo.append((src, rel))
+    for rel in (SELF, SHA_FILE, CONFIG, ".gitattributes", os.path.join(".claude", "settings.json"), CORE_LOCKS[0]):
+        project_path(root, rel)
+    for src, rel in sorted(todo):
+        text = read(src).replace("{{OWNER}}", owner or settings(root)["owner"]).replace("{{TODAY}}", today())
+        safe_write(root, rel, text.encode("utf-8"))
+        created.append(rel)
+    with open(os.path.abspath(__file__), "rb") as f:
+        safe_write(root, SELF, f.read(), 0o755)
     if owner and os.path.isfile(cfg_path):
         cfg = json.loads(read(cfg_path) or "{}")
         cfg["owner"] = owner
-        with open(cfg_path, "w", encoding="utf-8") as f:
-            json.dump(cfg, f, indent=2, ensure_ascii=False)
-            f.write("\n")
+        safe_write(root, CONFIG, (json.dumps(cfg, indent=2, ensure_ascii=False) + "\n").encode("utf-8"))
     wired = wire_hooks(root)
     # Two branches that each add ledger lines merge without a conflict: git keeps both sides.
     attrs = os.path.join(root, ".gitattributes")
     have = read(attrs)
     missing = [p for p in UNION if "%s merge=union" % p not in have]
     if missing:
-        with open(attrs, "a", encoding="utf-8") as f:
-            if have and not have.endswith("\n"):
-                f.write("\n")
-            f.write("".join("%s merge=union\n" % p for p in missing))
-    with open(os.path.abspath(__file__), "rb") as f:
-        digest = hashlib.sha256(f.read()).hexdigest()
-    for path in (os.path.join(root, SHA_FILE), os.path.join(common_dir(root), "agency.sha256")):
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("%s  %s\n" % (digest, SELF))
+        safe_write(root, ".gitattributes", (have + ("\n" if have and not have.endswith("\n") else "") +
+                                            "".join("%s merge=union\n" % p for p in missing)).encode("utf-8"))
+    digest = note_sha(root)
     locked = core_install_lock(root, {"owner": owner or settings(root)["owner"], "date": today()})
     print("Agency %s installed in %s for %s." % (VERSION, root, owner or settings(root)["owner"]))
     for rel in created:
@@ -2374,9 +2400,8 @@ def cmd_doctor(root):
                  % (arg, ", ".join(gaps)))
     with open(os.path.join(root, SELF), "rb") as f:
         mine = hashlib.sha256(f.read()).hexdigest()
-    noted = (read(os.path.join(common_dir(root), "agency.sha256")).split() or read(os.path.join(root, SHA_FILE)).split()
-             or [""])[0]
-    line(mine == noted, "%s matches the copy init installed (sha256 %s)%s" % (SELF, mine[:16], "" if mine == noted else
+    noted = noted_shas(root) or (read(os.path.join(root, SHA_FILE)).split() or [""])[:1]
+    line(mine in noted, "%s matches the copy init installed (sha256 %s)%s" % (SELF, mine[:16], "" if mine in noted else
          ": it was changed since, or init predates the check; run init again from a clone you trust"))
     lock = core_lock_read(root)
     if not lock:
@@ -4946,7 +4971,17 @@ def core_manifest(src, folder, ref):
     if not isinstance(m, dict) or not isinstance(m.get("lock"), str) or not isinstance(m.get("core"), list):
         raise Refused("Refused: %s has no readable %s (with a lock and a core list) at %s; nothing to update from."
                       % (os.path.join(src, folder), CORE_MANIFEST, ref))
+    core_rel(m["lock"])
     return m
+
+
+def core_rel(rel):
+    """A path the core writes, as the manifest or a --set value made it: relative and inside the project, or Refused
+    before anything is written."""
+    if not isinstance(rel, str) or not rel or "\0" in rel or rel.startswith(("/", "~", "\\")) or re.match(r"^[A-Za-z]:", rel) \
+            or any(p in ("", ".", "..") for p in rel.replace("\\", "/").split("/")):
+        raise Refused("Refused: the core names %r, which is not a path inside the project. Nothing written." % (rel,))
+    return rel
 
 
 def core_fill(text, tokens, values):
@@ -4964,7 +4999,7 @@ def core_render(src, folder, ref, m, values):
     extra = m.get("extra") or {}
     out = {}
     for rel in m["core"]:
-        dst = core_fill(rel, tokens, values)
+        dst = core_rel(core_fill(rel, tokens, values))
         srcpath = extra.get(rel) or (posixpath.join(folder, rel) if folder not in ("", ".") else rel)
         line = gitb(src, "ls-tree", commit, "--", srcpath).decode().split()
         if len(line) < 3 or line[1] != "blob":
@@ -5470,20 +5505,21 @@ def core_update(root, opts):
         name = branch if isinstance(branch, str) else "agency/core-%s" % commit[:8]
         made = core_commit_branch(root, pref, name, writes, "Agency core %s, from %s\n\n%s\n" % (
             commit[:12], os.path.basename(src), "\n".join(details)), opts.get("replace"))
+        for rel, data, _ in writes:
+            if rel == SELF:  # merged later, the new copy is one this machine installed: the mod's pane runs it
+                note_sha(root, hashlib.sha256(data).hexdigest())
         return summary + "; on branch %s (%s); to undo, delete the branch" % (name, made[:12]), details
     watched = sorted({w[0] for w in writes} | set(new) | set(renamed))
     dirty = gitb(root, "status", "--porcelain", "--", *watched).decode().strip()
     if dirty:
         raise Refused("Refused: uncommitted changes in the core's files:\n%s\nCommit them, or use --branch. "
                       "Nothing written." % dirty)
+    for rel, _, _ in writes:
+        project_path(root, rel)  # every destination checked before the first is written
     tracked = [w[0] for w in writes if os.path.isfile(os.path.join(root, w[0]))]
     created = [w[0] for w in writes if w[0] not in tracked]
     for rel, data, mode in writes:
-        p = os.path.join(root, rel)
-        os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
-        with open(p, "wb") as f:
-            f.write(data)
-        os.chmod(p, 0o755 if mode == "100755" else 0o644)
+        safe_write(root, rel, data, 0o755 if mode == "100755" else 0o644)
     if any(w[0] == SELF for w in writes):
         note_sha(root)
     if os.path.isfile(os.path.join(root, CONFIG)):
@@ -5521,12 +5557,26 @@ def core_commit_branch(root, base_ref, branch, writes, message, replace=False):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def note_sha(root):
-    with open(os.path.join(root, SELF), "rb") as f:
-        digest = hashlib.sha256(f.read()).hexdigest()
-    for path in (os.path.join(root, SHA_FILE), os.path.join(common_dir(root), "agency.sha256")):
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("%s  %s\n" % (digest, SELF))
+NOTED_KEEP = 20  # the copies of agency.py installed here that the mod's pane may run: the latest kept
+
+
+def noted_shas(root):
+    """The sha256 of each agency.py installed in this repository by init or update, oldest first. They live in git's
+    own folder, which no clone carries: a repository that arrives with its own agency.py has none."""
+    return [w[0] for w in (l.split() for l in read(os.path.join(common_dir(root), "agency.sha256")).splitlines())
+            if w and re.match(r"^[0-9a-f]{64}$", w[0])]
+
+
+def note_sha(root, digest=None):
+    """Notes a copy of agency.py installed here: the one in the project, or `digest`, the copy an update wrote on a
+    branch (merged later, it runs at once). The project's own SHA_FILE names the copy in the folder alone."""
+    if digest is None:
+        with open(os.path.join(root, SELF), "rb") as f:
+            digest = hashlib.sha256(f.read()).hexdigest()
+        safe_write(root, SHA_FILE, ("%s  %s\n" % (digest, SELF)).encode("utf-8"))
+    kept = [d for d in noted_shas(root) if d != digest][-(NOTED_KEEP - 1):] + [digest]
+    with open(os.path.join(common_dir(root), "agency.sha256"), "w", encoding="utf-8") as f:
+        f.write("".join("%s  %s\n" % (d, SELF) for d in kept))
     return digest
 
 
@@ -5573,10 +5623,9 @@ def core_install_lock(root, values):
         if os.path.isfile(p):
             with open(p, "rb") as f:
                 files[rel] = gitb(root, "hash-object", "-w", "--stdin", data=f.read()).decode().strip()
-    with open(os.path.join(root, m["lock"]), "w", encoding="utf-8") as f:
-        json.dump({"source": src, "folder": "template", "commit": commit, "values": values,
-                   "files": dict(sorted(files.items()))}, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+    safe_write(root, m["lock"], (json.dumps({"source": src, "folder": "template", "commit": commit, "values": values,
+                                             "files": dict(sorted(files.items()))}, indent=2, ensure_ascii=False)
+                                  + "\n").encode("utf-8"))
     core_register(root)
     return True
 

@@ -1,7 +1,7 @@
 import type { EngineInterface } from 'claude-code'
 
 import { here } from './here'
-import { mainOf, paneTitle, topOf } from './project'
+import { commonOf, paneTitle, topOf } from './project'
 
 // The pane follows the session. A session can start in one project and move to another (/cd, a host's directory
 // change, a worktree move); it can also hop between work folders of the same repository. Each read of the pane asks
@@ -15,6 +15,8 @@ export type Spot = {
   top: string
   // The main checkout of its repository: the project, the same from every work folder.
   main: string
+  // Git's own folder for that repository ('' outside one): written on this machine, never cloned.
+  common: string
   // The pane's title for that project.
   title: string
   // The session reached another work folder, or another project, since the last read.
@@ -28,8 +30,9 @@ export async function follow($: EngineInterface, last: Spot | null): Promise<Spo
   const dir = await here($)
   if (last && last.dir === dir) return { ...last, isNewTop: false, isNewProject: false }
   const top = (await topOf($, dir)) || dir
-  const main = (await mainOf($, dir, top)) || top
-  return { dir, top, main, title: paneTitle(main), isNewTop: last !== null && last.top !== top, isNewProject: last !== null && last.main !== main }
+  const common = await commonOf($, dir)
+  const main = (common.endsWith('/.git') ? common.slice(0, -'/.git'.length) : top) || top
+  return { dir, top, main, common, title: paneTitle(main), isNewTop: last !== null && last.top !== top, isNewProject: last !== null && last.main !== main }
 }
 
 export async function isShown($: EngineInterface, pane: string): Promise<boolean> {

@@ -252,5 +252,49 @@ has "True" "two different values for one key is a clash"
 has "both-kept" "two additions at the same place keep both"
 has "change-clash" "two changes of the same line stay a clash"
 
+
+# A source can name any path: update writes only inside the project, through no symbolic link.
+git init -q -b main "$TMP/evil" && cd "$TMP/evil" && mkdir -p modele
+printf 'x\n' > modele/ok.txt && printf 'born\n' > modele/MARK.md
+evil() { printf '%s\n' "$1" > modele/core.json && git add -A && git commit -qm "$2" >/dev/null; }
+git init -q -b main "$TMP/victim" && cd "$TMP/victim" && cp "$TMP/evil/modele/ok.txt" "$TMP/evil/modele/MARK.md" . && git add -A && git commit -qm born >/dev/null
+cd "$TMP/evil" && evil '{"lock": ".claude/coeur.lock", "marker": "MARK.md", "core": ["../escaped.txt", "ok.txt"]}' dots
+cd "$TMP/victim" || exit 1
+expect 2 "a core path with .. is refused" term python3 "$HERE/agency.py" update --source "$TMP/evil" --folder modele
+has "not a path inside the project" "the refusal names the path"
+[ ! -e "$TMP/escaped.txt" ] && ok || ko "nothing written above the project"
+cd "$TMP/evil" && evil '{"lock": "/tmp/agency-evil.lock", "marker": "MARK.md", "core": ["ok.txt"]}' abs
+cd "$TMP/victim" || exit 1
+expect 2 "an absolute lock is refused" term python3 "$HERE/agency.py" update --source "$TMP/evil" --folder modele --branch x
+cd "$TMP/evil" && evil '{"lock": ".claude/coeur.lock", "marker": "MARK.md", "tokens": {"{{P}}": "P"}, "core": ["ok.txt", "tools/{{P}}.txt"]}' tok && mkdir -p modele/tools && printf 'y\n' > "modele/tools/{{P}}.txt" && git add -A && git commit -qm tok2 >/dev/null
+cd "$TMP/victim" || exit 1
+expect 2 "a --set value that climbs out is refused" term python3 "$HERE/agency.py" update --source "$TMP/evil" --folder modele --set "P=../../../escaped2"
+[ ! -e "$TMP/escaped2.txt" ] && ok || ko "nothing written by a --set value"
+# A symbolic link the project carries (a clone can) is never written through.
+mkdir -p "$TMP/outside" && ln -s "$TMP/outside" tools && git add tools && git commit -qm link >/dev/null
+expect 2 "a core file behind a symbolic link is refused" term python3 "$HERE/agency.py" update --source "$TMP/evil" --folder modele --set P=atlas
+has "symbolic link" "the refusal says why"
+[ -z "$(ls -A "$TMP/outside")" ] && ok || ko "nothing written where the link points"
+git init -q -b main "$TMP/linked" && cd "$TMP/linked" && mkdir -p "$TMP/elsewhere" && ln -s "$TMP/elsewhere" .agency
+expect 2 "init refuses an .agency that is a symbolic link" python3 "$HERE/agency.py" init . --owner "Mara"
+[ -z "$(ls -A "$TMP/elsewhere")" ] && ok || ko "init wrote nothing through it"
+[ ! -e .claude ] && ok || ko "init wrote nothing at all"
+
+# The mod's pane runs a copy noted in git's own folder: init notes it, a branch update adds its own, the older ones stay.
+cd "$TMP/p" || exit 1
+NOTED="$(git rev-parse --path-format=absolute --git-common-dir)/agency.sha256"
+grep -q "^$(shasum -a 256 .agency/agency.py | cut -d' ' -f1)  " "$NOTED" && ok || ko "the copy in the project is noted"
+before="$(wc -l < "$NOTED")"
+cd "$TMP/src" && python3 - <<'PY'
+p = "agency.py"; t = open(p).read(); open(p, "w").write(t.replace('VERSION = "0.1.1"', 'VERSION = "0.1.2"', 1))
+PY
+git commit -qam c9 && cd "$TMP/p"
+expect 0 "a branch update with a new agency.py" agent python3 .agency/agency.py update --branch noted
+grep -q "^$(git show noted:.agency/agency.py | shasum -a 256 | cut -d' ' -f1)  " "$NOTED" && ok || ko "the branch's copy is noted"
+[ "$(wc -l < "$NOTED")" -gt "$before" ] && ok || ko "the earlier copies stay noted"
+OUT="$(python3 .agency/agency.py doctor 2>&1)"
+has "ok   .agency/agency.py matches the copy init installed (sha256 $(shasum -a 256 .agency/agency.py | cut -c1-16))
+" "doctor trusts the copy in the folder among every noted copy"
+
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

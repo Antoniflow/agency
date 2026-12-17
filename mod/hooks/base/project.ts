@@ -14,6 +14,16 @@ async function git($: EngineInterface, dir: string, args: string[]): Promise<str
   }
 }
 
+// Git's own folder for the repository holding `dir`, shared by its work folders and never cloned or committed: what
+// lives there was written on this machine. '' outside a repository.
+export async function commonOf($: EngineInterface, dir: string): Promise<string> {
+  const common = await git($, dir, ['rev-parse', '--path-format=absolute', '--git-common-dir'])
+  if (common.startsWith('/')) return common
+  // A git too old for --path-format answers relative to the folder.
+  const plain = await git($, dir, ['rev-parse', '--git-common-dir'])
+  return plain === '' ? '' : plain.startsWith('/') ? plain : `${dir.replace(/\/+$/, '')}/${plain}`
+}
+
 // The top of the work folder holding `dir`, or '' when `dir` is not in a git repository.
 export function topOf($: EngineInterface, dir: string): Promise<string> {
   return git($, dir, ['rev-parse', '--show-toplevel'])
