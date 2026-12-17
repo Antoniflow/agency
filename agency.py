@@ -110,6 +110,7 @@ import re
 import secrets
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -483,6 +484,83 @@ def settings(root):
     tools = got.get("release_tools")
     s["release_tools"] = [p for p in (tools if isinstance(tools, list) else []) if isinstance(p, str) and compiles(p)]
     return s
+
+
+try:  # the regex parser, to read how a pattern repeats (named re._parser from Python 3.11)
+    import re._parser as _sre_parse  # noqa: E402
+except ImportError:  # pragma: no cover
+    import sre_parse as _sre_parse  # noqa: E402
+
+PATTERN_MAX = 600  # characters: a release pattern a disk brings is read on every shell command
+PATTERN_BUDGET = 1.0  # seconds for a project's own release patterns on one tool call; past it the call is held
+
+
+def _repeats(items, inside=False):
+    """True when a repeated part of the pattern repeats again inside: (a+)+ and its kind can take forever."""
+    for op, av in items:
+        name = str(op)
+        if name in ("MAX_REPEAT", "MIN_REPEAT", "POSSESSIVE_REPEAT"):
+            lo, hi, sub = av
+            many = hi is _sre_parse.MAXREPEAT or hi > 1
+            if (many and inside) or _repeats(sub, inside or many):
+                return True
+        elif name == "SUBPATTERN":
+            if _repeats(av[-1], inside):
+                return True
+        elif name == "BRANCH":
+            if any(_repeats(b, inside) for b in av[1]):
+                return True
+        elif name in ("ASSERT", "ASSERT_NOT"):
+            if _repeats(av[1], inside):
+                return True
+        elif name == "GROUPREF_EXISTS":
+            if any(_repeats(b, inside) for b in av[1:] if b):
+                return True
+    return False
+
+
+def pattern_risk(pattern):
+    """'' for a pattern a disk may bring, else why not: too long, broken, or a repeat inside a repeat."""
+    if not isinstance(pattern, str):
+        return "is not text"
+    if len(pattern) > PATTERN_MAX:
+        return "is longer than %d characters" % PATTERN_MAX
+    try:
+        tree = _sre_parse.parse(pattern)
+    except (re.error, RecursionError, OverflowError):
+        return "does not compile"
+    if _repeats(tree):
+        return "repeats a part that already repeats, which can stall on some commands"
+    return ""
+
+
+class _Slow(Exception):
+    pass
+
+
+def search_within(patterns, texts, budget=PATTERN_BUDGET):
+    """True when a pattern matches one of the texts, False when none does, None when matching ran past the budget:
+    the caller then holds the call (it fails closed, as a hook timeout would let it through)."""
+    timed = hasattr(signal, "setitimer") and threading.current_thread() is threading.main_thread()
+    if timed:
+        def stop(*_):
+            raise _Slow()
+        before = signal.signal(signal.SIGALRM, stop)
+        signal.setitimer(signal.ITIMER_REAL, budget)
+    try:
+        for p in patterns:
+            try:
+                if any(re.search(p, t) for t in texts):
+                    return True
+            except re.error:
+                continue
+        return False
+    except _Slow:
+        return None
+    finally:
+        if timed:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, before)
 
 
 def compiles(pattern):
@@ -1879,14 +1957,12 @@ def segments(cmd):
 
 
 def release_command(root, cfg, cmd):
-    pats = RELEASE_COMMANDS + [p for p in cfg.get("release_commands", []) if isinstance(p, str)]
     parts = segments(cmd)
-    for p in pats:
-        try:
-            if any(re.search(p, part) for part in parts):
-                return True
-        except re.error:
-            continue
+    if search_within(RELEASE_COMMANDS, parts, budget=10.0) is not False:
+        return True
+    # The project's own patterns (a disk's among them) within a time budget: one that stalls holds the call.
+    if search_within([p for p in cfg.get("release_commands", []) if isinstance(p, str)], parts) is not False:
+        return True
     cmd = " ; ".join(parts)
     # A push with no refspec, or whose refspec is HEAD, goes where the current branch goes: a release when that is main.
     for m in re.finditer(GIT + r"push\b([^;&|]*)", cmd):
@@ -2149,7 +2225,7 @@ def guard(root, data, on=True):
         if port and re.search(r"(127\.0\.0\.1|localhost|\[::1\]):%d\b" % port, said):
             return "Agency: the panel is %s's, clicked in their browser; an agent's tool never drives it. Refused." % o
         # A tool the project holds like a release (a wallet tool that sends or signs): the same yes, quoting the call.
-        if on and any(re.search(p, tool) for p in cfg.get("release_tools", [])):
+        if on and search_within([p for p in cfg.get("release_tools", []) if isinstance(p, str)], [tool]) is not False:
             # Written so it can be quoted in a shell argument: key=value, without quotes, dollars or backticks.
             call = " ".join([tool] + ["%s=%s" % (k, re.sub(r"[\"'`$\\\s]+", " ", v if isinstance(v, str) else
                                                              json.dumps(v, sort_keys=True)).strip())
@@ -4450,8 +4526,13 @@ def disk_check(files, root):
     out["reserved_wordings"] = words
     for key in ("release_commands", "release_tools"):
         got = m.get(key, [])
-        if not all(isinstance(p, str) and compiles(p) for p in got):
-            raise Refused("Refused: disk.json's %s are regexes that compile. Nothing written." % key)
+        if not isinstance(got, list):
+            raise Refused("Refused: disk.json's %s is a list of regexes. Nothing written." % key)
+        for p in got:
+            why = pattern_risk(p)
+            if why:
+                raise Refused("Refused: a pattern in disk.json's %s %s: %s. Nothing written." % (
+                    key, why, (p if isinstance(p, str) else repr(p))[:80]))
         out[key] = list(got)
     deny = m.get("deny_reads", [])
     if not all(isinstance(r, str) and DENY_READ.match(r) for r in deny):
