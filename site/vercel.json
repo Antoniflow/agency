@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/research", "destination": "/research.html" }
+  ],
+  "redirects": [
+    { "source": "/science", "destination": "/research", "permanent": true },
+    { "source": "/science.html", "destination": "/research", "permanent": true }
+  ]
+}
