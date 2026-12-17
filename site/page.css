@@ -616,6 +616,7 @@ h2 { font-size: var(--h2); line-height: var(--h2-lh); } .paper h2 { font-size: 3
    its own frame from demos/stage.html, on its own clock; demos/host.js loads it when it nears the screen, plays it
    when it is in view and drives the controls below it. */
 .demos { padding-top: 70px; }
+.demos-intro { margin: 0 0 28px; max-width: 760px; }
 .demo-tabs { display: flex; flex-wrap: wrap; gap: 3px; margin: 0 0 30px; }
 .demo-tabs [role="tab"] { min-height: 44px; padding: 10px 14px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
   font: 500 18px/1 var(--grotesk); letter-spacing: .03em; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; }

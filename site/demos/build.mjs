@@ -47,7 +47,7 @@ const panels = PAGE.map((d, i) => {
     <div class="tb"><span>Fig ${i + 1}</span><span>${esc(d.title)}</span></div>
     <div class="demo-pane">
       <div class="demo-stage" data-stage></div>
-      <div class="demo-text"><p class="demo-hint">${esc(d.hint)}</p><p class="demo-readout" data-readout>${esc(last.readout)}</p><a class="demo-deeper" href="#${d.section.id}">Go deeper into ${esc(d.section.title)} <span aria-hidden="true">&darr;</span></a></div>
+      <div class="demo-text"><p class="demo-hint">${esc(d.hint)}</p><p class="demo-readout" data-readout>${esc(last.readout)}</p><a class="demo-deeper" href="#${d.section.id}">Go deeper into ${esc(d.section.title)} <span aria-hidden="true">&uarr;</span></a></div>
     </div>
     <div class="demo-ctl">
       <button type="button" data-act="play">Play</button><button type="button" data-act="back" aria-label="Previous step">Back</button><button type="button" data-act="next" aria-label="Next step">Next</button>
