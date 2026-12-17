@@ -168,9 +168,15 @@ ours = b"def f():\n    return 1\n\n\ndef g():\n    pass\n\nx = 1\n"
 theirs = b"def f():\n    return 1\n\n\n\nx = 1\nif True:\n"
 print("clash" if a.core_merge3("t.py", ours, base, theirs) is None else "merged")
 print(a.json3({"a": 1}, {"a": 0}, {"a": 2}) is a.MISSING)
+both = a.core_merge3("RULES.md", b"r1\nr2\nmine\n", b"r1\nr2\n", b"r1\nr2\ntheirs\n")
+print("both-kept" if both == b"r1\nr2\nmine\ntheirs\n" else "both-lost %r" % both)
+changed = a.core_merge3("RULES.md", b"r1 mine\nr2\n", b"r1\nr2\n", b"r1 theirs\nr2\n")
+print("change-clash" if changed is None else "change-merged")
 ')"
 has "clash" "a merge that does not compile is a clash"
 has "True" "two different values for one key is a clash"
+has "both-kept" "two additions at the same place keep both"
+has "change-clash" "two changes of the same line stay a clash"
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

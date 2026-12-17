@@ -5072,12 +5072,35 @@ def core_merge3(rel, ours, base, theirs, union=False):
             with open(p, "wb") as f:
                 f.write(data)
             paths.append(p)
-        got = subprocess.run(["git", "merge-file", "-p"] + (["--union"] if union else []) + paths, capture_output=True)
-        if got.returncode != 0:
-            return None
-        return got.stdout if core_sound(rel, got.stdout) else None
+        got = subprocess.run(["git", "merge-file", "-p", "--diff3"] + (["--union"] if union else []) + paths,
+                             capture_output=True)
+        out = got.stdout if got.returncode == 0 else core_both_added(got.stdout)
+        return out if out is not None and core_sound(rel, out) else None
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def core_both_added(text):
+    """A clash where both sides only added lines at the same place (two new rules at the end of a list) keeps both,
+    the project's first. Any clash where a side changed or removed a line stays a clash."""
+    out, block, part = [], None, None
+    for line in text.split(b"\n"):
+        if block is None and line.startswith(b"<<<<<<< "):
+            block, part = {"ours": [], "base": [], "theirs": []}, "ours"
+        elif block is not None and line.startswith(b"||||||| "):
+            part = "base"
+        elif block is not None and line == b"=======":
+            part = "theirs"
+        elif block is not None and line.startswith(b">>>>>>> "):
+            if block["base"]:
+                return None
+            out += block["ours"] + [x for x in block["theirs"] if x not in block["ours"]]
+            block = None
+        elif block is not None:
+            block[part].append(line)
+        else:
+            out.append(line)
+    return None if block is not None else b"\n".join(out)
 
 
 def core_group(rel):
@@ -5105,7 +5128,7 @@ def core_distance(a, b):
     return sum(max(i2 - i1, j2 - j1) for tag, i1, i2, j1, j2 in sm.get_opcodes() if tag != "equal")
 
 
-def core_closest(o, n, rel, history, union=False):
+def core_closest(o, n, rel, history, union=False, known=False):
     """When the recorded base does not settle a file (a project that took a later core version by hand, or that had
     the file before the template), the core's own history may: the past version of the core closest to the project's
     file is its likely ancestor. Equal to the project's file: the project never changed it, so the new one is taken.
@@ -5120,6 +5143,8 @@ def core_closest(o, n, rel, history, union=False):
     if best is None:
         return None
     if best[1] == n:
+        if known:
+            return None  # the recorded base says the core changed what the project changed: a real clash
         return None, "closest to the core's current version (%d line(s) apart, the project's own): kept" % best[0]
     merged = core_merge3(rel, o, best[1], n, union)
     return (merged, "merged from the closest earlier core version, the project's changes kept") if merged is not None else None
@@ -5175,7 +5200,7 @@ def core_plan(base, new, ours_of, m, history=lambda rel: []):
         else:
             merged = core_merge3(rel, o, b, n, rel in unions)
             got = (merged, "merged, the project's changes kept") if merged is not None else \
-                core_closest(o, n, rel, history, rel in unions)
+                core_closest(o, n, rel, history, rel in unions, known=True)
             plan.append((rel, "write", got[0], mode, got[1] + moved) if got
                         else (rel, "side", n, mode, "changed on both sides: the project's kept, the core's beside it"))
     plan = [(r, "note", None, md, w) if a == "write" and d is None else (r, a, d, md, w) for r, a, d, md, w in plan]
