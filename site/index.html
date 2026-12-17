@@ -11,7 +11,7 @@
 </head>
 <body class="home">
 <header class="hero">
-<span class="vstring" title="SHA-256 of agency.py">aea8c53eed8269348b64988f03dd8c4af10355abce2cc79b52e607572412e44a</span>
+<span class="vstring" title="SHA-256 of agency.py">f38a02e4f9cbc950924b7b24022ce293cca090e6b70a16a0ee2ea2ba5f49407c</span>
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="#">Agency</a></li></ul>
@@ -322,35 +322,43 @@ anything irreversible.</code></pre></figure>
   </div>
 </section>
 
-<section class="wide" aria-labelledby="products">
-  <h2 id="products" data-k="Products">One Agency per Product, One Core for All</h2>
+<section class="wide" aria-labelledby="projects">
+  <h2 id="projects" data-k="Multi-Projects">Many Projects, One Meta Agency</h2>
   <div class="split">
-    <figure class="win brain-win"><div class="tb"><span>~/.agency</span><span>the conversation you keep open</span></div>
-<pre class="pane"><code>$ python3 agency.py home
-~/code/invoices: 2 question(s) waiting; core behind: update --branch
-~/code/booking: 0 question(s) waiting; core behind: update --branch
-
-$ python3 agency.py update --all --branch
-~/code/invoices: 9 file(s) to write
-  (3 merged with the project's changes), 0 to settle
-  on branch agency/core-8f4c4b41
-~/code/booking: 8 file(s) to write
-  (2 merged with the project's changes), 1 to settle
-  ! .agency/CHARTER.md: changed on both sides:
-    the project's kept, the core's beside it
-
-$ cd ~/code/invoices
-$ python3 .agency/agency.py lift .agency/CHARTER.md \
-    --why "ask the room before the owner"
-Lifted to ~/.agency, branch agency/lift-2026-12-17-charter-md</code></pre>
-      <figcaption>Every product gets a branch with the new core merged into its own changes. Nothing is merged for you.</figcaption>
+    <figure class="split-fig mp">
+      <div class="mp-map" role="img" aria-label="Diagram: one meta Agency, a conversation kept open in the Agency folder, sits above three projects. The newest core goes down to each project on its own branch; one project's improvement goes up through lift and reaches the others at the next update.">
+        <div class="mp-meta">
+          <div class="mp-tb"><span>~/.agency</span><em>meta Agency</em></div>
+          <div class="mp-in">
+            <p class="mp-cap">The conversation you keep open</p>
+            <ul class="mp-rows">
+              <li><b>invoices</b><span>2 to decide</span><s class="due">core behind</s></li>
+              <li><b>booking</b><span>0 to decide</span><s class="due">core behind</s></li>
+              <li><b>shop</b><span>1 to decide</span><s>core current</s></li>
+            </ul>
+          </div>
+        </div>
+        <div class="mp-wires" aria-hidden="true">
+          <span class="mp-bus"></span>
+          <span class="mp-wire w1"><i></i></span><span class="mp-wire w2"><i></i></span><span class="mp-wire w3 up"><i></i></span>
+          <span class="mp-tag down">core update</span>
+          <span class="mp-tag lift">lift</span>
+        </div>
+        <div class="mp-projects">
+          <div class="mp-p"><div class="mp-tb"><span>invoices</span></div><div class="mp-in"><span>Brain</span><span>Teams</span><span>Queue <s>2</s></span></div></div>
+          <div class="mp-p"><div class="mp-tb"><span>booking</span></div><div class="mp-in"><span>Brain</span><span>Teams</span><span>Queue <s>0</s></span></div></div>
+          <div class="mp-p"><div class="mp-tb"><span>shop</span></div><div class="mp-in"><span>Brain</span><span>Teams</span><span>Queue <s>1</s></span></div></div>
+        </div>
+      </div>
+      <figcaption>Each project runs its own Agency. The meta Agency watches them all and moves the shared core in both directions.</figcaption>
     </figure>
     <div class="split-txt">
-      <p class="lead">Run Agency in each of your products. Each keeps its own brain, teams, rules and queue. What they share is the core: the guard, the hooks, the charter and the chief of staff. One more conversation, kept open, looks across all of them and updates their core with one command.</p>
+      <p class="lead">Give each project its own Agency, with its own brain, teams, rules and queue. Above them sits one meta Agency: a conversation you keep open, which sees every project at once and keeps their shared core current.</p>
       <div class="stack">
-        <div class="lcard"><p class="label">Apart</p><p>A product's brain, teams and decisions never leave its repository. The update reads and writes only the core.</p></div>
-        <div class="lcard"><p class="label">Up to Date</p><p>Your own changes to a core file stay. Files that depend on each other move together, or not at all. Where both sides changed the same lines, the product keeps its version and the new one waits beside it until you decide.</p></div>
-        <div class="lcard"><p class="label">Shared</p><p>When one product improves its charter or its chief of staff, lift sends the change up, and the next update brings it to the others. Pushed to your fork, it is a pull request for everyone.</p></div>
+        <div class="lcard"><p class="label">One Agency per Project</p><p>A project's brain, teams and decisions never leave its repository. Nothing of one project reaches another.</p></div>
+        <div class="lcard"><p class="label">One Meta Agency Above</p><p>Open Claude Code in the folder you cloned Agency into, and keep it open. One screen shows what waits in each project and whether its core is current.</p></div>
+        <div class="lcard"><p class="label">Updated Together</p><p>One command brings the newest core to every project, each on its own branch. Your own changes stay, files that depend on each other move together, and nothing is merged for you.</p></div>
+        <div class="lcard"><p class="label">Shared Upward</p><p>When one project improves its charter or its chief of staff, lift sends the change up, and the next update brings it to the others. Pushed to your fork, it is a pull request for everyone.</p></div>
       </div>
     </div>
   </div>
@@ -360,7 +368,7 @@ Lifted to ~/.agency, branch agency/lift-2026-12-17-charter-md</code></pre>
 // Sections 01 to 07 as one accordion: each title is a button; a link to a section (#team, #collab...) opens it and
 // scrolls to it. Without this script every section stays open.
 (function () {
-  var ids = ["team", "collab", "gov", "clone", "upkeep", "products"];
+  var ids = ["team", "collab", "gov", "clone", "upkeep", "projects"];
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var first = document.getElementById(ids[0]); if (!first) return;
   var acc = document.createElement("div"); acc.className = "acc";

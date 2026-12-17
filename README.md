@@ -78,15 +78,15 @@ Once per machine, in Claude Code, add the Agency pane: `/plugin install agency -
 git add .agency .claude .gitattributes && git commit -m "Agency"
 ```
 
-**4. More than one product? One Agency each, one core for all.** Run `init` in every product. Each one keeps its own brain, teams, rules and queue; nothing of one product reaches another. What they share is the core: the guard, the hooks, the charter, the chief of staff and `agency.py`. Keep one more conversation open for all of them, in the clone: `cd ~/.agency && claude`. That is where you look across products and keep their core current:
+**4. More than one project? One Agency each, one meta Agency above them.** Run `init` in every project. Each one keeps its own brain, teams, rules and queue; nothing of one project reaches another. What they share is the core: the guard, the hooks, the charter, the chief of staff and `agency.py`. Above them, keep one more conversation open, your meta Agency, in the clone: `cd ~/.agency && claude`. That is where you look across projects and keep their core current:
 
 ```sh
-python3 agency.py home                                 # every product: questions waiting, its core, what to merge
+python3 agency.py home                                 # every project: questions waiting, its core, what to merge
 git pull                                               # the latest published core
-python3 agency.py update --all --branch                # a branch in every product, nothing merged
+python3 agency.py update --all --branch                # a branch in every project, nothing merged
 ```
 
-Each product gets a branch with the new core merged into its own changes. Where both changed the same lines, the product keeps its version and the core's waits beside it as `<file>.core-new`; files that depend on each other move together, or not at all. The chief of staff settles each branch at its next pass, and you merge it like any other change. When one product improves a core file in a way the others would want, `python3 .agency/agency.py lift <file> --why "<why>"` puts that change on a branch of `~/.agency`: merge it there and `home` lists it until you merge it there, and the next `update --all` brings it to every product. Pushed to your fork, the same branch is a pull request for everyone.
+Each project gets a branch with the new core merged into its own changes. Where both changed the same lines, the project keeps its version and the core's waits beside it as `<file>.core-new`; files that depend on each other move together, or not at all. The chief of staff settles each branch at its next pass, and you merge it like any other change. When one project improves a core file in a way the others would want, `python3 .agency/agency.py lift <file> --why "<why>"` puts that change on a branch of `~/.agency`. `home` lists it until you merge it there, and the next `update --all` brings it to every project. Pushed to your fork, the same branch is a pull request for everyone.
 
 Try it on a sample week: `bash ~/.agency/examples/minimal/panel-demo.sh`. Watch it run, start to finish: `bash ~/.agency/examples/minimal/demo.sh`.
 
