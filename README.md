@@ -27,7 +27,7 @@ In plain words: a **domain** is a kind of decision (copy, design, pricing). A **
 
 ## Install
 
-**The repository is private**, so the commands below work only for people who have been given access. It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
+Agency is open source under the MIT license: read the code, fork it, and open an issue or a pull request ([CONTRIBUTING.md](CONTRIBUTING.md) says how). It needs [Claude Code](https://docs.claude.com/en/docs/claude-code/overview), Python 3.8 or later, git 2.31 or later, and macOS or Linux. Windows is not supported; WSL is untested.
 
 ```sh
 # 1. Get Agency
@@ -72,7 +72,7 @@ The panel is the founder's view of Agency, in four places: In progress, To decid
 /plugin install agency --marketplace Antoniflow/agency
 ```
 
-Answer `y` to add the marketplace, then pick the user scope. From a shell, the same: `claude plugin install agency --marketplace Antoniflow/agency`. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `Antoniflow/agency`, then Add plugin. The repository is private, so the install works for people who can read it on GitHub and whose machine already holds a git credential for github.com (an SSH key, or `gh auth login` then `gh auth setup-git`). The install line works on Claude Code 2.1.275 or later.
+Answer `y` to add the marketplace, then pick the user scope. From a shell, the same: `claude plugin install agency --marketplace Antoniflow/agency`. In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, Add marketplace with `Antoniflow/agency`, then Add plugin. The install line works on Claude Code 2.1.275 or later.
 
 In a project where Agency is installed, the pane opens when a session starts, `/agency` opens it again, and the status line says how many questions wait for you. The pane's title names the project: "Agency · Agency Mode" for a repository in a folder named `agency-mode`, the same from every work copy (git worktree) of it. In a project without Agency, `/agency` says how to install it. The pane reads Agency through `agency.py pane state`, the data the browser panel reads, and each click goes through `agency.py pane write`, recorded as a panel click. Both refuse a shell that Claude Code starts for an agent, a subagent or a hook, so no agent reads which questions are blind or answers in your name. The autonomy level and the other settings are changed in the browser panel or the terminal. The mod keeps no data of its own: what the pane shows lives in the repository's Agency files, and the pane holds only what it is showing during the session.
 
