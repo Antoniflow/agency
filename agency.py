@@ -5103,12 +5103,16 @@ def core_both_added(text):
     return None if block is not None else b"\n".join(out)
 
 
-def core_group(rel):
+def core_group(rel, m=None):
     """A tool and its test are taken together or not at all: tools/salon.py with tools/salon.test.sh, the guard in
-    .claude/hooks/garde.py with tools/garde.test.sh."""
-    if not rel.startswith(CORE_GROUPED):
-        return rel
-    return "group:" + posixpath.basename(rel).split(".")[0]
+    .claude/hooks/garde.py with tools/garde.test.sh. core.json's "groups" join files that depend on each other (the
+    guard reads the queue tool and the settings): with a tool, its test comes too."""
+    key = "group:" + posixpath.basename(rel).split(".")[0] if rel.startswith(CORE_GROUPED) else rel
+    for i, members in enumerate((m or {}).get("groups") or []):
+        for member in members:
+            if member == rel or (key != rel and core_group(member) == key):
+                return "groups:%d" % i
+    return key
 
 
 def core_lines(data):
@@ -5150,7 +5154,7 @@ def core_closest(o, n, rel, history, union=False, known=False):
     return (merged, "merged from the closest earlier core version, the project's changes kept") if merged is not None else None
 
 
-def core_plan(base, new, ours_of, m, history=lambda rel: []):
+def core_plan(base, new, ours_of, m, history=lambda rel: [], hold=()):
     """[(path, action, bytes or None, mode, why)]. base: {path: bytes} as the last install put it down; new: the
     template now; ours_of(path): the project's bytes or None. Actions: write, side (a conflict: the core's version is
     written beside it), note (nothing written)."""
@@ -5204,12 +5208,18 @@ def core_plan(base, new, ours_of, m, history=lambda rel: []):
             plan.append((rel, "write", got[0], mode, got[1] + moved) if got
                         else (rel, "side", n, mode, "changed on both sides: the project's kept, the core's beside it"))
     plan = [(r, "note", None, md, w) if a == "write" and d is None else (r, a, d, md, w) for r, a, d, md, w in plan]
-    # A tool held back holds back its test, and the reverse.
-    held = {core_group(p[0]) for p in plan if p[1] == "side" or (p[1] == "note" and "ahead" in p[4])}
+    # A tool held back holds back its test and the rest of its group, and the reverse: a file the project keeps as its
+    # own (a clash, a copy ahead, its own version kept) keeps the files that depend on it at the project's version too.
+    held = {core_group(p[0], m) for p in plan
+            if p[1] == "side" or (p[1] == "note" and ("ahead" in p[4] or p[4].endswith("own): kept")))}
+    forced = {core_group(h, m) for h in hold}
     out = []
     for rel, act, data, mode, why in plan:
-        g = core_group(rel)
-        if act == "write" and g != rel and g in held and why != "new in the core":
+        g = core_group(rel, m)
+        if act == "write" and g in forced:
+            out.append((rel, "side", new[rel][0], mode, "held back with its group: its tests went red with the core's "
+                                                        "version"))
+        elif act == "write" and g != rel and g in held and why != "new in the core":
             out.append((rel, "side", new[rel][0], mode, "held back with the rest of its group (a tool and its test)"))
         else:
             out.append((rel, act, data, mode, why))
@@ -5294,7 +5304,7 @@ def core_update(root, opts):
         c, adopted = core_adopted(root, pref or "HEAD", m.get("marker") or m["lock"], sorted(set(new) | set(renamed)))
         base = {renamed.get(k, k): v for k, v in adopted.items()}
         since = "birth " + c[:12]
-    plan = core_plan(base, new, ours_of, m, core_history(src, folder, ref, m, values, renamed))
+    plan = core_plan(base, new, ours_of, m, core_history(src, folder, ref, m, values, renamed), opts.get("hold") or ())
     writes = [(rel, data, mode) for rel, act, data, mode, _ in plan if act == "write"]
     writes += [(rel + CORE_SIDE, data, mode) for rel, act, data, mode, _ in plan if act == "side"]
     # The lock keeps, for each core file, the core's version at this commit: whatever the project did with it (took it,
@@ -5317,7 +5327,7 @@ def core_update(root, opts):
     if branch:
         name = branch if isinstance(branch, str) else "agency/core-%s" % commit[:8]
         made = core_commit_branch(root, pref, name, writes, "Agency core %s, from %s\n\n%s\n" % (
-            commit[:12], os.path.basename(src), "\n".join(details)))
+            commit[:12], os.path.basename(src), "\n".join(details)), opts.get("replace"))
         return summary + "; on branch %s (%s); to undo, delete the branch" % (name, made[:12]), details
     watched = sorted({w[0] for w in writes} | set(new) | set(renamed))
     dirty = gitb(root, "status", "--porcelain", "--", *watched).decode().strip()
@@ -5341,12 +5351,19 @@ def core_update(root, opts):
     return summary + "; written. To undo before committing: %s" % undo, details
 
 
-def core_commit_branch(root, base_ref, branch, writes, message):
+def core_commit_branch(root, base_ref, branch, writes, message, replace=False):
     """A commit on a new branch from the project's main branch, made in git's object store with a private index: the
-    folder where the project's sessions work is never touched."""
-    if git_ok(root, "rev-parse", "--verify", "-q", "refs/heads/" + branch):
-        raise Refused("Refused: branch %s already exists in %s; merge or delete it first." % (branch, root))
+    folder where the project's sessions work is never touched. replace: a branch this command made, one update commit
+    on the project's main branch and nothing added since, may be made again."""
     parent = gitb(root, "rev-parse", base_ref + "^{commit}").decode().strip()
+    old = ""
+    if git_ok(root, "rev-parse", "--verify", "-q", "refs/heads/" + branch):
+        old = gitb(root, "rev-parse", "refs/heads/" + branch).decode().strip()
+        # Its message is the update's, and its parent is already in the project's main branch: nothing was added since.
+        ours = replace and gitb(root, "log", "-1", "--format=%s", old).decode().startswith("Agency core ") and \
+            git_ok(root, "merge-base", "--is-ancestor", old + "^", parent)
+        if not ours:
+            raise Refused("Refused: branch %s already exists in %s; merge or delete it first." % (branch, root))
     tmp = tempfile.mkdtemp(prefix="agency-index-")
     env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
     try:
@@ -5356,7 +5373,7 @@ def core_commit_branch(root, base_ref, branch, writes, message):
             gitb(root, "update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, sha, rel), env=env)
         tree = gitb(root, "write-tree", env=env).decode().strip()
         made = gitb(root, "commit-tree", tree, "-p", parent, "-m", message, env=env).decode().strip()
-        gitb(root, "update-ref", "refs/heads/" + branch, made, "", env=env)
+        gitb(root, "update-ref", "refs/heads/" + branch, made, old, env=env)
         return made
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -5424,7 +5441,7 @@ def core_install_lock(root, values):
 
 def cmd_update(root, args):
     opts = {"source": take(args, "--source"), "folder": take(args, "--folder"), "ref": take(args, "--ref"),
-            "check": flag(args, "--check"), "set": {}}
+            "check": flag(args, "--check"), "set": {}, "hold": take_all(args, "--hold"), "replace": flag(args, "--replace")}
     for kv in take_all(args, "--set"):
         if "=" not in kv:
             raise Refused("Refused: --set KEY=VALUE.")
@@ -5437,8 +5454,11 @@ def cmd_update(root, args):
         args.pop(i)
         opts["branch"] = args.pop(i) if i < len(args) and not args[i].startswith("--") else True
     if args:
-        raise Refused("Refused: update [--check | --branch [<name>]] [--all [--registry <file>]] [--source <clone>] "
-                      "[--folder <template folder>] [--ref <commit>] [--set KEY=VALUE]...")
+        raise Refused("Refused: update [--check | --branch [<name>] [--replace]] [--all [--registry <file>]] "
+                      "[--source <clone>] [--folder <template folder>] [--ref <commit>] [--set KEY=VALUE]... "
+                      "[--hold <core file>]...")
+    if opts["replace"] and not opts.get("branch"):
+        raise Refused("Refused: --replace goes with --branch.")
     if every and not opts.get("branch") and not opts["check"]:
         raise Refused("Refused: update --all writes a branch in each project (--branch) or checks (--check); in place "
                       "is one project at a time.")
