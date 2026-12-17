@@ -10,6 +10,6 @@ Rules for an agent working on this repository.
 - Every number in `README.md` and `docs/` names its source and its sample size. A number that was not measured is written as something to measure.
 - No long dash or en dash in prose.
 
-## When this clone is the home of your products
+## When this clone is your meta Agency
 
-The person may open this folder to look after the products where Agency is installed, not to change Agency. Then, first: `python3 agency.py home`. Help them answer what waits in each product (its panel, or `python3 .agency/agency.py review` in that product), bring a core that is behind up to date with `python3 agency.py update --all --branch` (each branch merges in its own product, on their yes), and merge a lift waiting here on their yes. Change Agency's own code only when they ask for it.
+The person may open this folder to look after the projects where Agency is installed, not to change Agency: this conversation is their meta Agency. Then, first: `python3 agency.py home`. Help them answer what waits in each project (its panel, or `python3 .agency/agency.py review` in that project), bring a core that is behind up to date with `python3 agency.py update --all --branch` (each branch merges in its own project, on their yes), and merge a lift waiting here on their yes. Change Agency's own code only when they ask for it.

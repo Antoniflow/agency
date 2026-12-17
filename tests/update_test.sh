@@ -134,17 +134,17 @@ git -C "$TMP/home" show "$L:template/.agency/CHARTER.md" | grep -q "Mara" && ko 
 expect 0 "home shows every product from the clone" python3 "$TMP/home/agency.py" home
 has "$TMP/a: 1 question(s) waiting" "a product's questions"
 has "$TMP/b: 0 question(s) waiting" "every registered product"
-has "lifted from your products, to merge there: $L" "the lift waiting in the clone"
+has "lifted from your projects, to merge there: $L" "the lift waiting in the clone"
 expect 0 "home as JSON" python3 "$TMP/home/agency.py" home --json
 has '"lifts"' "the JSON names the lifts"
 OUT="$(cd "$TMP/b" && echo '{"session_id":"s1"}' | python3 .agency/agency.py hook session-start 2>&1)"
 has "agency.py home" "the first session explains the home conversation"
-has "other product(s) already have one" "and counts the products already set up"
+has "other project(s) already have one" "and counts the projects already set up"
 git -C "$TMP/home" merge -q "$L"
 expect 0 "update --all from the clone itself" bash -c "cd '$TMP/home' && python3 agency.py update --all --check"
 has "$TMP/b" "the clone reaches every product"
 expect 0 "home after the merge" python3 "$TMP/home/agency.py" home
-lacks "lifted from your products" "a merged lift is no longer waiting"
+lacks "lifted from your projects" "a merged lift is no longer waiting"
 cd "$TMP/b" || exit 1
 expect 0 "another project receives it from the clone's own main" agent python3 .agency/agency.py update --branch got
 git show "got:.agency/CHARTER.md" | grep -q "LESSON: ask the room before the owner." && ok || ko "the lesson reaches the other project"

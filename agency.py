@@ -15,7 +15,7 @@ Setup
                                                            --branch writes a commit on a new branch and touches no work
                                                            tree (an agent may only check or branch); in place is the
                                                            owner's act. --all: every folder in ~/.agency/projects
-  python3 ~/.agency/agency.py home [--json]               every product on this machine on one screen: questions
+  python3 ~/.agency/agency.py home [--json]               every project on this machine on one screen: questions
                                                            waiting, its core, branches and lifts to merge; for the
                                                            conversation you keep open in ~/.agency
   python3 .agency/agency.py lift <core file>... --why "<what it improves>"
@@ -2326,10 +2326,10 @@ def cmd_init(target, owner):
           "  4. The Agency pane beside the chat, once per machine, at a Claude Code prompt:\n"
           "     /plugin install agency --marketplace Antoniflow/agency\n"
           "     then /agency opens it. Without Claude Code's mods: python3 %s panel, in the browser.\n"
-          "  5. More than one product? Install Agency in each one: each keeps its own brain, teams and rules.\n"
-          "     Keep one conversation open for all of them in %s (cd there, then claude):\n"
-          "     python3 agency.py home shows every product, update --all --branch brings the core's\n"
-          "     improvements to all of them, and lift shares one product's improvement with the others."
+          "  5. More than one project? Install Agency in each one: each keeps its own brain, teams and rules.\n"
+          "     Above them, one meta Agency: a conversation you keep open in %s (cd there, then claude).\n"
+          "     python3 agency.py home shows every project, update --all --branch brings the core's\n"
+          "     improvements to all of them, and lift shares one project's improvement with the others."
           % (SELF, SELF, SELF, os.path.dirname(os.path.abspath(__file__))))
     return 0
 
@@ -2585,12 +2585,12 @@ def first_run_step(root, cfg, run):
                     "create <name> --private --source . --push, and run it only on their yes.")
     src = (core_lock_read(root) or {}).get("source") or "the folder Agency was cloned into"
     others = [r for r in core_registry() if os.path.abspath(r) != os.path.abspath(root)]
-    asks.append("Then tell them, in two plain sentences, how Agency runs across products: each product gets its own "
+    asks.append("Then tell them, in two plain sentences, how Agency runs across projects: each project gets its own "
                 "Agency (python3 <clone>/agency.py init in its repository; %s), each with its own brain, teams and "
-                "queue; and one conversation they keep open in %s, where python3 agency.py home shows every product's "
+                "queue; and above them one meta Agency, a conversation they keep open in %s, where python3 agency.py home shows every project's "
                 "questions and core, update --all --branch brings the core's improvements to all of them, and lift "
-                "shares one product's improvement with the others. Ask whether another product should get its Agency "
-                "now." % ("%d other product(s) already have one" % len(others) if others else "this is the first one",
+                "shares one project's improvement with the others. Ask whether another project should get its Agency "
+                "now." % ("%d other project(s) already have one" % len(others) if others else "this is the first one",
                           src))
     return ("First sessions with Agency: %s's team is not set up yet. Before other work, ask %s in the conversation, "
             "one question at a time, and wait for each answer: %s This step leaves the brief once the North Star and a "
@@ -5308,8 +5308,8 @@ def core_lift(root, rels, why):
 
 
 def cmd_home(args):
-    """One screen over every product on this machine, for the conversation kept open in the clone the core comes from:
-    each product's open questions, its core, the update branches waiting for a merge, and the lifts waiting in each
+    """One screen over every project on this machine, for the meta Agency (the conversation kept open in the clone the
+    core comes from): each project's open questions, its core, the update branches waiting for a merge, and the lifts waiting in each
     source. Reads only."""
     registry, as_json = take(args, "--registry"), flag(args, "--json")
     if args:
@@ -5350,7 +5350,7 @@ def cmd_home(args):
             "; to merge: " + ", ".join(x["branches"]) if x["branches"] else ""))
     for src, lifts in sources.items():
         if lifts:
-            print("%s: lifted from your products, to merge there: %s" % (src, ", ".join(lifts)))
+            print("%s: lifted from your projects, to merge there: %s" % (src, ", ".join(lifts)))
     print("Next: answer the questions in each product (python3 .agency/agency.py review, or the panel); "
           "update --all --branch when a core is behind; merge what is ready.")
     return 0
