@@ -427,6 +427,74 @@ Nothing written (dry run). Read it all; to write it: [...] --yes</pre></figure>
   </div>
 </section>
 
+<script>
+// Sections 01 to 07 as one accordion: each title is a button; a link to a section (#team, #collab...) opens it and
+// scrolls to it. Without this script every section stays open.
+(function () {
+  var ids = ["team", "collab", "gov", "clone", "disks", "upkeep", "library"];
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var first = document.getElementById(ids[0]); if (!first) return;
+  var acc = document.createElement("div"); acc.className = "acc";
+  var firstSec = first.closest("section"); firstSec.parentNode.insertBefore(acc, firstSec);
+  var items = {};
+  ids.forEach(function (id, n) {
+    var h = document.getElementById(id), sec = h && h.closest("section"); if (!sec) return;
+    acc.appendChild(sec); sec.classList.add("acc-item");
+    sec.insertBefore(h, sec.firstChild);
+    var body = document.createElement("div"); body.className = "acc-body"; body.id = id + "-body";
+    var inner = document.createElement("div"); inner.className = "acc-in";
+    while (h.nextSibling) inner.appendChild(h.nextSibling);
+    body.appendChild(inner); sec.appendChild(body);
+    var b = document.createElement("button"); b.type = "button"; b.className = "acc-btn";
+    b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", body.id);
+    var t = document.createElement("span"); t.className = "acc-t";
+    t.setAttribute("data-label", "0" + (n + 1) + " Agency." + h.getAttribute("data-k"));
+    while (h.firstChild) t.appendChild(h.firstChild);
+    var ic = document.createElement("span"); ic.className = "acc-ic"; ic.setAttribute("aria-hidden", "true");
+    b.appendChild(t); b.appendChild(ic); h.appendChild(b);
+    body.inert = true;
+    b.addEventListener("click", function () { set(id, b.getAttribute("aria-expanded") !== "true", false); });
+    items[id] = { sec: sec, btn: b, body: body };
+  });
+  function set(id, open, scroll) {
+    var it = items[id]; if (!it) return;
+    it.btn.setAttribute("aria-expanded", open ? "true" : "false");
+    it.sec.classList.toggle("is-open", open);
+    it.body.inert = !open;
+    if (open && scroll) {
+      var go = function () { it.sec.scrollIntoView({ block: "start", behavior: still ? "auto" : "smooth" }); };
+      requestAnimationFrame(go);
+    }
+  }
+  function fromHash(scroll) {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (items[id]) set(id, true, scroll);
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+    var id = a.getAttribute("href").slice(1); if (!items[id]) return;
+    e.preventDefault();
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+    set(id, true, true);
+  });
+  window.addEventListener("hashchange", function () { fromHash(true); });
+  document.documentElement.classList.add("acc-on");
+  // A link from another page lands here before the frames above have their height: jump now, then settle once they
+  // have, unless the reader has scrolled in between.
+  var id0 = decodeURIComponent(location.hash.slice(1));
+  if (items[id0]) {
+    set(id0, true, false);
+    var land = function () { items[id0].sec.scrollIntoView({ block: "start" }); };
+    var moved = false, y = 0;
+    requestAnimationFrame(function () { land(); y = scrollY; });
+    addEventListener("wheel", function () { moved = true; }, { once: true, passive: true });
+    addEventListener("touchmove", function () { moved = true; }, { once: true, passive: true });
+    addEventListener("keydown", function () { moved = true; }, { once: true });
+    addEventListener("load", function () { [0, 400, 1200].forEach(function (t) { setTimeout(function () { if (!moved) land(); }, t); }); });
+  }
+})();
+</script>
+
 <section class="band lime" aria-labelledby="install"><div class="wide">
 <h2 id="install" data-k="Install">Running in One Session</h2>
 <ol class="onboard">
