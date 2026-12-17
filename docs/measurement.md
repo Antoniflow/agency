@@ -61,3 +61,19 @@ The ledger holds 44 `right`, 0 `wrong` and 3 decisions taken alone. We do not re
 - **Blind second judge.** A second model scores every free-text answer without seeing the prediction; we report its agreement with the asking session's verdict.
 - **First-time-right per request.** The share of requests the founder accepts with no correction, and the founder's messages per request, with Agency switched on and with it switched off.
 - **Calibration of autonomy.** For each earned domain, the share of audited decisions the founder changes, and the share of decisions taken alone that the founder later undoes. The audits collect this; there are no numbers from use yet.
+
+## The gate, simulated
+
+The gate requires a minimum of evidence; it does not prove accuracy. [`tools/gate_sim.py`](../tools/gate_sim.py) runs simulated answers through it (100,000 runs per line, seed 1, the gate checked after every answer as Agency does). Within 54 counted answers in one domain:
+
+| Accuracy of the agent | Streak alone | Streak and bound | With one blind right | Agency: two blind rights |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 % | 58.3 % | 10.7 % | 8.7 % | 4.9 % |
+| 60 % | 85.9 % | 45.1 % | 39.0 % | 25.3 % |
+| 70 % | 98.1 % | 88.7 % | 83.2 % | 63.7 % |
+| 80 % | 100.0 % | 99.7 % | 98.8 % | 89.8 % |
+| 90 % | 100.0 % | 100.0 % | 100.0 % | 98.7 % |
+
+Three caveats go with that table. A founder has several domains: with six, each at 54 answers, an agent right half the time earns at least one of them in 26.0 % of runs. A session whose shown predictions are agreed with 20 points more than its blind ones deserve (`--blind-drop 0.2`) earns a domain at 70 % shown accuracy in 36.9 % of runs, against 63.1 % with one blind right. And the bound is checked after every answer, which a fixed-sample interval does not allow for; an anytime-valid test is under What's next.
+
+After a domain is earned, the audits keep checking. The wrong decisions applied before an audit catches one follow a geometric law with mean (1 - 1/5) / (1/5) = 4, whatever the agent's accuracy: in 10.7 % of earnings ten or more pass, in 1.2 % twenty or more. Per 100 decisions taken alone, that is 40 wrong ones at 50 % accuracy and 8 at 90 %. A revoked domain can be earned again, so over a long run the total has no bound; the numbers are per earning. Each of those decisions is shown to the founder with its undo, and an undo revokes the domain at once; the simulation leaves undos out.

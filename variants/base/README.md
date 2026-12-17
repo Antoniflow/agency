@@ -1,13 +1,13 @@
-# The Base Disk
+# The Last Harness, Ready for Base
 
-Disk 01 for Agency, installed under the name Agency for Base. Agency is a harness on your taste that learns how you decide; a disk is borrowed taste that upgrades it for one field. This one is for founders building on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
+The same harness, already set up to build on [Base](https://docs.base.org): Agency, plus ten teams that read the Base docs before they ask you, try everything on Base Sepolia first, and leave mainnet, keys, funds, upgrades and tokens with you.
 
-**Independent.** The Base Disk is a variant of Agency, made by Agency's author. It is not made, reviewed, sponsored or endorsed by Base or Coinbase, and it ships no Base logo or typeface. Its facts come from the public Base docs, read on 16 December 2026.
+**Independent.** Ready for Base is a variant of Agency, made by Agency's author. It is not made, reviewed, sponsored or endorsed by Base or Coinbase, and it ships no Base logo or typeface. Its facts come from the public Base docs, read on 16 December 2026.
 
 ## Install
 
 ```sh
-gh repo clone Antoniflow/agency ~/.agency          # private repository: access is given person by person
+gh repo clone Antoniflow/agency ~/.agency
 cd your-base-app && python3 ~/.agency/variants/base/install.py --owner "Your name"
 python3 .agency/agency.py doctor && claude
 ```

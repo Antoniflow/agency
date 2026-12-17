@@ -83,7 +83,7 @@ To start from your own project: `python3 .agency/agency.py disk export ../my-dis
 
 To try it: `python3 .agency/agency.py disk insert ../my-disk` shows what it would add; `--yes`, typed in your own terminal, adds it. `disk list` and `disk eject <id>` complete the set. Its brain lines stay apart, in `.agency/disks/<id>/brain.md`: they rank after the project owner's own lines and never count as their answers.
 
-To share it: put the folder in a git repository of yours and add the topic `agency-disk`. A repository can hold one disk at its root or several under `disks/<id>/`. The library lists the ones that declare `"kind": "disk"` and `"keeps_guardrails": true` (`tools/variants.py`). There is no upload: whoever wants your disk clones it with git and inserts it from their own folder.
+To share it: put the folder in a git repository of yours and add the topic `agency-disk`. A repository can hold one disk at its root or several under `disks/<id>/`. `tools/variants.py` finds the ones that declare `"kind": "disk"` and `"keeps_guardrails": true`. There is no upload: whoever wants your disk clones it with git and inserts it from their own folder.
 
 ## 3. Improve the base
 
