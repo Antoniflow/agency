@@ -8,7 +8,7 @@
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-Agency is a harness for Claude Code that compounds in quality. It learns how you decide from every answer you give, and your agents grow more autonomous with each one: they ask less, decide more, and the gains in speed, quality and impact compound.
+Agency is a harness for Claude Code on your taste, and it compounds in quality. It learns how you decide from every answer you give, and your agents grow more autonomous with each one: they ask less, decide more, and the gains in speed, quality and impact compound.
 
 It starts with why they ask. Your agents work blind. The context they need already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.
 
@@ -233,6 +233,20 @@ Once a week a workflow lists the forks and the tagged repositories, reads their 
 
 A variant can also live in this repository with its own installer. On the site, a variant is a disk. The first is the Base Disk, [Agency for Base](variants/base), for founders building on Base: `python3 ~/.agency/variants/base/install.py --owner "Your name"`. It is independent, not made or endorsed by Base or Coinbase.
 
+### Disks
+
+A disk is a head start: the teams, rules, memory and brain lines of a field (a domain disk, like Base) of one founder (a founder disk), or of one craft, such as a product designer's (a craft disk). It is data only, markdown and JSON, so inserting someone else's disk never runs anything from it. It only adds: it never unlocks or removes a reserved domain, never weakens the guard, never overwrites a file you have. Its brain lines are borrowed taste: kept apart in `.agency/disks/<id>/brain.md`, labelled `(borrowed, disk <id>)` in search and in the room, always ranked after your own lines, and never counted as your words.
+
+```bash
+python3 .agency/agency.py disk insert <folder>            # shows every file it adds, keeps or ignores; writes nothing
+python3 .agency/agency.py disk insert <folder> --yes      # from your own terminal: writes it
+python3 .agency/agency.py disk list                       # the disks inserted here
+python3 .agency/agency.py disk eject <id> --yes           # removes the files it added that you did not change
+python3 .agency/agency.py disk export <out> --id <id> --name "<name>" --yes   # your teams and brain lines, scrubbed
+```
+
+Export drops any line with a secret, personal data or a personal or private mark, replaces e-mail addresses and home folders, and prints the whole disk before writing anything. The Base Disk inserts the same way: `python3 .agency/agency.py disk insert ~/.agency/variants/base`.
+
 ## Repository
 
 | Path | What it is |
@@ -243,9 +257,9 @@ A variant can also live in this repository with its own installer. On the site, 
 | [`docs/measurement.md`](docs/measurement.md) | How accuracy is measured, the counts, and what comes next |
 | [`mod/`](mod) | The Agency mod: the four places in a pane beside the chat, read and clicked through `agency.py pane`; its tests run with `claude plugin test mod` |
 | [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json) | Makes this repository the marketplace the mod installs from |
-| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` (344 checks) |
+| [`tests/test.sh`](tests/test.sh) | End-to-end test in a temporary repository: `bash tests/test.sh` (490 checks) |
 | [`tools/ship.sh`](tools/ship.sh) | The only way the launch page goes online: the checks, then a preview, or production from the pushed main (`--prod`) |
-| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room |
+| [`tests/base_variant_test.sh`](tests/base_variant_test.sh) | Agency for Base installed from scratch: teams, memories, reserved domains, the mainnet guard, the room; and inserted as Disk 01, with the same result |
 | [`variants/base/`](variants/base) | Agency for Base, an independent variant for founders building on Base, with its own installer |
 | [`tests/wordings.txt`](tests/wordings.txt) | Wordings `decide` must refuse under any domain, and ordinary questions it must let through |
 | [`variant.json`](variant.json) | This version's identity card; a fork edits it to declare itself |

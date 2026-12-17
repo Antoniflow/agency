@@ -40,6 +40,17 @@ Learning
   bet set <name> proposed|held|learned|dropped | bet list [--json]
   settings [--autonomy 1|2|3] [--auto-open on|off] [--reviewed]   this clone's team upkeep level and panel at start
 
+Disks (a head start: a field's or a founder's teams, rules, memory and brain lines, as data only)
+  disk insert <folder> [--yes]                           shows every file it adds, keeps or ignores, and the config it
+                                                         adds; writes only with --yes, from the owner's own terminal
+  disk list [--json]                                     the inserted disks
+  disk eject <id> [--yes]                                removes the files a disk added, if unchanged since insert
+  disk export <out-folder> --id <id> --name "<name>" [--type founder|craft|domain] [--author "<a>"] [--tagline "<t>"] [--yes]
+                                                         this project's teams, rules and dated brain lines as a disk,
+                                                         scrubbed of secrets and personal lines; writes only with --yes
+    A disk is markdown and JSON: nothing in it is ever run. It only adds; it never unlocks, removes or overwrites. Its
+    brain lines are borrowed: labelled, ranked after the owner's own, never counted as the owner's words.
+
 The room (teams staff each other; trial)
   room ask <from> <team> "<question>"                    prints "Already written" or "TO WAKE: <team> (thread tN)"
   room wake <thread> --by <who>                          marks the wake and prints the woken agent's brief
@@ -185,9 +196,11 @@ RELEASE_COMMANDS = [
 ]
 # Agency's own state: written by agency.py, never by an agent's tool call. Reading them is fine.
 PROTECTED = (r"\.agency/agency\.py", r"\.agency/config\.json", r"\.agency/predictions\.md",
-             r"agency-queue\.jsonl", r"agency-room\.jsonl", r"agency-state\.json", r"agency-panel\.json", r"agency\.sha256")
+             r"agency-queue\.jsonl", r"agency-room\.jsonl", r"agency-state\.json", r"agency-panel\.json", r"agency\.sha256",
+             r"\.agency/disks/.+")
 # In a shell command, also a glob or a bare file name inside a cd into .agency, and the state folder itself.
-PROTECTED_SHELL = (r"\.agency/brain\.md", r"agency-[a-z]*[*?\[{]", r"\bcd\s+\S*\.agency\b", r"\.git/\S*agency")
+PROTECTED_SHELL = (r"\.agency/brain\.md", r"agency-[a-z]*[*?\[{]", r"\bcd\s+\S*\.agency\b", r"\.git/\S*agency",
+                   r"\.agency/disks\b")
 WRITE_OPS = re.compile(r"(>|\btee\b|\bsed\s+(-\w*\s+)*-i|\bperl\s+-\w*i|\bcp\b|\bmv\b|\brm\b|\btruncate\b|\bdd\b|"
                        r"\bln\b|\binstall\b|\bchmod\b|\bmkdir\b|\btouch\b|open\(|write_text|writeFile|\becho\b|\bprintf\b|\bcat\s*<<|"
                        r"\bgit\b[^;&|]*\b(checkout|restore|reset|apply|am|stash|cherry-pick|revert|mv|rm)\b)", re.I)
@@ -1198,8 +1211,20 @@ def cmd_scores(root, as_json):
 
 # What is already written, searched before a team is woken: the owner's rules first, then the teams' rules, memory,
 # the owner's past answers (each scored prediction keeps the question and the answer in full), the logs and the charter.
+# Last, whatever their score, the borrowed lines of the inserted disks: someone else's taste, labelled as such.
+BORROWED = 3
 SEARCH_SOURCES = [(0, BRAIN), (0, ANNEX_DIR + "/*.md"), (0, ".claude/skills/*/RULES.md"), (0, "CLAUDE.md"),
-                  (1, ".claude/memory/*.md"), (1, PREDICTIONS), (2, ".claude/skills/*/LOG.md"), (2, CHARTER)]
+                  (1, ".claude/memory/*.md"), (1, PREDICTIONS), (2, ".claude/skills/*/LOG.md"), (2, CHARTER),
+                  (BORROWED, DIR + "/disks/*/brain.md")]
+
+
+def source_line(root, prio, path, n, line, cap):
+    """One line found, as search and the room print it; a disk's line is a dated brain line, labelled borrowed."""
+    if prio >= BORROWED:
+        if not BRAIN_LINE.match(line):
+            return None
+        line = "(borrowed, disk %s) %s" % (os.path.basename(os.path.dirname(path)), line)
+    return "%s:%d: %s" % (os.path.relpath(path, root), n, re.sub(r"\s+", " ", line).strip()[:cap])
 
 
 def search_lines(root, words, cap=12, room=None):
@@ -1213,9 +1238,11 @@ def search_lines(root, words, cap=12, room=None):
             for n, line in enumerate(read(path).split("\n"), 1):
                 low = flat(line)
                 if len(line) >= 8 and wanted and all(w in low for w in wanted):
+                    said = source_line(root, prio, path, n, line, 280)
+                    if said is None:
+                        continue
                     d = re.search(r"(\d{4}-\d{2}-\d{2})", line)
-                    found.append((prio, -(int(d.group(1).replace("-", "")) if d else 0),
-                                  "%s:%d: %s" % (os.path.relpath(path, root), n, re.sub(r"\s+", " ", line).strip()[:280])))
+                    found.append((prio, -(int(d.group(1).replace("-", "")) if d else 0), said))
     for t in (room or []):
         for a in t["answers"]:
             if wanted and all(w in flat(t["question"] + " " + a["text"]) for w in wanted):
@@ -1311,15 +1338,18 @@ def room_cmd(root, cfg, args, opts):
                     for n, line in enumerate(read(path).split("\n"), 1):
                         low = set(flat(line).split())
                         score = sum(1 for w in words if w in low)
-                        if len(words) >= 2 and score >= need_hits:
-                            pool.append((-score, prio, "%s:%d: %s" % (os.path.relpath(path, root), n, line.strip()[:240])))
+                        said = source_line(root, prio, path, n, line, 240) if len(words) >= 2 and score >= need_hits \
+                            else None
+                        if said is not None:
+                            pool.append((prio >= BORROWED, -score, prio, said))
             for t in by.values():
                 for a in t["answers"]:
                     low = set(flat(t["question"] + " " + a["text"]).split())
                     score = sum(1 for w in words if w in low)
                     if len(words) >= 2 and score >= need_hits:
-                        pool.append((-score, 1, "room %s (%s): %s" % (t["id"], a["team"], a["text"][:240])))
-            hits = [p[2] for p in sorted(pool)[:5]]
+                        pool.append((False, -score, 1, "room %s (%s): %s" % (t["id"], a["team"], a["text"][:240])))
+            # The project's own lines first, best score first; a disk's borrowed lines only after all of them.
+            hits = [p[3] for p in sorted(pool)[:5]]
             tid = next_id(evts, "t", ("ask",))
             append(rpath, {"t": "ask", "id": tid, "from": who, "to": to, "question": question, "date": today(),
                            "ts": now(), "hits": bool(hits)})
@@ -1590,6 +1620,16 @@ def brief(root, session=""):
         for p in annexes:
             first = next((l.strip() for l in read(p).split("\n") if l.lower().startswith("read before")), "")
             out.append("- %s%s" % (os.path.relpath(p, root), (": " + first) if first else ""))
+    disks = disk_rows(root)
+    if disks:
+        out += ["", "## Disks (borrowed taste)", "",
+                "These disks lend someone else's taste, not %s's words. Read a disk's lines (%s/<id>/brain.md, or "
+                "%s search) when the work touches its field. %s's brain and answers win over them; never quote a disk "
+                "line as %s's words." % (o, DISKS_DIR, run, o, o)]
+        for r in disks:
+            out.append("- %s: %s, %s disk%s, %s" % (r["id"], disk_label(r), r["type"],
+                                                   " by %s" % r["author"] if r["author"] else "",
+                                                   counted_as(r["borrowed"], "borrowed line", "borrowed lines")))
     return "\n".join(out) + "\n"
 
 
@@ -2089,6 +2129,10 @@ def cmd_doctor(root):
     line(mine == noted, "%s matches the copy init installed (sha256 %s)%s" % (SELF, mine[:16], "" if mine == noted else
          ": it was changed since, or init predates the check; run init again from a clone you trust"))
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
+    disks = disk_rows(root)
+    if disks:
+        line(True, "disks inserted (borrowed taste): %s" % ", ".join(
+            "%s (%s %s)" % (r["id"], disk_label(r), r["version"]) for r in disks))
     line(enabled(root), "Agency is %s for this clone" % ("on" if enabled(root) else "off (python3 %s on)" % SELF))
     line(all("%s merge=union" % p in read(os.path.join(root, ".gitattributes")) for p in UNION),
          ".gitattributes merges the ledgers without conflict", warn=True)
@@ -3807,6 +3851,638 @@ if (!KEY) {
 """
 
 
+# Disks ----------------------------------------------------------------------------------------------------------------
+# A disk is a head start: the teams, rules, memory and brain lines of a field (a domain disk) or of one founder (a
+# founder disk), as data only: markdown and JSON. Inserting one never runs anything from it, never unlocks or removes a
+# reserved domain, never weakens the guard, never overwrites a file the project has, and shows what it adds first. Its
+# brain lines are borrowed taste: kept apart in .agency/disks/<id>/brain.md, labelled, ranked after every line of the
+# project's own, never signed as the owner's, never counted as an answer, never written in the predictions ledger.
+
+DISKS_DIR = DIR + "/disks"
+DISK_FILE_CAP = 64 * 1024
+DISK_ROOT = ("disk.json", "brain.md", "chief-of-staff.addendum.md")
+DISK_TEMPLATE = re.compile(r"^\.claude/(agents/[a-z0-9]+(-[a-z0-9]+)*\.md|skills/[a-z0-9]+(-[a-z0-9]+)*/(RULES|LOG)\.md|"
+                           r"memory/[a-z0-9]+(-[a-z0-9]+)*\.md)$")
+DISK_TYPES = ("domain", "founder", "craft")
+DISK_LISTS = ("reserved_domains", "release_commands", "release_tools")
+AGENT_KEYS = ("name", "description", "model", "tools", "color", "group")
+DENY_READ = re.compile(r"^Read\([^()\n]{1,200}\)$")
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\x9b]")
+SKIPPED_FILES = (".DS_Store",)  # written by the Finder in any folder it shows: ignored, never copied
+PERSONAL_TAG = re.compile(r"(?:\[|#|\()(%s)\b" % "|".join(PERSONAL_DOMAINS), re.I)
+HOME_PATH = re.compile(r"/(?:Users|home)/[^/\s]+/")
+EMAIL = PERSONAL_DATA[0][1]
+SECRET_LABELS = tuple(label for label, _ in SECRETS)
+
+
+def disk_mark(ident):
+    """The marker of a disk's section in the chief of staff: the one the Base installer writes, so both add it once."""
+    return "<!-- agency-for-%s -->" % ident
+
+
+def disk_file(path, rel):
+    if os.path.islink(path):
+        raise Refused("Refused: %s is a symbolic link; a disk carries plain files only. Nothing written." % rel)
+    if not os.path.isfile(path):
+        raise Refused("Refused: %s is not a plain file. Nothing written." % rel)
+    if os.path.getsize(path) > DISK_FILE_CAP:
+        raise Refused("Refused: %s is over %d KB; a disk file is %d KB at most. Nothing written."
+                      % (rel, DISK_FILE_CAP // 1024, DISK_FILE_CAP // 1024))
+    with open(path, "rb") as f:
+        data = f.read()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Refused("Refused: %s is not UTF-8 text; a disk is markdown and JSON only. Nothing written." % rel)
+
+
+def disk_read(folder):
+    """A disk folder, read and never run: its files as text, {path in the disk: text}, and what it ignores."""
+    if "://" in folder or re.match(r"^[\w.-]+@[\w.-]+:", folder):
+        raise Refused("Refused: a disk is inserted from a folder on this machine; nothing is fetched. Clone or download "
+                      "it first, read it, then insert the folder. Nothing written.")
+    path = os.path.abspath(os.path.expanduser(folder))
+    if not os.path.isdir(path):
+        raise Refused("Refused: %s is not a folder. Nothing written." % folder)
+    files, ignored = {}, []
+    for name in sorted(os.listdir(path)):
+        full = os.path.join(path, name)
+        if name in (".git",) + SKIPPED_FILES:
+            continue
+        if name in DISK_ROOT:
+            files[name] = disk_file(full, name)
+        elif name == "template" and os.path.isdir(full):
+            if os.path.islink(full):
+                raise Refused("Refused: template is a symbolic link; a disk carries plain files only. Nothing written.")
+            for dirpath, dirs, names in os.walk(full):
+                dirs.sort()
+                for d in dirs:
+                    if os.path.islink(os.path.join(dirpath, d)):
+                        raise Refused("Refused: %s is a symbolic link; a disk carries plain files only. Nothing written."
+                                      % os.path.relpath(os.path.join(dirpath, d), path))
+                for n in sorted(names):
+                    p = os.path.join(dirpath, n)
+                    rel = os.path.relpath(p, full).replace(os.sep, "/")
+                    if n in SKIPPED_FILES:
+                        ignored.append("template/" + rel)
+                        continue
+                    if os.path.islink(p):
+                        raise Refused("Refused: template/%s is a symbolic link; a disk carries plain files only. Nothing "
+                                      "written." % rel)
+                    if not DISK_TEMPLATE.match(rel):
+                        raise Refused("Refused: template/%s is not a file a disk carries. Inside template/, a disk holds "
+                                      "only .claude/agents/<team>.md, .claude/skills/<team>/RULES.md and LOG.md, and "
+                                      ".claude/memory/<name>.md: no script, no SKILL.md, no settings, no hook. Nothing "
+                                      "written." % rel)
+                    files["template/" + rel] = disk_file(p, "template/" + rel)
+        else:
+            ignored.append(name + ("/" if os.path.isdir(full) else ""))
+    return path, files, ignored
+
+
+def one_line(m, key, cap, required=False):
+    v = m.get(key, "")
+    if v is None or (v == "" and not required):
+        return ""
+    if not isinstance(v, str) or not v.strip() or len(v) > cap or "\n" in v or CONTROL.search(v):
+        raise Refused("Refused: disk.json's %s is %s, one line of %d characters at most. Nothing written."
+                      % (key, "required" if required else "text", cap))
+    return re.sub(r"\s+", " ", v).strip()
+
+
+def agent_key(text):
+    """The first front matter key of an agent file that a disk may not carry, or ""."""
+    m = re.match(r"^---\r?\n(.*?)\r?\n---[ \t]*(\r?\n|$)", text, re.S)
+    if not m:
+        return "front matter" if text.lstrip("﻿ \t\r\n").startswith("---") else ""
+    for line in m.group(1).split("\n"):
+        if not line.strip() or line[0] in " \t#" or re.match(r"^-\s", line):
+            continue
+        k = re.match(r"^([A-Za-z_-]+)\s*:", line)
+        if not k or k.group(1) not in AGENT_KEYS:
+            return (k.group(1) if k else line.split(":")[0].strip())[:40] or "front matter"
+    return ""
+
+
+def disk_check(files, root):
+    """Every rule a disk keeps, checked before anything is written. Returns the manifest, cleaned."""
+    if "disk.json" not in files:
+        raise Refused("Refused: this folder has no disk.json; it is not a disk. Nothing written.")
+    try:
+        m = json.loads(files["disk.json"])
+    except ValueError:
+        raise Refused("Refused: disk.json is not valid JSON. Nothing written.")
+    if not isinstance(m, dict) or m.get("kind") != "disk":
+        raise Refused("Refused: disk.json does not say \"kind\": \"disk\". Nothing written.")
+    if m.get("keeps_guardrails") is not True:
+        raise Refused("Refused: a disk keeps Agency's guardrails (\"keeps_guardrails\": true in disk.json); this one does "
+                      "not say it does. Nothing written.")
+    ident = m.get("id")
+    if not isinstance(ident, str) or not NAME.match(ident) or len(ident) > 40:
+        raise Refused("Refused: disk.json's id is lower case with dashes, for example base or mara-ops. Nothing written.")
+    out = {"id": ident, "name": one_line(m, "name", 60, True), "type": m.get("type")}
+    if out["type"] not in DISK_TYPES:
+        raise Refused("Refused: disk.json's type is domain, founder or craft. Nothing written.")
+    number = m.get("number")
+    if number is not None and (isinstance(number, bool) or not isinstance(number, int) or not 0 < number < 1000):
+        raise Refused("Refused: disk.json's number is a whole number from 1 to 999. Nothing written.")
+    out["number"] = number
+    for key, cap in (("tagline", 160), ("author", 60), ("version", 20), ("base_version", 20)):
+        out[key] = one_line(m, key, cap)
+    out["version"] = out["version"] or "0.0.0"
+    for key in DISK_LISTS + ("reserved_wordings", "deny_reads"):
+        if not isinstance(m.get(key, []), list):
+            raise Refused("Refused: disk.json's %s is a list. Nothing written." % key)
+    domains = m.get("reserved_domains", [])
+    if not all(isinstance(d, str) and DOMAIN.match(d) for d in domains):
+        raise Refused("Refused: a reserved domain in disk.json is one lower-case word, with dashes. Nothing written.")
+    out["reserved_domains"] = [d for i, d in enumerate(domains) if d not in domains[:i]]
+    reserved = set(settings(root)["reserved"]) | set(out["reserved_domains"])
+    words = []
+    for w in m.get("reserved_wordings", []):
+        if not (isinstance(w, dict) and isinstance(w.get("domain"), str) and isinstance(w.get("pattern"), str)
+                and compiles(w["pattern"])):
+            raise Refused("Refused: a reserved wording in disk.json is {\"domain\": ..., \"pattern\": <a regex that "
+                          "compiles>}. Nothing written.")
+        if w["domain"] not in reserved:
+            raise Refused("Refused: the reserved wording for '%s' names a domain that is not reserved; a disk reserves "
+                          "the domain first (reserved_domains). Nothing written." % w["domain"])
+        words.append({"domain": w["domain"], "pattern": w["pattern"]})
+    out["reserved_wordings"] = words
+    for key in ("release_commands", "release_tools"):
+        got = m.get(key, [])
+        if not all(isinstance(p, str) and compiles(p) for p in got):
+            raise Refused("Refused: disk.json's %s are regexes that compile. Nothing written." % key)
+        out[key] = list(got)
+    deny = m.get("deny_reads", [])
+    if not all(isinstance(r, str) and DENY_READ.match(r) for r in deny):
+        raise Refused("Refused: disk.json's deny_reads are Claude Code Read rules, for example Read(./.env). Nothing "
+                      "written.")
+    out["deny_reads"] = list(deny)
+    for rel in sorted(files):
+        text = files[rel]
+        if CONTROL.search(text):
+            raise Refused("Refused: %s carries control characters; a disk is plain text. Nothing written." % rel)
+        label = leak(text)
+        if label:
+            raise Refused("Refused: %s carries what looks like %s. A disk carries no secret and no personal data. "
+                          "Nothing written." % (rel, label))
+        if rel.startswith("template/.claude/agents/"):
+            bad = agent_key(text)
+            if bad:
+                raise Refused("Refused: %s's front matter has '%s'. An agent of a disk carries only %s: no hooks, no "
+                              "MCP servers, no permission mode. Nothing written." % (rel, bad, ", ".join(AGENT_KEYS)))
+    return out
+
+
+def borrowed_of(text):
+    """What a disk's brain.md lends: its section headings and its dated lines; any other text stays out."""
+    return [l.rstrip() for l in (text or "").split("\n") if BRAIN_LINE.match(l) or l.startswith("## ")]
+
+
+def disk_label(m):
+    return "Disk %s%s" % ("%02d " % m["number"] if m.get("number") else "", m["name"])
+
+
+def json_of(path, what):
+    try:
+        got = json.loads(read(path) or "{}")
+    except ValueError:
+        got = None
+    if not isinstance(got, dict):
+        raise Refused("Refused: %s is not a readable JSON object; fix it (python3 %s doctor) first. Nothing written."
+                      % (what, SELF))
+    return got
+
+
+def disk_plan(root, cfg, folder):
+    if not os.path.isfile(os.path.join(root, CONFIG)):
+        raise Refused("Refused: Agency is not installed here (%s is missing). Run init first. Nothing written." % CONFIG)
+    path, files, ignored = disk_read(folder)
+    m = disk_check(files, root)
+    if os.path.exists(os.path.join(root, DISKS_DIR, m["id"])):
+        raise Refused("Refused: a disk with the id '%s' is already inserted. Eject it first: python3 %s disk eject %s. "
+                      "Nothing written." % (m["id"], SELF, m["id"]))
+    owner = cfg["owner"]
+    fill = lambda t: t.replace("{{OWNER}}", owner).replace("{{TODAY}}", today())
+    plan = {"m": m, "folder": path, "manifest": files["disk.json"], "ignored": ignored, "add": [], "keep": [],
+            "config": None, "added": {}, "deny": [], "settings": None, "chief": "",
+            "borrowed": borrowed_of(files.get("brain.md", ""))}
+    for rel in sorted(r for r in files if r.startswith("template/")):
+        dst = rel[len("template/"):]
+        if os.path.lexists(os.path.join(root, dst)):
+            plan["keep"].append(dst)
+        else:
+            plan["add"].append((dst, fill(files[rel])))
+    raw = json_of(os.path.join(root, CONFIG), CONFIG)
+    new, added = dict(raw), {}
+    for key in DISK_LISTS:
+        have = [x for x in raw.get(key) or [] if isinstance(x, str)]
+        more = [x for x in m[key] if x not in have and not (key == "reserved_domains" and x in RESERVED_DEFAULT)]
+        if more:
+            new[key], added[key] = have + more, more
+    have = [w for w in raw.get("reserved_wordings") or [] if isinstance(w, dict)]
+    seen = {(w.get("domain"), w.get("pattern")) for w in have}
+    more = [w for w in m["reserved_wordings"] if (w["domain"], w["pattern"]) not in seen]
+    if more:
+        new["reserved_wordings"], added["reserved_wordings"] = have + more, more
+    if added:
+        plan["config"], plan["added"] = new, added
+    if m["deny_reads"]:
+        sp = os.path.join(root, ".claude", "settings.json")
+        st = json_of(sp, ".claude/settings.json")
+        perms = st.setdefault("permissions", {})
+        if not isinstance(perms, dict) or not isinstance(perms.setdefault("deny", []), list):
+            raise Refused("Refused: .claude/settings.json's permissions are not in the shape Claude Code reads. Nothing "
+                          "written.")
+        plan["deny"] = [r for r in m["deny_reads"] if r not in perms["deny"]]
+        if plan["deny"]:
+            perms["deny"].extend(plan["deny"])
+            plan["settings"] = st
+    chief = os.path.join(root, ".claude", "agents", "%s.md" % CHIEF)
+    addendum = files.get("chief-of-staff.addendum.md", "")
+    if addendum.strip() and os.path.isfile(chief) and disk_mark(m["id"]) not in read(chief):
+        plan["chief"] = fill(addendum)
+    if len("\n".join(plan["borrowed"]).encode("utf-8")) > BRAIN_CAP:
+        raise Refused("Refused: the disk's brain lines pass %d bytes, the cap of a brain. Nothing written." % BRAIN_CAP)
+    return plan
+
+
+def write_text(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def sha_of(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def counted_as(n, one, many):
+    return "%d %s" % (n, one if n == 1 else many)
+
+
+def config_lines(added, deny, owner, sign="+"):
+    out = []
+    if added.get("reserved_domains"):
+        out.append("%s %s: reserved domains %s" % (sign, CONFIG, ", ".join(added["reserved_domains"])))
+    if added.get("reserved_wordings"):
+        out.append("%s %s: %s, never decided alone (%s)" % (
+            sign, CONFIG, counted_as(len(added["reserved_wordings"]), "reserved wording", "reserved wordings"),
+            ", ".join(sorted({w["domain"] for w in added["reserved_wordings"]}))))
+    if added.get("release_commands"):
+        out.append("%s %s: %s the guard holds until %s's yes" % (
+            sign, CONFIG, counted_as(len(added["release_commands"]), "release command", "release commands"), owner))
+    if added.get("release_tools"):
+        out.append("%s %s: %s the guard holds until %s's yes" % (
+            sign, CONFIG, counted_as(len(added["release_tools"]), "tool", "tools"), owner))
+    if deny:
+        out.append("%s .claude/settings.json: no reading of %s" % (sign, ", ".join(deny)))
+    return out
+
+
+def disk_insert(root, cfg, folder, yes):
+    plan = disk_plan(root, cfg, folder)
+    if yes:
+        owner_only("Inserting a disk")
+    m, o = plan["m"], cfg["owner"]
+    home = os.path.join(DISKS_DIR, m["id"])
+    print("%s (%s disk, version %s%s)" % (disk_label(m), m["type"], m["version"],
+                                        ", by %s" % m["author"] if m["author"] else ""))
+    if m["tagline"]:
+        print("  " + m["tagline"])
+    print("  Borrowed taste: %s's own brain and answers win over it." % o)
+    print("\nFiles (+ added, = kept, a file the project has is never overwritten):")
+    rows = [(d, "  + %s" % d) for d, _ in plan["add"]] + [(d, "  = %s (kept, already there)" % d) for d in plan["keep"]]
+    for _, row in sorted(rows):
+        print(row)
+    if not rows:
+        print("  none")
+    if plan["ignored"]:
+        print("\nIgnored (never copied, never run):")
+        for name in plan["ignored"]:
+            print("  - %s%s" % (name, " (for people)" if name == "README.md" else ""))
+    print("\nConfig (only added; nothing is removed or unlocked):")
+    lines = config_lines(plan["added"], plan["deny"], o)
+    if plan["chief"]:
+        lines.append("+ .claude/agents/%s.md: the disk's section, once" % CHIEF)
+    print("\n".join("  " + l for l in lines) if lines else "  nothing to add")
+    kept = [l for l in plan["borrowed"] if BRAIN_LINE.match(l)]
+    print("\nBorrowed lines (%s/brain.md, not %s's words): %s" % (home, o, len(kept) if kept else "none"))
+    for l in kept:
+        print("  " + l)
+    if not yes:
+        print("\nNothing written (dry run). To insert it, in your own terminal:\n  python3 %s disk insert %s --yes"
+              % (SELF, shlex.quote(folder)))
+        return 0
+    added = []
+    for dst, text in plan["add"]:
+        write_text(os.path.join(root, dst), text)
+        added.append({"path": dst, "sha256": sha_of(os.path.join(root, dst))})
+    if plan["config"] is not None:
+        write_text(os.path.join(root, CONFIG), json.dumps(plan["config"], indent=2, ensure_ascii=False) + "\n")
+    if plan["settings"] is not None:
+        write_text(os.path.join(root, ".claude", "settings.json"),
+                   json.dumps(plan["settings"], indent=2, ensure_ascii=False) + "\n")
+    chief_sha = ""
+    if plan["chief"]:
+        chief = os.path.join(root, ".claude", "agents", "%s.md" % CHIEF)
+        text = read(chief).rstrip("\n")
+        tail = "\n\n" + disk_mark(m["id"]) + "\n" + plan["chief"]
+        write_text(chief, text + tail)
+        chief_sha = hashlib.sha256(tail.encode("utf-8")).hexdigest()
+    d = os.path.join(root, home)
+    write_text(os.path.join(d, "disk.json"), plan["manifest"])
+    head = ["# %s: borrowed lines" % disk_label(m), "",
+            "From the %s disk '%s'%s, version %s, inserted on %s. These lines are not %s's words: %s's brain (%s) and "
+            "answers win over them, and none is ever quoted as theirs." % (m["type"], m["id"], ", by %s" % m["author"]
+                                                                            if m["author"] else "", m["version"],
+                                                                            today(), o, o, BRAIN), ""]
+    body = "\n".join(("\n%s\n" % l) if l.startswith("## ") else l for l in plan["borrowed"]).strip("\n")
+    write_text(os.path.join(d, "brain.md"), "\n".join(head) + "\n" + body + "\n")
+    write_text(os.path.join(d, "installed.json"), json.dumps(
+        {"id": m["id"], "date": today(), "files": added, "added": plan["added"], "deny_reads": plan["deny"],
+         "chief": chief_sha}, indent=2, ensure_ascii=False) + "\n")
+    print("\nInserted: %s. Commit it: git add .agency .claude && git commit -m \"%s\"" % (disk_label(m), disk_label(m)))
+    print("Take it out later with: python3 %s disk eject %s" % (SELF, m["id"]))
+    return 0
+
+
+def disk_rows(root):
+    rows = []
+    for inst_path in sorted(glob.glob(os.path.join(root, DISKS_DIR, "*", "installed.json"))):
+        d = os.path.dirname(inst_path)
+        try:
+            m = json.loads(read(os.path.join(d, "disk.json")) or "{}")
+            inst = json.loads(read(inst_path) or "{}")
+        except ValueError:
+            continue
+        if not isinstance(m, dict) or not isinstance(inst, dict):
+            continue
+        text = lambda k: re.sub(r"\s+", " ", CONTROL.sub("", str(m.get(k) or ""))).strip()[:80]
+        rows.append({"id": os.path.basename(d), "name": text("name"), "type": text("type"),
+                     "number": m.get("number") if isinstance(m.get("number"), int) else None,
+                     "version": text("version"), "author": text("author"), "date": str(inst.get("date") or ""),
+                     "files": len(inst.get("files") or []),
+                     "borrowed": sum(1 for l in read(os.path.join(d, "brain.md")).split("\n") if BRAIN_LINE.match(l))})
+    return rows
+
+
+def disk_list(root, as_json):
+    rows = disk_rows(root)
+    if as_json:
+        print(json.dumps({"disks": rows}, indent=2, ensure_ascii=False))
+        return 0
+    if not rows:
+        print("No disk inserted. See what one adds, without writing: python3 %s disk insert <folder>" % SELF)
+        return 0
+    for r in rows:
+        print("%s  %s, %s disk, version %s%s, inserted %s: %s added, %s"
+              % (r["id"], disk_label(r), r["type"], r["version"], " by %s" % r["author"] if r["author"] else "",
+                 r["date"], counted_as(r["files"], "file", "files"),
+                 counted_as(r["borrowed"], "borrowed line", "borrowed lines")))
+    return 0
+
+
+def disk_eject(root, cfg, ident, yes):
+    if not NAME.match(ident or ""):
+        raise Refused("Refused: disk eject <id>; the ids are in python3 %s disk list." % SELF)
+    d = os.path.join(root, DISKS_DIR, ident)
+    if not os.path.isdir(d) or os.path.islink(d):
+        raise Refused("Refused: no disk '%s' is inserted (python3 %s disk list). Nothing written." % (ident, SELF))
+    inst = json_of(os.path.join(d, "installed.json"), os.path.join(DISKS_DIR, ident, "installed.json"))
+    if yes:
+        owner_only("Ejecting a disk")
+    remove, keep, gone = [], [], []
+    for f in inst.get("files") or []:
+        rel = f.get("path") if isinstance(f, dict) else None
+        if not isinstance(rel, str) or not DISK_TEMPLATE.match(rel):
+            continue
+        p = os.path.join(root, rel)
+        if os.path.islink(p) or not os.path.isfile(p):
+            gone.append(rel)
+        elif sha_of(p) == f.get("sha256"):
+            remove.append(rel)
+        else:
+            keep.append(rel)
+    chief = os.path.join(root, ".claude", "agents", "%s.md" % CHIEF)
+    text = read(chief)
+    at = text.find("\n\n" + disk_mark(ident) + "\n")
+    cut = inst.get("chief") and at >= 0 and hashlib.sha256(text[at:].encode("utf-8")).hexdigest() == inst.get("chief")
+    print("Eject the disk '%s':" % ident)
+    for rel in remove:
+        print("  - %s (unchanged since insert: removed)" % rel)
+    for rel in keep:
+        print("  = %s (changed since insert: kept)" % rel)
+    for rel in gone:
+        print("  . %s (already gone)" % rel)
+    if inst.get("chief"):
+        print("  %s .claude/agents/%s.md: the disk's section (%s)" % ("-" if cut else "=", CHIEF, "unchanged: removed"
+                                                                       if cut else "changed or moved since: kept"))
+    print("  - %s/ (the disk's copy and its borrowed lines)" % os.path.join(DISKS_DIR, ident))
+    stays = config_lines(inst.get("added") or {}, inst.get("deny_reads") or [], cfg["owner"], "=")
+    if stays:
+        print("Stays, since removing one would weaken the project:")
+        print("\n".join("  " + l for l in stays))
+    if not yes:
+        print("\nNothing written (dry run). To eject it, in your own terminal:\n  python3 %s disk eject %s --yes"
+              % (SELF, ident))
+        return 0
+    for rel in remove:
+        os.remove(os.path.join(root, rel))
+        parent = os.path.dirname(os.path.join(root, rel))
+        if re.match(r"^\.claude/skills/[^/]+$", os.path.relpath(parent, root).replace(os.sep, "/")):
+            try:
+                os.rmdir(parent)
+            except OSError:
+                pass
+    if cut:
+        write_text(chief, text[:at] + "\n")
+    shutil.rmtree(d)
+    try:
+        os.rmdir(os.path.join(root, DISKS_DIR))
+    except OSError:
+        pass
+    print("\nEjected. Commit it: git add -A .agency .claude && git commit -m \"Eject disk %s\"" % ident)
+    return 0
+
+
+def scrub(text, counts, keep=None, personal=False, owner=""):
+    """A file of this project, made fit to share: a line with a secret or personal data, or marked personal, is dropped;
+    an e-mail address becomes <e-mail>, a home folder ~/, the owner's name {{OWNER}}."""
+    out, level = [], 0
+    for line in text.split("\n"):
+        h = re.match(r"^(#{1,6})\s", line)
+        if h:
+            if level and len(h.group(1)) <= level:
+                level = 0
+            if not level and re.search(r"\b(personal|private)\b", flat(line)):
+                level = len(h.group(1))
+        if keep and not keep(line):
+            continue
+        if personal or level or PERSONAL_TAG.search(line):
+            counts["marked personal"] += 1
+            continue
+        n = len(EMAIL.findall(line))
+        if n:
+            counts["e-mail"] += n
+            line = EMAIL.sub("<e-mail>", line)
+        n = len(HOME_PATH.findall(line))
+        if n:
+            counts["home path"] += n
+            line = HOME_PATH.sub("~/", line)
+        label = leak(line)
+        if label:
+            counts["secret" if label in SECRET_LABELS else "personal data"] += 1
+            continue
+        if owner:
+            line = re.sub(r"(?<!\w)%s(?!\w)" % re.escape(owner), "{{OWNER}}", line)
+        out.append(line)
+    return "\n".join(out)
+
+
+def disk_export(root, cfg, out_dir, opts, yes):
+    ident, name = opts.get("--id") or "", opts.get("--name") or ""
+    kind = opts.get("--type") or "founder"
+    if not NAME.match(ident) or len(ident) > 40:
+        raise Refused("Refused: --id is lower case with dashes, for example mara-ops.")
+    if not name.strip() or len(name) > 60 or CONTROL.search(name):
+        raise Refused("Refused: --name is the disk's name, 60 characters at most.")
+    if kind not in DISK_TYPES:
+        raise Refused("Refused: --type is founder, craft or domain.")
+    author, tagline = opts.get("--author") or "", opts.get("--tagline") or ""
+    for what, v, cap in (("--author", author, 60), ("--tagline", tagline, 160)):
+        if len(v) > cap or CONTROL.search(v) or leak(v):
+            raise Refused("Refused: %s is one short line, with no secret and no personal data." % what)
+    out = os.path.abspath(os.path.expanduser(out_dir))
+    real = os.path.realpath(out)
+    for inside in (DIR, ".claude"):
+        top = os.path.realpath(os.path.join(root, inside))
+        if real == top or real.startswith(top + os.sep):
+            raise Refused("Refused: a disk is exported outside the project's %s/ folder. Nothing written." % inside)
+    if os.path.lexists(out) and (not os.path.isdir(out) or os.listdir(out)):
+        raise Refused("Refused: %s exists and is not an empty folder. Nothing written." % out_dir)
+    counts = {k: 0 for k in ("secret", "personal data", "marked personal", "e-mail", "home path")}
+    owner = cfg["owner"] if cfg["owner"] != "the owner" else ""
+    files, skipped = {}, []
+    # The brain: the dated lines of the core, then of each annex under its name; a personal annex stays home whole.
+    sections = [("", read(os.path.join(root, BRAIN)), False)]
+    for p in sorted(glob.glob(os.path.join(root, ANNEX_DIR, "*.md"))):
+        stem = os.path.splitext(os.path.basename(p))[0]
+        sections.append((stem, read(p), stem in PERSONAL_DOMAINS))
+    lines, size, over = [], 0, 0
+    for stem, text, personal in sections:
+        took = []
+        for l in scrub(text, counts, keep=BRAIN_LINE.match, personal=personal).split("\n"):
+            if not BRAIN_LINE.match(l):
+                continue
+            if size + len(l.encode("utf-8")) + 1 > BRAIN_CAP - 600:
+                over += 1
+                continue
+            took.append(l)
+            size += len(l.encode("utf-8")) + 1
+        if took:
+            lines += (["", "## %s" % stem, ""] if stem else []) + took
+    if lines:
+        files["brain.md"] = ("# %s: brain lines\n\nDated lines from one person's brain, in their words, exported on %s.\n\n%s\n"
+                             % (name, today(), "\n".join(lines).strip("\n")))
+    # The teams: each agent but the chief of staff, and each team's rules. Never a log, never a memory.
+    for p in sorted(glob.glob(os.path.join(root, ".claude/agents/*.md"))):
+        rel = os.path.relpath(p, root).replace(os.sep, "/")
+        team = os.path.splitext(os.path.basename(p))[0]
+        if team == CHIEF:
+            continue
+        text = scrub(read(p), counts, owner=owner)
+        why = ("not a lower-case name with dashes" if not DISK_TEMPLATE.match(rel) else "a symbolic link"
+               if os.path.islink(p) else "over %d KB" % (DISK_FILE_CAP // 1024)
+               if len(text.encode("utf-8")) > DISK_FILE_CAP else
+               "its front matter has '%s', which a disk does not carry" % agent_key(text) if agent_key(text) else "")
+        if why:
+            skipped.append("%s (%s)" % (rel, why))
+            continue
+        files["template/" + rel] = text
+    for p in sorted(glob.glob(os.path.join(root, ".claude/skills/*/RULES.md"))):
+        rel = os.path.relpath(p, root).replace(os.sep, "/")
+        text = scrub(read(p), counts, owner=owner)
+        why = ("not a lower-case name with dashes" if not DISK_TEMPLATE.match(rel) else "a symbolic link"
+               if os.path.islink(p) else "over %d KB" % (DISK_FILE_CAP // 1024)
+               if len(text.encode("utf-8")) > DISK_FILE_CAP else "")
+        if why:
+            skipped.append("%s (%s)" % (rel, why))
+            continue
+        files["template/" + rel] = text
+    # What the project refuses beyond the base goes with the disk: it can only make the next project refuse more.
+    raw = json_of(os.path.join(root, CONFIG), CONFIG)
+    try:
+        deny = (json.loads(read(os.path.join(root, ".claude/settings.json")) or "{}").get("permissions") or {}).get("deny")
+    except (ValueError, AttributeError):
+        deny = []
+    m = {"kind": "disk", "id": ident, "name": re.sub(r"\s+", " ", name).strip(), "type": kind, "tagline": tagline,
+         "author": author, "version": "0.1.0", "base_version": VERSION, "keeps_guardrails": True,
+         "reserved_domains": [d for d in cfg["reserved"] if d not in RESERVED_DEFAULT],
+         "reserved_wordings": [{"domain": w["domain"], "pattern": w["pattern"]} for w in raw.get("reserved_wordings") or []
+                               if isinstance(w, dict) and w.get("domain") in cfg["reserved"]
+                               and isinstance(w.get("pattern"), str) and compiles(w["pattern"])],
+         "release_commands": list(cfg["release_commands"]), "release_tools": list(cfg["release_tools"]),
+         "deny_reads": sorted({HOME_PATH.sub("~/", r) for r in (deny if isinstance(deny, list) else [])
+                               if isinstance(r, str) and DENY_READ.match(HOME_PATH.sub("~/", r))})}
+    files["disk.json"] = json.dumps(m, indent=2, ensure_ascii=False) + "\n"
+    disk_check(files, root)
+    if yes:
+        owner_only("Exporting a disk")
+    print("Disk export: %s (%s disk, id %s), into %s" % (m["name"], kind, ident, out))
+    for rel in ["disk.json", "brain.md"] + sorted(r for r in files if r.startswith("template/")):
+        if rel in files:
+            print("\n=== %s ===" % rel)
+            print(files[rel].rstrip("\n"))
+    print("\nLeft out: logs, memory, the chief of staff, the queue, the ledgers, the room.")
+    for s in skipped:
+        print("Skipped: %s" % s)
+    said = [("secret", "line with a secret or token dropped", "lines with a secret or token dropped"),
+            ("personal data", "line of personal data dropped", "lines of personal data dropped"),
+            ("marked personal", "line marked personal or private dropped", "lines marked personal or private dropped"),
+            ("e-mail", "e-mail address replaced by <e-mail>", "e-mail addresses replaced by <e-mail>"),
+            ("home path", "home folder replaced by ~/", "home folders replaced by ~/")]
+    done = [counted_as(counts[k], one, many) for k, one, many in said if counts[k]]
+    print("Scrubbed: %s." % ("; ".join(done) if done else "nothing to scrub"))
+    if over:
+        print("Over the brain cap: %s left out (a disk's brain is %d bytes at most)."
+              % (counted_as(over, "dated line", "dated lines"), BRAIN_CAP))
+    if not yes:
+        again = ["disk", "export", out_dir, "--id", ident, "--name", name] + (["--type", kind] if opts.get("--type") else [])
+        again += (["--author", author] if author else []) + (["--tagline", tagline] if tagline else []) + ["--yes"]
+        print("\nNothing written (dry run). Read it all; to write it, in your own terminal:\n  python3 %s %s"
+              % (SELF, " ".join(shlex.quote(a) for a in again)))
+        return 0
+    for rel, text in files.items():
+        write_text(os.path.join(out, rel), text)
+    print("\nWritten: %s in %s. Read them before you share the folder; insert it anywhere with: python3 %s disk insert "
+          "%s" % (counted_as(len(files), "file", "files"), out, SELF, shlex.quote(out_dir)))
+    return 0
+
+
+def disk_cmd(root, cfg, args):
+    if not args or args[0] not in ("insert", "list", "eject", "export"):
+        raise Refused("Refused: disk insert <folder> [--yes] | disk list [--json] | disk eject <id> [--yes] | disk export "
+                      "<out-folder> --id <id> --name \"<name>\" [--type founder|craft|domain] [--yes].")
+    sub = args.pop(0)
+    if sub == "list":
+        as_json = flag(args, "--json")
+        if args:
+            raise Refused("Refused: disk list takes only --json.")
+        return disk_list(root, as_json)
+    opts = {k: take(args, k) for k in ("--id", "--name", "--type", "--author", "--tagline")} if sub == "export" else {}
+    yes = flag(args, "--yes")
+    if len(args) != 1 or args[0].startswith("--"):
+        raise Refused("Refused: disk %s takes one %s." % (sub, "id" if sub == "eject" else "folder"))
+    if sub == "insert":
+        return disk_insert(root, cfg, args[0], yes)
+    if sub == "eject":
+        return disk_eject(root, cfg, args[0], yes)
+    return disk_export(root, cfg, args[0], opts, yes)
+
+
 # Command line ---------------------------------------------------------------------------------------------------------
 
 def take(args, name, default=None):
@@ -3907,6 +4583,8 @@ def main(argv):
             return cmd_scores(root, flag(args, "--json"))
         if cmd == "stats":
             return cmd_stats(root, cfg, flag(args, "--json"))
+        if cmd == "disk":
+            return disk_cmd(root, cfg, args)
         qpath = os.path.join(common_dir(root), QUEUE_FILE)
         if cmd == "domains":
             return cmd_domains(root, cfg, qpath, flag(args, "--json"))

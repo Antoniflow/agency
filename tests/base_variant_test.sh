@@ -177,5 +177,45 @@ grep -q "a run" .claude/skills/contracts/LOG.md && ok || ko "the team's log surv
 [ "$(python3 -c 'import json; print(len(json.load(open(".agency/config.json"))["release_commands"]))')" = 5 ] && ok || ko "release commands not duplicated"
 expect 2 "an agent does not reinstall over an installed copy" agent python3 "$V/install.py" .
 
+# Disk 01 Base: the same folder inserted as a disk, data only (install.py and the other root files are ignored, never
+# run), gives the same teams, rules, memory, reserved domains, wordings, deny rules and chief of staff as install.py.
+cd "$TMP" && git init -q -b main kettle-disk && cd kettle-disk || exit 1
+python3 "$HERE/agency.py" init . --owner "Ines" >/dev/null
+expect 0 "the Base disk, dry run" $A disk insert "$V"
+has "Disk 01 Base (domain disk" "the dry run names Disk 01 Base"
+for t in $TEAMS; do has "+ .claude/agents/$t.md" "the dry run lists the $t team"; done
+for f in install.py README.md config.json variant.json e2e.sh e2e_digest.py e2e_guarded.sh briefs/ example/ runs/; do
+  has "  - $f" "the dry run lists $f as ignored"
+done
+has "reserved domains mainnet, keys, funds, upgrades, tokens" "the dry run lists the Base reserved domains"
+[ ! -e .claude/agents/product.md ] && [ ! -e .agency/disks ] && ok || ko "the Base disk dry run writes nothing"
+expect 2 "an agent's shell does not insert the Base disk" agent $A disk insert "$V" --yes
+expect 0 "the Base disk, inserted from the owner's terminal" term $A disk insert "$V" --yes
+python3 - "$TMP/kettle" <<'PY' && ok || ko "the Base disk gives what install.py gives"
+import json, os, sys
+other = sys.argv[1]
+def cfg(root):
+    return json.load(open(os.path.join(root, ".agency/config.json")))
+a, b = cfg(other), cfg(".")
+for key in ("reserved_domains", "reserved_wordings", "release_commands", "release_tools"):
+    assert a[key] == b[key], key
+deny = lambda root: json.load(open(os.path.join(root, ".claude/settings.json")))["permissions"]["deny"]
+assert deny(other) == deny("."), "deny rules"
+def files(root):
+    out = {}
+    for d in (".claude/agents", ".claude/skills", ".claude/memory"):
+        for dirpath, _, names in os.walk(os.path.join(root, d)):
+            for n in names:
+                p = os.path.join(dirpath, n)
+                out[os.path.relpath(p, root)] = open(p, encoding="utf-8").read()
+    return out
+fa, fb = files(other), files(".")
+assert sorted(fa) == sorted(fb), set(fa) ^ set(fb)
+changed = [p for p in fa if fa[p] != fb[p] and p != ".claude/skills/contracts/LOG.md"]  # the run logged above
+assert not changed, changed
+PY
+[ "$(grep -c '^## Agency for Base' .claude/agents/chief-of-staff.md)" = 1 ] && ok || ko "the disk adds the Base section to the chief of staff once"
+[ ! -e .agency/variant.json ] && [ ! -e install.py ] && ok || ko "the disk copies no root file of the variant"
+
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]
