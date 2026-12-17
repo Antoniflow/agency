@@ -1,14 +1,14 @@
 <h1 align="center">Agency</h1>
 
 <p align="center">
-  <strong>Create your brain MCP.</strong>
+  <strong>Clone your brain into your agents.</strong>
 </p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="template/.agency/CHARTER.md">Charter</a> · <a href="docs/measurement.md">Measurement</a> · <a href="examples/minimal">Example</a> · <a href="#limits">Limits</a>
 </p>
 
-Agency learns how you decide from every answer you give and keeps it as your brain: a private memory of your judgment, served to your AI tools over MCP (the Model Context Protocol, the standard way an AI tool reads outside context). Your agents grow more autonomous with each answer: they ask less, decide more, and the gains in speed, quality and impact compound.
+Agency learns how you decide from every answer you give, and your agents grow more autonomous with each one: they ask less, decide more, and the gains in speed, quality and impact compound.
 
 It starts with why they ask. Your agents work blind. The context they need already exists: your rules, what another team knows, what you answered last week, what a log settled. No agent goes and gets it. So each one guesses, or asks you, again.
 
