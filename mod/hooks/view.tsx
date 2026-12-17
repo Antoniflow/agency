@@ -248,6 +248,14 @@ function progress(f: Frame, s: Snapshot) {
 
 // ---------------------------------------------------------------- To decide
 
+// A production yes lets exact commands run once each: said in plain words, the commands stay with the agent.
+function letsThrough(x: Item): string {
+  const n = x.commands?.length ?? 0
+  if (!n) return ''
+  const until = x.until ? `until ${new Date(x.until * 1000).toTimeString().slice(0, 5)}` : 'for an hour'
+  return ` Your yes lets the agent run ${n === 1 ? 'this step' : `these ${n} steps`} once, ${until}.`
+}
+
 function question(f: Frame, s: Snapshot, x: Item) {
   const { Box, Text, Button, Input } = f.T
   const tag: [string, string | undefined] = x.blocking
@@ -289,7 +297,7 @@ function question(f: Frame, s: Snapshot, x: Item) {
     : x.audit
       ? `Audit, drawn at random: the agent would have decided this alone. Until you answer, it decides nothing else in ${x.domain}.`
       : x.reserved
-        ? 'Reserved: confirmed on its own, never in bulk.'
+        ? `Reserved: confirmed on its own, never in bulk.${letsThrough(x)}`
         : 'The first button is the recommended answer.'
   return (
     <Box key={`q-${x.id}`} flexDirection="column" gap="xs">

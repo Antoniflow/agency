@@ -145,11 +145,11 @@ import json
 d = json.load(open(".claude/settings.json"))["permissions"]["deny"]
 assert "Read(./.env)" in d and "Read(~/.foundry/keystores/**)" in d
 PY
-# The way out the guard gives: the production question quoting the mainnet deploy passes, the deploy stays held.
+# The way out the guard gives: a production question in plain words carrying the mainnet deploy passes, the deploy stays held.
 MAINNET="cd kettle && KETTLE_CREATOR=0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266 forge script script/Deploy.s.sol --rpc-url https://mainnet.base.org --broadcast --account deployer"
 bash_guard 2 "the mainnet deploy, held" "$MAINNET"
-echo "$OUT" | grep -qF -- "--account deployer ? <why, one sentence, at most" && ok || ko "the refusal quotes the whole mainnet command: $OUT"
-bash_guard 0 "the production question it suggests passes" "python3 .agency/agency.py ask production \"Run $MAINNET ? Sepolia deploy is green\" --predict \"Yes\" --choice \"Not now\""
+echo "$OUT" | grep -qF -- "--command \"$MAINNET\"" && ok || ko "the refusal carries the whole mainnet command: $OUT"
+bash_guard 0 "the production question it suggests passes" "python3 .agency/agency.py ask production \"Put Kettle live on Base mainnet?\" --predict \"Yes\" --choice \"Not now\" --command \"$MAINNET\""
 bash_guard 2 "a mainnet deploy hidden in that question by substitution" "python3 .agency/agency.py ask production \"\$($MAINNET)\" --predict Yes"
 
 # The room: a question already answered in a team's rules comes back as "Already written"; one that is not wakes the team.

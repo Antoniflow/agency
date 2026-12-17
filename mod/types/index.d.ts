@@ -20,6 +20,9 @@ export type Item = {
   answer: string
   verdict: string
   delivery?: string
+  // Production only: the exact commands its yes lets through, once each, and when that yes ends (epoch seconds, 0 = an hour after it).
+  commands?: string[]
+  until?: number
 }
 
 export type Step = { title: string; state: 'todo' | 'doing' | 'waiting' | 'done'; with?: boolean }

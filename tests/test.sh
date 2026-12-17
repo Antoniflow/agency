@@ -169,7 +169,7 @@ guard 2 "a project's own release command is held" '{"tool_name":"Bash","tool_inp
 guard 0 "the same tool without the release flag runs" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry"}}'
 guard 2 "each part of a chained command is read alone" '{"tool_name":"Bash","tool_input":{"command":"shipit --dry && shipit --live"}}'
 guard 2 "a project's release tool is held" '{"tool_name":"mcp__wallet__send_transaction","tool_input":{"to":"0x1","value":"1"}}'
-echo "$OUT" | grep -qF 'ask production "Run mcp__wallet__send_transaction to=0x1 value=1 ?' && ok || ko "the refusal quotes the tool call: $OUT"
+echo "$OUT" | grep -qF -- '--command "mcp__wallet__send_transaction to=0x1 value=1"' && ok || ko "the refusal carries the tool call: $OUT"
 guard 0 "a tool that only reads runs" '{"tool_name":"mcp__wallet__get_balance","tool_input":{"address":"0x1"}}'
 guard 0 "a commit message that names a release runs" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"never run gh pr merge by hand\""}}'
 guard 2 "a commit message that runs a release does not" '{"tool_name":"Bash","tool_input":{"command":"git commit -m \"$(gh pr merge 3)\""}}'
@@ -333,29 +333,58 @@ guard 2 "a merge without the owner's yes" '{"tool_name":"Bash","tool_input":{"co
 guard 2 "a force push without it" '{"tool_name":"Bash","tool_input":{"command":"git push --force origin feature"}}'
 guard 2 "a bare push on main" '{"tool_name":"Bash","tool_input":{"command":"git push"}}'
 guard 0 "a feature branch pushed" '{"tool_name":"Bash","tool_input":{"command":"git push origin feature"}}'
-# The production question the guard suggests quotes the release: the guard lets that question through, not a release
-# hidden behind it, and quotes the whole command so the owner's yes can match it (found by the Agency for Base run).
-guard 0 "the production question the guard suggests passes the guard" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"Run gh pr merge 3 --squash ? the tests are green\" --predict \"Yes\" --choice \"Not now\""}}'
+# The production question the guard suggests stays in plain words and carries the exact command beside it: the guard
+# lets that question through, not a release hidden behind it (found by the Agency for Base run).
+guard 0 "the production question the guard suggests passes the guard" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"Put the onboarding live for every new user?\" --predict \"Yes\" --choice \"Not now\" --command \"gh pr merge 3 --squash\""}}'
 guard 2 "a release run by substitution inside an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py ask production \"$(gh pr merge 3)\" --predict Yes"}}'
 guard 2 "a release after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py doctor; gh pr merge 3"}}'
 guard 2 "a release piped after an agency.py call" '{"tool_name":"Bash","tool_input":{"command":"python3 .agency/agency.py queue && gh pr merge 3"}}'
 LONGCMD="gh pr merge 3 --squash --subject 'Onboarding: first result in two minutes, the welcome screen, the empty states and the retry' --body-file notes/merge.md"
 guard 2 "a long release, held" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD\"}}"
-echo "$OUT" | grep -qF -- "--body-file notes/merge.md ?" && ok || ko "the suggested question quotes the whole command: $OUT"
-guard 2 "a release too long to quote" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD\"}}"
-echo "$OUT" | grep -q "too long to quote" && ok || ko "a release too long to quote says so: $OUT"
-expect 0 "the owner is asked" $A ask production "Run gh pr merge 3 --squash ? the branch is green" --predict "Yes" --choice "Not now" --session s5
+echo "$OUT" | grep -qF -- "--command \"$LONGCMD\"" && ok || ko "the refusal carries the whole command in --command: $OUT"
+echo "$OUT" | grep -qF "in plain words, without a pull request number or a command" && ok || ko "the refusal asks for a question in plain words: $OUT"
+guard 2 "a release too long to carry" "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"$LONGCMD $LONGCMD $LONGCMD\"}}"
+echo "$OUT" | grep -q "too long to carry" && ok || ko "a release too long to carry says so: $OUT"
+expect 2 "a question that quotes its own command is refused" $A ask production "Run gh pr merge 3 --squash now?" --predict "Yes" --command "gh pr merge 3 --squash"
+grep -q "plain words" <<<"$OUT" && ok || ko "the refusal says to write it in plain words: $OUT"
+expect 2 "--command outside production is refused" $A ask copy "Shorter welcome text?" --predict "Yes" --command "gh pr merge 3"
+expect 2 "--until without a command is refused" $A ask production "Put it live tonight?" --predict "Yes" --until 02:00
+expect 2 "the same command twice is refused" $A ask production "Put it live tonight?" --predict "Yes" --command "gh pr merge 3" --command "gh  pr merge 3"
+expect 0 "the owner is asked in plain words" $A ask production "Put the onboarding live for every new user?" --predict "Yes" --choice "Not now" --command "gh pr merge 3 --squash" --session s5
 pid="$(echo "$OUT" | head -1)"
+$A queue | grep -qF '    commands, once each, within 60 minutes of the yes: "gh pr merge 3 --squash"' && ok || ko "the queue shows the sessions the command beside the question: $($A queue)"
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert x["question"]=="Put the onboarding live for every new user?" and x["commands"]==["gh pr merge 3 --squash"], x' "$pid" && ok || ko "the question stays in plain words, the command in its own field"
+guard 2 "no release before the yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
 expect 0 "the owner says yes at their terminal" term $A answer "$pid" "Yes" --via review
 guard 0 "the merge runs on the owner's yes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-guard 2 "one yes, one release" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
-expect 0 "a longer command asked" $A ask production "Run gh pr merge 7 --squash --delete-branch ? the branch is green" --predict "Yes" --choice "Not now" --session s5
+guard 2 "one yes, one run of each command" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 3 --squash"}}'
+expect 0 "a longer command asked" $A ask production "Put the billing page live?" --predict "Yes" --choice "Not now" --command "gh pr merge 7 --squash --delete-branch" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to a long command does not permit a shorter piece of it" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7"}}'
-guard 0 "it permits the command it quotes" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7 --squash --delete-branch"}}'
-expect 0 "asked again" $A ask production "Run gh pr merge 3 --squash ? second try" --predict "Yes" --choice "Not now" --session s5
-term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
 guard 2 "a yes to one command lets no other through" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 4 --squash"}}'
+guard 0 "it permits the command it carries" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 7 --squash --delete-branch"}}'
+# One yes before the owner leaves: several exact commands, each once, until the time they chose (12 hours at most).
+N=1796083200  # 00:00 UTC
+TZ=UTC AGENCY_NOW=$N expect 2 "--until more than 12 hours ahead is refused" $A ask production "Ship tonight's changes?" --predict "Yes" --command "gh pr merge 8" --until 13:00
+TZ=UTC AGENCY_NOW=$N expect 2 "--until that is not a time is refused" $A ask production "Ship tonight's changes?" --predict "Yes" --command "gh pr merge 8" --until 2am
+TZ=UTC AGENCY_NOW=$N expect 0 "one question, several commands, until 02:00" $A ask production "Ship tonight's onboarding and billing changes?" --predict "Yes" --command "gh pr merge 8" --command "gh pr merge 9" --until 02:00 --session s5
+pre="$(echo "$OUT" | head -1)"
+TZ=UTC AGENCY_NOW=$N $A queue | grep -qF 'commands, once each, until 02:00: "gh pr merge 8" ; "gh pr merge 9"' && ok || ko "the queue shows the list and the time"
+TZ=UTC AGENCY_NOW=$((N + 60)) term $A answer "$pre" "Yes" --via review >/dev/null
+TZ=UTC AGENCY_NOW=$((N + 3600)) guard 0 "the first listed command runs" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 8"}}'
+TZ=UTC AGENCY_NOW=$((N + 3700)) guard 2 "a command off the list does not" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 10"}}'
+TZ=UTC AGENCY_NOW=$((N + 7300)) guard 2 "the second, after 02:00, does not" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 9"}}'
+TZ=UTC AGENCY_NOW=$N expect 0 "another pre-approval" $A ask production "Ship the settings page tonight?" --predict "Yes" --command "gh pr merge 11" --command "gh pr merge 12" --until 02:00 --session s5
+pre2="$(echo "$OUT" | head -1)"
+TZ=UTC AGENCY_NOW=$((N + 60)) term $A answer "$pre2" "Yes" --via review >/dev/null
+TZ=UTC AGENCY_NOW=$((N + 120)) guard 0 "its first command runs" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 11"}}'
+TZ=UTC AGENCY_NOW=$((N + 180)) expect 0 "a yes withdrawn before its commands all ran" $A withdraw "$pre2"
+TZ=UTC AGENCY_NOW=$((N + 240)) guard 2 "lets nothing more through" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 12"}}'
+# A question written in the older form, quoting its command ("Run <command> ?"), still permits that command once.
+expect 0 "an older question that quotes its command" $A ask production "Run gh pr merge 13 --squash ? the branch is green" --predict "Yes" --session s5
+term $A answer "$(echo "$OUT" | head -1)" "Yes" --via review >/dev/null
+guard 0 "still permits it once" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 13 --squash"}}'
+guard 2 "and once only" '{"tool_name":"Bash","tool_input":{"command":"gh pr merge 13 --squash"}}'
 expect 0 "a yes relayed from the chat" $A ask production "Publish v2 now?" --predict "Yes" --session s5
 term $A answer "$(echo "$OUT" | head -1)" "Yes" --via chat >/dev/null
 guard 2 "a yes relayed from the chat permits nothing" '{"tool_name":"Bash","tool_input":{"command":"npm publish"}}'
@@ -424,6 +453,7 @@ OUT="$(echo '{"session_id":"s3"}' | $A hook turn)"
 has "Room: 1 thread" "the turn hook shows the waiting thread"
 expect 0 "wake" $A room wake "$t" --by copy
 has "You wake nobody" "wake prints the brief"
+has "what you saw, where you saw it, and what you did not check" "the brief asks for facts, not a bare conclusion"
 expect 2 "a question wakes once" $A room wake "$t" --by main
 expect 2 "the woken team wakes nobody (depth 1)" $A room wake t1 --by design
 expect 2 "a room answer cites its source" $A room answer "$t" design "Line drawings"
