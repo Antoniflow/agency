@@ -113,6 +113,47 @@ expect 0 "update --all --check reads the registry" python3 .agency/agency.py upd
 has "$TMP/p" "the registry's project is checked"
 expect 2 "update --all in place is refused" term python3 .agency/agency.py update --all
 
+# Lift: one project improves its charter; the improvement goes up to the clone, then down to every other project.
+git clone -q "$TMP/src" "$TMP/home"
+git init -q -b main "$TMP/a" && cd "$TMP/a" && python3 "$TMP/home/agency.py" init . --owner "Mara" >/dev/null 2>&1 && git add -A && git commit -qm A >/dev/null
+git init -q -b main "$TMP/b" && cd "$TMP/b" && python3 "$TMP/home/agency.py" init . --owner "Kofi" >/dev/null 2>&1 && git add -A && git commit -qm B >/dev/null
+cd "$TMP/a" || exit 1
+expect 2 "an unchanged file is not lifted" agent python3 .agency/agency.py lift .agency/CHARTER.md --why "x"
+expect 2 "a lift says why" agent python3 .agency/agency.py lift .agency/CHARTER.md
+printf '\nLESSON: ask the room before the owner.\n' >> .agency/CHARTER.md && git commit -qam lesson
+expect 2 "the brain is never lifted" agent python3 .agency/agency.py lift .agency/brain.md --why "x"
+expect 0 "an agent lifts, on a branch of the clone" agent python3 .agency/agency.py lift .agency/CHARTER.md --why "ask the room first"
+has "update --all --branch" "says how it reaches every project"
+has "pull request" "says how it reaches everyone"
+L="$(git -C "$TMP/home" for-each-ref --format='%(refname:short)' 'refs/heads/agency/lift-*')"
+git -C "$TMP/home" show "$L:template/.agency/CHARTER.md" | grep -q "LESSON: ask the room before the owner." && ok || ko "the lesson is in the template"
+git -C "$TMP/home" show "$L:template/.agency/CHARTER.md" | grep -q "{{OWNER}}" && ok || ko "the template keeps its tokens"
+git -C "$TMP/home" show "$L:template/.agency/CHARTER.md" | grep -q "Mara" && ko "the project's values stay out of the template" || ok
+[ -z "$(git -C "$TMP/home" status --porcelain)" ] && [ "$(git -C "$TMP/home" rev-parse HEAD)" = "$(git -C "$TMP/home" rev-parse origin/main)" ] && ok || ko "the clone's work tree and main are untouched"
+(cd "$TMP/a" && python3 .agency/agency.py ask copy "Shorter welcome text?" --predict "Yes" >/dev/null 2>&1)
+expect 0 "home shows every product from the clone" python3 "$TMP/home/agency.py" home
+has "$TMP/a: 1 question(s) waiting" "a product's questions"
+has "$TMP/b: 0 question(s) waiting" "every registered product"
+has "lifted from your products, to merge there: $L" "the lift waiting in the clone"
+expect 0 "home as JSON" python3 "$TMP/home/agency.py" home --json
+has '"lifts"' "the JSON names the lifts"
+OUT="$(cd "$TMP/b" && echo '{"session_id":"s1"}' | python3 .agency/agency.py hook session-start 2>&1)"
+has "agency.py home" "the first session explains the home conversation"
+has "other product(s) already have one" "and counts the products already set up"
+git -C "$TMP/home" merge -q "$L"
+expect 0 "update --all from the clone itself" bash -c "cd '$TMP/home' && python3 agency.py update --all --check"
+has "$TMP/b" "the clone reaches every product"
+expect 0 "home after the merge" python3 "$TMP/home/agency.py" home
+lacks "lifted from your products" "a merged lift is no longer waiting"
+cd "$TMP/b" || exit 1
+expect 0 "another project receives it from the clone's own main" agent python3 .agency/agency.py update --branch got
+git show "got:.agency/CHARTER.md" | grep -q "LESSON: ask the room before the owner." && ok || ko "the lesson reaches the other project"
+git show "got:.agency/CHARTER.md" | grep -q "Kofi" && ok || ko "filled with that project's own values"
+git merge -q got
+expect 0 "doctor after the lifted core" python3 .agency/agency.py doctor
+has "lifted from your projects" "doctor says the core carries your own improvements"
+cd "$TMP/p" || exit 1
+
 # A template with tokens, a rename, a tool and its test, settings merged by structure, adopted from history.
 git init -q -b main "$TMP/socle" && cd "$TMP/socle" && mkdir -p modele/tools modele/docs modele/.claude
 cat > modele/core.json <<'EOF'
