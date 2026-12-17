@@ -15,6 +15,14 @@ Setup
                                                            --branch writes a commit on a new branch and touches no work
                                                            tree (an agent may only check or branch); in place is the
                                                            owner's act. --all: every folder in ~/.agency/projects
+  python3 ~/.agency/agency.py home [--json]               every product on this machine on one screen: questions
+                                                           waiting, its core, branches and lifts to merge; for the
+                                                           conversation you keep open in ~/.agency
+  python3 .agency/agency.py lift <core file>... --why "<what it improves>"
+                                                           carry this project's improvement to a core file up to the
+                                                           clone the core comes from, on a new branch there; merged,
+                                                           update --all brings it to every project, and pushed, it is a
+                                                           pull request for everyone
   python3 .agency/agency.py on | off                       switch Agency on or off for this clone (local, never committed)
   python3 .agency/agency.py brain add rule|taste|proof "<the rule>" "<the owner's words>"   one dated line in the brain
   python3 .agency/agency.py north-star "<the owner's words>"     the one outcome that says the product works
@@ -2317,7 +2325,12 @@ def cmd_init(target, owner):
           "  3. Check: python3 %s doctor, then open Claude Code in this folder.\n"
           "  4. The Agency pane beside the chat, once per machine, at a Claude Code prompt:\n"
           "     /plugin install agency --marketplace Antoniflow/agency\n"
-          "     then /agency opens it. Without Claude Code's mods: python3 %s panel, in the browser." % (SELF, SELF, SELF))
+          "     then /agency opens it. Without Claude Code's mods: python3 %s panel, in the browser.\n"
+          "  5. More than one product? Install Agency in each one: each keeps its own brain, teams and rules.\n"
+          "     Keep one conversation open for all of them in %s (cd there, then claude):\n"
+          "     python3 agency.py home shows every product, update --all --branch brings the core's\n"
+          "     improvements to all of them, and lift shares one product's improvement with the others."
+          % (SELF, SELF, SELF, os.path.dirname(os.path.abspath(__file__))))
     return 0
 
 
@@ -2372,7 +2385,10 @@ def cmd_doctor(root):
         src, c = lock.get("source", ""), lock.get("commit", "")
         mains = [r for r in ("origin/main", "origin/master") if os.path.isdir(src) and git_ok(src, "rev-parse", "--verify", "-q", r)]
         on_main = any(git_ok(src, "merge-base", "--is-ancestor", c, r) for r in mains)
-        line(on_main or not mains, "core from %s at %s%s" % (src, c[:12], "" if on_main else
+        own = not on_main and core_default_ref(src) == "main" and git_ok(src, "merge-base", "--is-ancestor", c, "main")
+        on_main = on_main or own
+        line(on_main or not mains, "core from %s at %s%s" % (src, c[:12], " (with improvements lifted from your "
+             "projects, on top of the published version)" if own else "" if on_main else
              (": not on its published main branch (a trial version); update from main when the trial ends"
               if mains else " (source not found here)")), warn=True)
     line(os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)), ".claude/agents/%s.md" % CHIEF)
@@ -2567,6 +2583,15 @@ def first_run_step(root, cfg, run):
     if not (git(root, "remote", "get-url", "origin") or "").strip():
         asks.append("Is this project on GitHub? It has no remote yet: offer to create a private repository with gh repo "
                     "create <name> --private --source . --push, and run it only on their yes.")
+    src = (core_lock_read(root) or {}).get("source") or "the folder Agency was cloned into"
+    others = [r for r in core_registry() if os.path.abspath(r) != os.path.abspath(root)]
+    asks.append("Then tell them, in two plain sentences, how Agency runs across products: each product gets its own "
+                "Agency (python3 <clone>/agency.py init in its repository; %s), each with its own brain, teams and "
+                "queue; and one conversation they keep open in %s, where python3 agency.py home shows every product's "
+                "questions and core, update --all --branch brings the core's improvements to all of them, and lift "
+                "shares one product's improvement with the others. Ask whether another product should get its Agency "
+                "now." % ("%d other product(s) already have one" % len(others) if others else "this is the first one",
+                          src))
     return ("First sessions with Agency: %s's team is not set up yet. Before other work, ask %s in the conversation, "
             "one question at a time, and wait for each answer: %s This step leaves the brief once the North Star and a "
             "first team exist." % (o, o, " ".join("(%d) %s" % (i, a) for i, a in enumerate(asks, 1))))
@@ -5226,6 +5251,124 @@ def core_plan(base, new, ours_of, m, history=lambda rel: [], hold=()):
     return out
 
 
+def core_default_ref(src):
+    """The clone's own main branch when it carries the published one (improvements lifted from your projects merged
+    there), else the published main branch."""
+    published = next((r for r in ("origin/main", "origin/master") if git_ok(src, "rev-parse", "--verify", "-q", r)), "")
+    if published and git_ok(src, "rev-parse", "--verify", "-q", "refs/heads/main") and \
+            git_ok(src, "merge-base", "--is-ancestor", published, "refs/heads/main"):
+        return "main"
+    return published or "HEAD"
+
+
+def core_lift(root, rels, why):
+    """A project's improvement to core files, carried up to the clone the core comes from: a commit on a new branch
+    there, from the very version this project was updated from (the clone's work tree is never touched). The template
+    keeps its tokens: only the lines the project changed come up. Merged into the clone's main, `update --all` brings it
+    to every other project; pushed to a fork, it is a pull request for everyone."""
+    lock = core_lock_read(root)
+    if not lock or not lock.get("source"):
+        raise Refused("Refused: no core lock here; run init again from a clone, or update once.")
+    src, folder, values = lock["source"], lock.get("folder", "template"), lock.get("values") or {}
+    if not os.path.isdir(src):
+        raise Refused("Refused: the source %s is not on this machine." % src)
+    m = core_manifest(src, folder, lock["commit"])
+    commit, new = core_render(src, folder, lock["commit"], m, values)
+    tokens, extra = m.get("tokens") or {}, m.get("extra") or {}
+    where = {core_fill(rel, tokens, values): (rel, extra.get(rel) or (posixpath.join(folder, rel) if folder not in (
+        "", ".") else rel)) for rel in m["core"]}
+    writes = []
+    for rel in rels:
+        rel = os.path.relpath(os.path.join(root, rel), root).replace(os.sep, "/")
+        if rel not in where or rel not in new:
+            raise Refused("Refused: %s is not a core file (the core: %s). Nothing written." % (
+                rel, ", ".join(sorted(new))))
+        p = os.path.join(root, rel)
+        if not os.path.isfile(p):
+            raise Refused("Refused: %s is not in this project. Nothing written." % rel)
+        with open(p, "rb") as f:
+            ours = f.read()
+        if ours == new[rel][0]:
+            raise Refused("Refused: %s has not changed since the core version it came from. Nothing written." % rel)
+        trel, spath = where[rel]
+        raw = git_blob(src, commit, spath)
+        up = ours if trel in extra else core_merge3(spath, raw, new[rel][0], ours)
+        if up is None:
+            raise Refused("Refused: %s changes a line that carries a project value (%s); lift it by hand in %s. "
+                          "Nothing written." % (rel, ", ".join(sorted(tokens)), src))
+        writes.append((spath, up, new[rel][1]))
+    name = "agency/lift-%s-%s" % (today(), re.sub(r"[^a-z0-9]+", "-", posixpath.basename(rels[0]).lower()).strip("-"))
+    n = 2
+    while git_ok(src, "rev-parse", "--verify", "-q", "refs/heads/" + name):
+        name = re.sub(r"-\d+$", "", name) + "-%d" % n
+        n += 1
+    made = core_commit_branch(src, commit, name, writes, "Lift from %s: %s\n\n%s\n" % (
+        os.path.basename(os.path.abspath(root)), why, "\n".join(w[0] for w in writes)))
+    return name, made, src
+
+
+def cmd_home(args):
+    """One screen over every product on this machine, for the conversation kept open in the clone the core comes from:
+    each product's open questions, its core, the update branches waiting for a merge, and the lifts waiting in each
+    source. Reads only."""
+    registry, as_json = take(args, "--registry"), flag(args, "--json")
+    if args:
+        raise Refused("Refused: home [--registry <file>] [--json].")
+    rows, sources = [], {}
+    for r in core_registry(registry):
+        if not os.path.isfile(os.path.join(r, CONFIG)):
+            continue
+        cfg = settings(r)
+        waiting = [i for i in queue_of(r, cfg).values() if i["state"] == "open"]
+        lock = core_lock_read(r) or {}
+        src = lock.get("source", "")
+        core = "no core lock: run init again from a clone"
+        if src and os.path.isdir(src):
+            head = (git(src, "rev-parse", "--verify", "-q", core_default_ref(src) + "^{commit}") or "").strip()
+            core = "core up to date" if head and head == lock.get("commit") else "core behind: update --branch"
+            sources.setdefault(src, [])
+        elif src:
+            core = "core source not on this machine (%s)" % src
+        branches = [b for b in (git(r, "for-each-ref", "--format=%(refname:short)", "refs/heads/agency/") or "").split()
+                    if not b.startswith("agency/lift-")]
+        rows.append({"project": r, "owner": cfg["owner"], "open": len(waiting),
+                     "blocking": sum(1 for i in waiting if i.get("blocking")), "core": core, "branches": branches})
+    for src in sources:
+        main = core_default_ref(src)
+        sources[src] = [b for b in (git(src, "for-each-ref", "--format=%(refname:short)", "refs/heads/agency/lift-*")
+                                    or "").split() if not git_ok(src, "merge-base", "--is-ancestor", b, main)]
+    if as_json:
+        print(json.dumps({"ok": True, "projects": rows, "lifts": sources}, ensure_ascii=False))
+        return 0
+    if not rows:
+        print("No product here yet: run python3 %s init --owner \"<name>\" in each product's repository." % (
+            os.path.abspath(__file__)))
+        return 0
+    for x in rows:
+        print("%s: %d question(s) waiting%s; %s%s" % (
+            x["project"], x["open"], " (%d blocking)" % x["blocking"] if x["blocking"] else "", x["core"],
+            "; to merge: " + ", ".join(x["branches"]) if x["branches"] else ""))
+    for src, lifts in sources.items():
+        if lifts:
+            print("%s: lifted from your products, to merge there: %s" % (src, ", ".join(lifts)))
+    print("Next: answer the questions in each product (python3 .agency/agency.py review, or the panel); "
+          "update --all --branch when a core is behind; merge what is ready.")
+    return 0
+
+
+def cmd_lift(root, args):
+    why = take(args, "--why")
+    if not args or not why:
+        raise Refused('Refused: lift <core file>... --why "<what it improves, for every project>".')
+    name, made, src = core_lift(root, list(args), why)
+    print("Lifted to %s, branch %s (%s); nothing else touched." % (src, name, made[:12]))
+    print("For every project on this machine, from your own terminal:")
+    print("  git -C %s merge %s" % (shlex.quote(src), name))
+    print("  python3 .agency/agency.py update --all --branch")
+    print("For everyone: push %s to your fork and open a pull request on Antoniflow/agency." % name)
+    return 0
+
+
 def core_lock_read(root, ref=None):
     for rel in CORE_LOCKS:
         raw = git_blob(root, ref, rel) if ref else (read(os.path.join(root, rel)) or "").encode("utf-8")
@@ -5275,8 +5418,7 @@ def core_update(root, opts):
         raise Refused("Refused: %s has no core lock yet; give --source <the clone it was installed from>." % root)
     src = os.path.abspath(os.path.expanduser(opts.get("source") or lock["source"]))
     folder = opts.get("folder") if opts.get("folder") is not None else (lock or {}).get("folder", "template")
-    ref = opts.get("ref") or next((r for r in ("origin/main", "origin/master", "HEAD")
-                                   if git_ok(src, "rev-parse", "--verify", "-q", r)), "HEAD")
+    ref = opts.get("ref") or core_default_ref(src)
     m = core_manifest(src, folder, ref)
     values = dict((lock or {}).get("values") or {})
     values.update(opts.get("set") or {})
@@ -5516,6 +5658,8 @@ def main(argv):
             return 0
         root_opt = take(args, "--root")
         cmd = args.pop(0)
+        if cmd == "home":
+            return cmd_home(args)
         if cmd == "init":
             owner = take(args, "--owner")
             target = args[0] if args else (root_opt or os.getcwd())
@@ -5531,6 +5675,8 @@ def main(argv):
             return cmd_doctor(root)
         if cmd == "update":
             return cmd_update(root, args)
+        if cmd == "lift":
+            return cmd_lift(root, args)
         if cmd == "brain":
             if not args or args.pop(0) != "add":
                 raise Refused('Refused: brain add rule|taste|proof "<the rule>" "<the owner\'s words>".')

@@ -11,7 +11,7 @@
 </head>
 <body class="home">
 <header class="hero">
-<span class="vstring" title="SHA-256 of agency.py">8f4c4b41f05e2202529b89a18e06f42a730682ae4a292e28a04a1dcf9dc53a53</span>
+<span class="vstring" title="SHA-256 of agency.py">aea8c53eed8269348b64988f03dd8c4af10355abce2cc79b52e607572412e44a</span>
 <div class="in">
   <nav class="nav" aria-label="Sections">
     <ul><li><a href="#">Agency</a></li></ul>
@@ -322,11 +322,45 @@ anything irreversible.</code></pre></figure>
   </div>
 </section>
 
+<section class="wide" aria-labelledby="products">
+  <h2 id="products" data-k="Products">One Agency per Product, One Core for All</h2>
+  <div class="split">
+    <figure class="win brain-win"><div class="tb"><span>~/.agency</span><span>the conversation you keep open</span></div>
+<pre class="pane"><code>$ python3 agency.py home
+~/code/invoices: 2 question(s) waiting; core behind: update --branch
+~/code/booking: 0 question(s) waiting; core behind: update --branch
+
+$ python3 agency.py update --all --branch
+~/code/invoices: 9 file(s) to write
+  (3 merged with the project's changes), 0 to settle
+  on branch agency/core-8f4c4b41
+~/code/booking: 8 file(s) to write
+  (2 merged with the project's changes), 1 to settle
+  ! .agency/CHARTER.md: changed on both sides:
+    the project's kept, the core's beside it
+
+$ cd ~/code/invoices
+$ python3 .agency/agency.py lift .agency/CHARTER.md \
+    --why "ask the room before the owner"
+Lifted to ~/.agency, branch agency/lift-2026-12-17-charter-md</code></pre>
+      <figcaption>Every product gets a branch with the new core merged into its own changes. Nothing is merged for you.</figcaption>
+    </figure>
+    <div class="split-txt">
+      <p class="lead">Run Agency in each of your products. Each keeps its own brain, teams, rules and queue. What they share is the core: the guard, the hooks, the charter and the chief of staff. One more conversation, kept open, looks across all of them and updates their core with one command.</p>
+      <div class="stack">
+        <div class="lcard"><p class="label">Apart</p><p>A product's brain, teams and decisions never leave its repository. The update reads and writes only the core.</p></div>
+        <div class="lcard"><p class="label">Up to Date</p><p>Your own changes to a core file stay. Files that depend on each other move together, or not at all. Where both sides changed the same lines, the product keeps its version and the new one waits beside it until you decide.</p></div>
+        <div class="lcard"><p class="label">Shared</p><p>When one product improves its charter or its chief of staff, lift sends the change up, and the next update brings it to the others. Pushed to your fork, it is a pull request for everyone.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <script>
 // Sections 01 to 07 as one accordion: each title is a button; a link to a section (#team, #collab...) opens it and
 // scrolls to it. Without this script every section stays open.
 (function () {
-  var ids = ["team", "collab", "gov", "clone", "upkeep"];
+  var ids = ["team", "collab", "gov", "clone", "upkeep", "products"];
   var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var first = document.getElementById(ids[0]); if (!first) return;
   var acc = document.createElement("div"); acc.className = "acc";
