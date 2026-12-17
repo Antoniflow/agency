@@ -199,11 +199,11 @@ is shown as the scene's headline, in Grotesk 500, sentence case, set where the p
 
 Art direction for `site/`. One promise, shown before it is explained: clone your brain. Agency learns how you decide, and the gains compound.
 
-- **One arc, one idea per section.** The order is: hero, the problem shown as a before and after, the knowledge ladder, how it learns, one screen per panel tab, install, variants, then the science, which closes the page. A term is defined where it is first used, never in a glossary. Every section opens with a mono label and a Title Case headline written in the markup, never made by `text-transform`.
+- **One arc, one idea per section.** The order is: hero, the problem shown as a before and after, the knowledge ladder, how it learns, one screen per panel tab, install, variants, then the research, which closes the page. A term is defined where it is first used, never in a glossary. Every section opens with a mono label and a Title Case headline written in the markup, never made by `text-transform`.
 - **Show the mechanism.** The ladder is the one interactive figure. Each rung is a control. Choosing one steps the question down the rungs and prints the real output of `agency.py` at the rung where it stops.
 - **The screen is the proof.** A panel screen takes two columns and the text takes one. Screens are framed as 1-bit windows with the hard shadow, at 15 px text or more (mono labels inside a screen may be 13 px, as on the page), and never shrunk into a thumbnail.
 - **Proof sits next to its claim.** A measured number carries its source and sample size where it is first said. A simulated one says "simulated".
-- **Three pages, not one long scroll.** The launch page carries the arc. `tour.html` holds every panel screen and `science.html` the working paper, which has a title block, an abstract, a contents list and numbered sections, at a reading measure of 820 px.
+- **Three pages, not one long scroll.** The launch page carries the arc. `tour.html` holds every panel screen and `research.html` (served at `/research`) the evidence, one part per home section (our own data first, then the published research), with a contents list, at a reading measure of 680 px.
 - **The first screen holds the promise.** On the launch page the hero headline is clamped to at most 104 px, left aligned, so the headline, its line and the two buttons fit a 1440 by 900 screen. Section headlines use `--h2`.
 - **One grid.** A 1240 px container with a 24 px gutter (20 px on phones). Prose starts on the left edge and keeps a reading measure of 820 px.
 
