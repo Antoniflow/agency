@@ -24,15 +24,20 @@ PHRASES += [r"set in inter", r"open font license", r"design guide", r"brand\.bas
 PAT = re.compile("|".join(PHRASES), re.I)
 ATTRS = {"alt", "aria-label", "title", "content", "data-tip"}
 
+# A reference list quotes other people's titles, which are not our copy: it is skipped.
 class Text(HTMLParser):
     def __init__(self):
-        super().__init__(); self.out = []; self.skip = 0
+        super().__init__(); self.out = []; self.skip = 0; self.ol = []
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"): self.skip += 1
+        if tag == "ol":
+            refs = "refs" in (dict(attrs).get("class") or "").split()
+            self.ol.append(refs); self.skip += refs
         for k, v in attrs:
             if k in ATTRS and v: self.out.append(v)
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self.skip: self.skip -= 1
+        if tag == "ol" and self.ol and self.ol.pop(): self.skip -= 1
     def handle_data(self, d):
         if not self.skip: self.out.append(d)
 
