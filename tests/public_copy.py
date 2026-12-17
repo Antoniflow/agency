@@ -16,6 +16,8 @@ PHRASES += [r"source on every line", r"every line (?:has|with|is) (?:its |a )?(?
             r"every line linked", r"with its link", r"\bsourced (?:from|on)\b", r"every (?:one|fact|claim|number) "
             r"(?:links|is (?:cited|sourced|linked))", r"links? the page (?:it|they) comes? from", r"linked to its source",
             r"fully sourced", r"(?:no|nothing) invented", r"\bhonest(?:ly)?\b", r"output is real", r"carefully"]
+# Credits for how the pages were set (typefaces, palette, design guide) are making-of notes too.
+PHRASES += [r"set in inter", r"open font license", r"design guide", r"brand\.base\.org", r"public palette"]
 PAT = re.compile("|".join(PHRASES), re.I)
 ATTRS = {"alt", "aria-label", "title", "content", "data-tip"}
 
