@@ -871,6 +871,34 @@ grep -q "Monthly invoices go out on the first" .agency/disks/mara/brain.md && ok
 python3 -c 'import sys; sys.path.insert(0,".agency"); import agency; sys.exit(0 if "vendors" in agency.settings(".")["reserved"] else 1)' && ok || ko "the exported reserved domains travel with the disk"
 cd "$TMP/project" || exit 1
 
+# First sessions: the brief asks the owner for the North Star, the teams and a GitHub remote, until they exist.
+git init -q -b main "$TMP/onboard" && cd "$TMP/onboard" || exit 1
+python3 "$HERE/agency.py" init . --owner "Noa" >/dev/null
+OUT="$(echo '{"session_id":"o1"}' | $A hook session-start)"
+has "First sessions with Agency" "a fresh install's brief opens with the first questions"
+has "north-star" "the first questions ask for the North Star"
+has "Which teams do you need" "the first questions ask for the teams"
+has "gh repo create" "with no remote, the first questions offer a private GitHub repository"
+expect 0 "doctor still passes before the first questions" $A doctor
+has "North Star: not set" "doctor says the North Star is missing"
+expect 0 "an agent writes the North Star the owner gave" agent $A north-star "Freelancers send a first invoice in two minutes"
+grep -q '"north_star": "Freelancers send a first invoice in two minutes"' .agency/config.json && ok || ko "the North Star is in the config"
+grep -q '"owner": "Noa"' .agency/config.json && ok || ko "writing the North Star keeps the config"
+expect 2 "north-star refuses a secret" $A north-star "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789"
+expect 2 "north-star takes one sentence" $A north-star
+expect 0 "an agent creates a team the owner kept" agent $A team add design "Every screen, its layout and its illustrations"
+[ -f .claude/agents/design.md ] && [ -f .claude/skills/design/RULES.md ] && [ -f .claude/skills/design/LOG.md ] && ok || ko "team add writes the agent, its rules and its log"
+grep -q "Design team for Noa" .claude/agents/design.md && ok || ko "the new team names its owner"
+expect 2 "team add never overwrites a team" $A team add design "Something else"
+grep -q "its layout" .claude/agents/design.md && ok || ko "a refused team add leaves the team as it was"
+expect 2 "team add refuses a bad id" $A team add "Design Team" "x"
+expect 2 "team add refuses the chief of staff" $A team add chief-of-staff "x"
+OUT="$(echo '{"session_id":"o1"}' | $A hook session-start)"
+case "$OUT" in *"First sessions with Agency"*) ko "the first questions leave once the North Star and a team exist" ;; *) ok ;; esac
+has "North Star, in Noa's words: Freelancers send a first invoice in two minutes" "every brief starts with the North Star"
+OUT="$($A room ask main design "Which grid for the invoice screen?" 2>&1)"; has "TO WAKE: design" "a created team is a team of the room"
+cd "$TMP/project" || exit 1
+
 # Public pages carry no making-of notes.
 (cd "$HERE" && python3 tests/public_copy.py >/dev/null) && ok || ko "a making-of note on a public page: python3 tests/public_copy.py"
 
