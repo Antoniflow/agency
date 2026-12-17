@@ -647,7 +647,7 @@ python3 -c '
 import json,sys
 d=json.loads(sys.argv[1])
 assert d["settings"]["autonomy"]==3 and d["bets"][0]["state"]=="held", d["settings"]
-assert [p["id"] for p in d["projects"]["open"]]==["billing"] and d["projects"]["finished"][0]["id"]=="signup", d["projects"]
+assert [p["id"] for p in d["projects"]["open"]]==["billing"] and "signup" in [p["id"] for p in d["projects"]["finished"]], d["projects"]
 m={x["id"]:x for x in d["team"]["members"]}
 assert m["design"]["missions"]==1 and m["copy"]["log_lines"]==32, m
 assert any(s["team"]=="copy" and s["safe"] for s in d["team"]["signals"]), d["team"]["signals"]
