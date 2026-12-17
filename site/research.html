@@ -35,9 +35,7 @@
     <li><a href="#collab">Collaboration</a></li>
     <li><a href="#gov">Governance</a></li>
     <li><a href="#clone">Clone Your Brain</a></li>
-    <li><a href="#disks">Disks</a></li>
     <li><a href="#upkeep">Upkeep</a></li>
-    <li><a href="#library">Library</a></li>
     <li class="nonum"><a href="#next">What we will measure next</a></li>
     <li class="nonum"><a href="#references">References</a></li>
   </ol>
@@ -135,31 +133,14 @@ and the domain is not reserved</div>
 <p>Acting only where the record is good enough is the idea of selective prediction, which rejects inputs to hold a chosen risk level <sup class="ref"><a href="#r23">[23]</a></sup>, and of learning to defer, in which a model can pass a case to a downstream decision-maker <sup class="ref"><a href="#r24">[24]</a></sup> and learns to defer to an expert when the expert is likely to do better <sup class="ref"><a href="#r25">[25]</a></sup>. Language-model planners can use conformal prediction to ask for help only when unsure, with a statistical guarantee on task completion <sup class="ref"><a href="#r26">[26]</a></sup>. Agency's gate has no such guarantee. Its Wilson bound assumes one look at a fixed sample, while Agency looks after every answer, and continuous monitoring makes fixed-sample inferences unreliable <sup class="ref"><a href="#r27">[27]</a></sup>. A confidence sequence, uniformly valid over time <sup class="ref"><a href="#r28">[28]</a></sup>, is the planned replacement.</p>
 <p>Money, legal, pricing, releases and anything irreversible are reserved: no record unlocks them. That is a design choice, not a measured result. Our data neither supports nor argues against it: accuracy in those domains was 67%, lower than elsewhere though not significantly, and the comparison is confounded by which questions the agent chose to ask.</p>
 
-<p class="seclab">05 Agency.Disks</p>
-<h2 id="disks">Expertise packaged as data</h2>
-<p>A disk is a field's expertise packaged as data: teams, rules, memory and brain lines, inserted into a project. Its brain lines are borrowed and ranked after the founder's own, and it can only add reserved domains, never unlock one.</p>
-<h3>Our data</h3>
-<p>None from use; the first disk, for founders building on Base, is new. The test suite checks the boundaries. A dry run lists every file and writes nothing, and an agent's shell cannot insert a disk. A disk is refused whole if it carries a script, a skill file, a settings file, an agent with hooks or an MCP server, a secret, an e-mail address in its brain lines or a symbolic link, or if it drops the guardrails. Search and the room rank the founder's own line before a borrowed one, even when the borrowed one matches better, and a disk line never reaches the prediction ledger. A separate test installs the Base variant from scratch and inserts it as a disk, and checks that both give the same result.</p>
-<h3>What the research says</h3>
-<p>Packaging expertise as files an agent loads when needed is the design of Anthropic's Agent Skills: folders of instructions, scripts and resources that agents discover and load dynamically <sup class="ref"><a href="#r29">[29]</a></sup>. Stored skills have transferred in at least one setting: Voyager's library of skills, written as code, let it solve new tasks in a new Minecraft world from scratch <sup class="ref"><a href="#r30">[30]</a></sup>. Neither shows that borrowed taste, as opposed to borrowed procedures, carries over to another founder.</p>
-<p>The risk runs the other way. Applications that put retrieved text into a model's prompt "blur the line between data and instructions" <sup class="ref"><a href="#r31">[31]</a></sup>, and Anthropic recommends installing skills only from trusted sources <sup class="ref"><a href="#r29">[29]</a></sup>. A disk runs no code, but its text does enter the agents' context, so a hostile disk could still steer them within what the guard allows. That is why insertion shows every line first and happens only from the founder's own terminal.</p>
-
-<p class="seclab">06 Agency.Upkeep</p>
+<p class="seclab">05 Agency.Upkeep</p>
 <h2 id="upkeep">Keeping rules short and current</h2>
 <p>Teams grow rules and logs as they work. Agency flags a rules file that is too long, a log that is not archived and a team at rest, and can prepare the safe fixes in a draft pull request it never merges. After each wave of work, the orchestrator proposes which rules to rewrite, reinforce or retire.</p>
 <h3>Our data</h3>
 <p>None from use. The thresholds (a rules file over 8 KB, a log over 30 lines, a brain that stops loading past 18 KB, a brain line that asks to be confirmed after 60 days) are design choices, not fitted to data. The test suite checks that the health signals are raised and the safe fix is named, and that a bet is written with its hypothesis, how it will be judged and how it is undone before it is tried.</p>
 <h3>What the research says</h3>
-<p>Longer instruction sets are followed less well. On a benchmark of up to 500 keyword-inclusion instructions, the best frontier models reached 68% accuracy at the highest density, with a bias toward earlier instructions <sup class="ref"><a href="#r32">[32]</a></sup>. Models also use long contexts unevenly: performance is often highest when the relevant information is at the beginning or end of the input, and degrades in the middle <sup class="ref"><a href="#r33">[33]</a></sup>. Anthropic's guidance on context engineering treats context as "a finite resource with diminishing marginal returns" <sup class="ref"><a href="#r34">[34]</a></sup>. None of this measures a rules file of 8 KB; it supports a cost on length, not our threshold.</p>
-<p>Without such a cost, rules accumulate. In a sample of Claude Code sessions, Claude "introduced a new rule in more than 1 in 5 sessions, but only deleted a rule in roughly 1 in 100" <sup class="ref"><a href="#r16">[16]</a></sup>. A system that reinforces what worked has a known failure too: adaptive processes refine exploitation faster than exploration, which makes them "effective in the short run but self-destructive in the long run" <sup class="ref"><a href="#r35">[35]</a></sup>. Agency's answer is one or two written bets per wave; whether that is enough exploration is open.</p>
-
-<p class="seclab">07 Agency.Library</p>
-<h2 id="library">Sharing disks</h2>
-<p>Anyone can export a project's teams and brain lines as a disk, read every line, and share it in a repository the library lists.</p>
-<h3>Our data</h3>
-<p>None from use. The test suite checks that an export prints the whole disk before writing anything; that it drops a line with a secret or token and the lines marked personal or private, replaces e-mail addresses and home folders, and leaves the logs out; and that an agent's shell cannot export.</p>
-<h3>What the research says</h3>
-<p>The evidence is the same as for disks: packaged skills can be reused <sup class="ref"><a href="#r29">[29]</a>, <a href="#r30">[30]</a></sup>, and text from another party can act as instructions <sup class="ref"><a href="#r31">[31]</a></sup>. A shared library raises the second risk, since disks come from strangers. We know of no study of sharing one person's taste between agent harnesses, and make no claim about how well it transfers.</p>
+<p>Longer instruction sets are followed less well. On a benchmark of up to 500 keyword-inclusion instructions, the best frontier models reached 68% accuracy at the highest density, with a bias toward earlier instructions <sup class="ref"><a href="#r29">[29]</a></sup>. Models also use long contexts unevenly: performance is often highest when the relevant information is at the beginning or end of the input, and degrades in the middle <sup class="ref"><a href="#r30">[30]</a></sup>. Anthropic's guidance on context engineering treats context as "a finite resource with diminishing marginal returns" <sup class="ref"><a href="#r31">[31]</a></sup>. None of this measures a rules file of 8 KB; it supports a cost on length, not our threshold.</p>
+<p>Without such a cost, rules accumulate. In a sample of Claude Code sessions, Claude "introduced a new rule in more than 1 in 5 sessions, but only deleted a rule in roughly 1 in 100" <sup class="ref"><a href="#r16">[16]</a></sup>. A system that reinforces what worked has a known failure too: adaptive processes refine exploitation faster than exploration, which makes them "effective in the short run but self-destructive in the long run" <sup class="ref"><a href="#r32">[32]</a></sup>. Agency's answer is one or two written bets per wave; whether that is enough exploration is open.</p>
 
 <h2 id="next">What we will measure next</h2>
 <ul class="open">
@@ -201,13 +182,10 @@ and the domain is not reserved</div>
   <li id="r26">Ren, A. Z. et al. (2023). <a href="https://arxiv.org/abs/2307.01928">Robots that ask for help: uncertainty alignment for large language model planners</a>. CoRL 2023. arXiv:2307.01928.</li>
   <li id="r27">Johari, R., Pekelis, L. and Walsh, D. J. (2015). <a href="https://arxiv.org/abs/1512.04922">Always valid inference: bringing sequential analysis to A/B testing</a>. arXiv:1512.04922.</li>
   <li id="r28">Howard, S. R., Ramdas, A., McAuliffe, J. and Sekhon, J. (2021). <a href="https://doi.org/10.1214/20-AOS1991">Time-uniform, nonparametric, nonasymptotic confidence sequences</a>. Annals of Statistics 49(2), 1055 to 1080.</li>
-  <li id="r29">Zhang, B., Lazuka, K. and Murag, M. (2025). <a href="https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills">Equipping agents for the real world with Agent Skills</a>. Anthropic Engineering.</li>
-  <li id="r30">Wang, G. et al. (2023). <a href="https://arxiv.org/abs/2305.16291">Voyager: an open-ended embodied agent with large language models</a>. arXiv:2305.16291.</li>
-  <li id="r31">Greshake, K., Abdelnabi, S., Mishra, S., Endres, C., Holz, T. and Fritz, M. (2023). <a href="https://arxiv.org/abs/2302.12173">Not what you've signed up for: compromising real-world LLM-integrated applications with indirect prompt injection</a>. arXiv:2302.12173.</li>
-  <li id="r32">Jaroslawicz, D., Whiting, B., Shah, P. and Maamari, K. (2025). <a href="https://arxiv.org/abs/2507.11538">How many instructions can LLMs follow at once?</a> arXiv:2507.11538.</li>
-  <li id="r33">Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F. and Liang, P. (2023). <a href="https://arxiv.org/abs/2307.03172">Lost in the middle: how language models use long contexts</a>. Transactions of the Association for Computational Linguistics. arXiv:2307.03172.</li>
-  <li id="r34">Rajasekaran, P., Dixon, E., Ryan, C. and Hadfield, J. (2025). <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>. Anthropic Engineering.</li>
-  <li id="r35">March, J. G. (1991). <a href="https://doi.org/10.1287/orsc.2.1.71">Exploration and exploitation in organizational learning</a>. Organization Science 2(1), 71 to 87.</li>
+  <li id="r29">Jaroslawicz, D., Whiting, B., Shah, P. and Maamari, K. (2025). <a href="https://arxiv.org/abs/2507.11538">How many instructions can LLMs follow at once?</a> arXiv:2507.11538.</li>
+  <li id="r30">Liu, N. F., Lin, K., Hewitt, J., Paranjape, A., Bevilacqua, M., Petroni, F. and Liang, P. (2023). <a href="https://arxiv.org/abs/2307.03172">Lost in the middle: how language models use long contexts</a>. Transactions of the Association for Computational Linguistics. arXiv:2307.03172.</li>
+  <li id="r31">Rajasekaran, P., Dixon, E., Ryan, C. and Hadfield, J. (2025). <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>. Anthropic Engineering.</li>
+  <li id="r32">March, J. G. (1991). <a href="https://doi.org/10.1287/orsc.2.1.71">Exploration and exploitation in organizational learning</a>. Organization Science 2(1), 71 to 87.</li>
 </ol>
 
 <p class="avail">The gate simulation and the test suite ship in the Agency repository, which is private; access is given person by person. The deployment's ledger is not published, since it holds a founder's own answers.</p>
