@@ -984,3 +984,7 @@ footer .motto { font: 500 30px/1.05 var(--grotesk); color: var(--paper); margin:
 /* The oversize line between the film and the first section: it names what the next sections show. */
 .overture { font: 500 clamp(34px, 4.6vw, 64px)/1.05 var(--grotesk); color: var(--ink); letter-spacing: -.01em; text-wrap: balance; margin: 120px auto 0; }
 @media (max-width: 809px) { .overture { margin-top: 70px; } }
+
+/* The title above the film: what it shows, in one line. */
+.film .film-title { font: 500 clamp(34px, 4.6vw, 64px)/1.05 var(--grotesk); color: var(--ink); letter-spacing: -.01em; margin: 0 0 36px; }
+@media (max-width: 809px) { .film .film-title { margin-bottom: 24px; } }
