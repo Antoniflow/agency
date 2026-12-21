@@ -4,7 +4,7 @@ Taken from {{OWNER}}'s own words. Read by Agency (`.agency/CHARTER.md`) before a
 
 `- [type] (date of their latest words) The rule, in one sentence. "Their words, short."`
 
-Types: `rule` (holds for every piece of work), `taste` (a preference), `proof` (a real measurement that contradicted a taste; it wins). The most recent line wins. This core holds what is true for all work and stays under 12 KB: it is the only level loaded in every session. The detail of a domain lives in an annex, `.agency/brain/<domain>.md`, under 32 KB, opened with a sentence `Read before: ...`. A point lives in one place. Nothing personal. A line Claude inferred rather than heard is written as an interpretation.
+Types: `rule` (holds for every piece of work), `taste` (a preference), `proof` (a real measurement that contradicted a taste; it wins). The most recent line wins. This core holds what is true for all work and stays under 200 lines: it is the only level loaded in every session. The detail of a domain lives in an annex, `.agency/brain/<domain>.md`, under 200 lines, opened with a sentence `Read before: ...`. A point lives in one place. Nothing personal. A line Claude inferred rather than heard is written as an interpretation.
 
 ## What {{OWNER}} wants above all
 

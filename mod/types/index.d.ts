@@ -54,7 +54,7 @@ export type Snapshot = {
   right: number
   streak_needed: number
   blind_needed: number
-  brain: { lines: number; bytes: number; cap: number; annexes: unknown[] }
+  brain: { lines: number; size: number; cap: number; annexes: unknown[] }
   room: { state: string }[]
   bets: { state: string }[]
   report: { date: string; due: boolean }

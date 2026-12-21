@@ -89,7 +89,7 @@ function snapshot() {
     right: 3,
     streak_needed: 5,
     blind_needed: 2,
-    brain: { lines: 3, bytes: 400, cap: 12000, annexes: [] },
+    brain: { lines: 3, size: 40, cap: 200, annexes: [] },
     room: [],
     bets: [],
     report: { date: '', due: true },

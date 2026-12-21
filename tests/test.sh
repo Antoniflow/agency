@@ -92,6 +92,29 @@ has "one session per lot" "one session per lot"
 has "by their agent type" "each session launches its teams by their agent type"
 has "never a general agent for work that has a team" "no general agent for a team's work"
 has "propose one card per session and say so" "a refused session is said, never replaced in silence"
+# Sizes are counted in lines, on Claude Code's official rule (under 200 per file): the doctor says lines, a brain past
+# 300 lines is no longer sent (AG-8), a team's rules past 200 lines raise a signal.
+OUT="$($A doctor 2>&1)"; has "lines (under 200, not sent above 300)" "the doctor counts the brain in lines"
+cp .agency/brain.md "$TMP/brain.keep"
+python3 -c 'open(".agency/brain.md","a").write("".join("- [taste] (2026-12-01) Filler line %d." % i + chr(10) for i in range(300)))'
+OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
+case "$OUT" in *"chief of staff"*) ko "a brain past 300 lines is not sent (AG-8)" ;; *) ok ;; esac
+python3 -c 'open(".agency/brain.md","w").write("".join("- [taste] (2026-12-01) Filler line %d." % i + chr(10) for i in range(250)))'
+OUT="$(echo '{"session_id":"s1"}' | $A hook session-start)"
+has "chief of staff" "a brain over 200 lines but under 300 is still sent"
+cp "$TMP/brain.keep" .agency/brain.md
+mkdir -p "$TMP/sizes/.claude/agents" "$TMP/sizes/.claude/skills/big"
+printf -- '---\nname: big\ndescription: "A team with long rules."\n---\n\nSee .claude/skills/big/RULES.md.\n' > "$TMP/sizes/.claude/agents/big.md"
+python3 -c 'import sys; open(sys.argv[1],"w").write("# Rules\n\nKeep this file under 1 KB.\n" + "- R-1 one rule.\n" * 210)' "$TMP/sizes/.claude/skills/big/RULES.md"
+python3 -c '
+import importlib.util,sys
+spec=importlib.util.spec_from_file_location("agency", sys.argv[1]); a=importlib.util.module_from_spec(spec); spec.loader.exec_module(a)
+d=a.teams_data(sys.argv[2], None)
+m={x["id"]:x for x in d["members"]}
+assert m["big"]["rules_lines"]==213 and m["big"]["rules_cap"]==200, m["big"]
+assert any(s["title"]=="Rules too long: 213 lines for 200" for s in d["signals"]), d["signals"]
+assert a.line_count("")==0 and a.line_count("a")==1 and a.line_count("a\nb\n")==2
+' "$HERE/agency.py" "$TMP/sizes" && ok || ko "sizes are counted in lines: a team past 200 lines of rules raises the signal, a KB note is not a cap"
 
 # Asking: refusals first.
 expect 2 "a question needs a prediction" $A ask copy "Which headline?"
