@@ -1,0 +1,33 @@
+# The checks that tools/ship.sh runs before any deploy, run on every pull request so a red one shows before merging.
+# No secret, read-only token, nothing deployed. The mod's own tests (mod/tests) need Claude Code's mod runtime and
+# stay local.
+name: tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GIT_AUTHOR_NAME: ci
+      GIT_AUTHOR_EMAIL: ci@example.invalid
+      GIT_COMMITTER_NAME: ci
+      GIT_COMMITTER_EMAIL: ci@example.invalid
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/test.sh
+      - run: bash tests/update_test.sh
+      - run: bash tests/base_variant_test.sh
+      - run: python3 tests/variants_test.py
+      - run: python3 tests/public_copy.py
+      - name: no long dash on a public page
+        run: |
+          for f in site/*.html; do
+            if grep -q $'\xe2\x80\x94\|\xe2\x80\x93' "$f"; then echo "a long dash in $f"; exit 1; fi
+          done
