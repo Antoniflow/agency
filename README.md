@@ -183,7 +183,7 @@ python3 .agency/agency.py decide copy "Label of the cancel link?" --decision "Ca
 
 The sections below cover the seven parts of Agency:
 
-1. **[A brain in the founder's words](#a-brain-in-the-founders-words):** decision rules are dated quotations, not summaries, loaded at the start of every session and capped at 12 KB so they never crowd out the work.
+1. **[A brain in the founder's words](#a-brain-in-the-founders-words):** decision rules are dated quotations, not summaries, loaded at the start of every session and kept under 200 lines, Claude Code's own guidance, so they never crowd out the work.
 2. **[Every question is a prediction](#every-question-is-a-prediction):** a question cannot enter the queue without the agent's predicted answer, so every interruption of the founder produces a labelled data point.
 3. **[Autonomy is earned per domain](#autonomy-is-earned-per-domain):** five right predictions in a row from your own answers, two of them asked blind, with enough evidence overall, unlock reversible decisions in that domain only; about one in five is audited, at random; one wrong or one undo resets it; reserved domains never unlock.
 4. **[One queue, many sessions](#one-queue-many-sessions):** questions from every session and work copy wait in one ranked queue; sessions never block on a question that does not block them.
@@ -201,7 +201,7 @@ Most agent memory stores what the agent concluded. Agency stores what the founde
 - [proof] (2026-12-09) The "money owed" dashboard keeps more new users than the invoice list, so it stays the home screen. "the numbers win"
 ```
 
-The core (`.agency/brain.md`) holds what is true for all work and is sent by the `SessionStart` hook, with the instructions that make the session a chief of staff. Domain detail lives in annexes read only when the work touches that domain. A line older than 60 days is sent marked "reconfirm". A `proof` line, a real measurement that contradicted a taste, wins over the taste. Above 18 KB the brain is not sent at all, so a brain that grows without pruning fails at once and visibly instead of degrading slowly.
+The core (`.agency/brain.md`) holds what is true for all work and is sent by the `SessionStart` hook, with the instructions that make the session a chief of staff. Domain detail lives in annexes read only when the work touches that domain. A line older than 60 days is sent marked "reconfirm". A `proof` line, a real measurement that contradicted a taste, wins over the taste. Above 300 lines the brain is not sent at all, so a brain that grows without pruning fails at once and visibly instead of degrading slowly.
 
 ## Every question is a prediction
 

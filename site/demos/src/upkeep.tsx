@@ -57,7 +57,7 @@ export default function Upkeep() {
                     </div>
                   </Collapse>
                   <div className="agd-row" data-flash={s.step === 4 || undefined}>
-                    <span><b>Copy</b> · Rules too long<span className="agd-wide-only">: 9.8 KB for 8 KB</span></span>
+                    <span><b>Copy</b> · Rules too long<span className="agd-wide-only">: 236 lines for 200</span></span>
                     <span className="agd-tag agd-tag--warn">needs you</span>
                   </div>
                   <div className="agd-row" data-flash={s.step === 4 || undefined}>

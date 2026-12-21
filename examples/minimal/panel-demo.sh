@@ -15,7 +15,7 @@ mara() { python3 -c 'import pty,subprocess,sys; m,s=pty.openpty(); sys.exit(subp
 mkdir -p .claude/agents
 team() { # name, group, description
   printf -- '---\nname: %s\ngroup: %s\ndescription: "%s"\nmodel: opus\n---\n\nYou are the %s team of Fernbill.\n' "$1" "$2" "$3" "$1" > ".claude/agents/$1.md"
-  mkdir -p ".claude/skills/$1"; printf '# Rules of the %s team\n\nKeep this file under 8 KB.\n' "$1" > ".claude/skills/$1/RULES.md"
+  mkdir -p ".claude/skills/$1"; printf '# Rules of the %s team\n\nKeep this file under 200 lines.\n' "$1" > ".claude/skills/$1/RULES.md"
 }
 team design Build "Screens and components of Fernbill, checked on a phone and on a laptop."
 team copy Build "Every word of Fernbill a freelancer or their client reads, short and plain."

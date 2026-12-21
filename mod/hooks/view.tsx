@@ -492,7 +492,7 @@ function learning(f: Frame, s: Snapshot) {
   const proposed = s.bets.filter(b => b.state === 'proposed').length
   const rows: [string, string, string | undefined, Place | null][] = [
     ['To decide', q.length ? `${plural(q.length, 'question')}${blocking ? ` · ${blocking} blocking` : ''}` : 'nothing waits', blocking ? 'error' : q.length ? 'warning' : 'success', 'decide'],
-    ['Brain', `${plural(s.brain.lines, 'line')} in the core${s.brain.annexes.length ? `, ${plural(s.brain.annexes.length, 'annex', 'annexes')}` : ''}`, s.brain.bytes > s.brain.cap ? 'warning' : undefined, null],
+    ['Brain', `${plural(s.brain.lines, 'line')} in the core${s.brain.annexes.length ? `, ${plural(s.brain.annexes.length, 'annex', 'annexes')}` : ''}`, s.brain.size > s.brain.cap ? 'warning' : undefined, null],
     ['Notes', B.length ? `${rewrite ? `${rewrite} to review · ` : ''}${reinforce} to reinforce` : 'no behaviour scored yet', rewrite ? 'warning' : undefined, null],
     ['Room', s.room.length ? `${plural(s.room.length, 'thread')}${waiting ? ` · ${waiting} waiting` : ''}` : 'no thread yet', undefined, null],
     ['Bets', s.bets.length ? `${held} held · ${proposed} proposed` : 'no bet yet', undefined, null],

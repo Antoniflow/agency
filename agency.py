@@ -162,9 +162,20 @@ PERMIT_MINUTES = 60
 MAX_COMMANDS = 6
 MAX_COMMAND = 400
 MAX_UNTIL_HOURS = 12
-BRAIN_CAP = 12000
-BRAIN_HARD_CAP = 18000
-ANNEX_CAP = 32000
+# Sizes of what Claude loads are counted in lines, on the official rule: under 200 lines per file
+# (https://code.claude.com/docs/en/memory). Above BRAIN_HARD_CAP the brain is no longer sent: half again over the target
+# leaves room to tidy without the brain vanishing on the first extra line, and stops a file that has stopped being followed.
+LINE_CAP = 200
+BRAIN_CAP = LINE_CAP
+BRAIN_HARD_CAP = 300
+ANNEX_CAP = LINE_CAP
+
+
+def line_count(text):
+    """The lines of a file, as an editor counts them: a final newline does not open a new line."""
+    if not text:
+        return 0
+    return len((text[:-1] if text.endswith("\n") else text).split("\n"))
 STALE_DAYS = 60
 PASS_DAYS = 7
 MAX_TEXT = 600
@@ -1781,7 +1792,7 @@ def brief(root, session=""):
     hard cap (guard AG-8)."""
     cfg = settings(root)
     raw = read(os.path.join(root, BRAIN))
-    if not enabled(root) or not raw.strip() or len(raw.encode("utf-8")) > BRAIN_HARD_CAP:
+    if not enabled(root) or not raw.strip() or line_count(raw) > BRAIN_HARD_CAP:
         return ""
     o, run = cfg["owner"], "python3 %s" % SELF
     # The card is written by the session doing the work, wherever its code and folder are: the board's commands carry
@@ -2451,14 +2462,14 @@ def cmd_doctor(root):
         line(False, str(r))
         return 2
     line(os.path.isfile(os.path.join(root, CONFIG)), "%s (owner: %s, reserved: %s)" % (CONFIG, cfg["owner"], ", ".join(cfg["reserved"])))
-    size = len(read(os.path.join(root, BRAIN)).encode("utf-8"))
-    line(0 < size <= BRAIN_CAP, "%s is %d bytes (cap %d, not sent above %d)" % (BRAIN, size, BRAIN_CAP, BRAIN_HARD_CAP))
+    size = line_count(read(os.path.join(root, BRAIN)))
+    line(0 < size <= BRAIN_CAP, "%s is %d lines (under %d, not sent above %d)" % (BRAIN, size, BRAIN_CAP, BRAIN_HARD_CAP))
     lines = [l for l in read(os.path.join(root, BRAIN)).split("\n") if BRAIN_LINE.match(l)]
     line(len(lines) > 0, "%d dated brain line(s) in the owner's words%s" % (len(lines), "" if lines else
          ": add your first with python3 %s brain add rule \"<the rule>\" \"<your words>\"" % SELF), warn=True)
     for p in glob.glob(os.path.join(root, ANNEX_DIR, "*.md")):
-        n = len(read(p).encode("utf-8"))
-        line(n <= ANNEX_CAP, "%s is %d bytes (cap %d)" % (os.path.relpath(p, root), n, ANNEX_CAP))
+        n = line_count(read(p))
+        line(n <= ANNEX_CAP, "%s is %d lines (under %d)" % (os.path.relpath(p, root), n, ANNEX_CAP))
     line(os.path.isfile(os.path.join(root, PREDICTIONS)), PREDICTIONS)
     try:
         hooks = json.loads(read(os.path.join(root, ".claude/settings.json")) or "{}").get("hooks", {})
@@ -2542,8 +2553,8 @@ def cmd_brain_add(root, cfg, args):
     if not text:
         raise Refused("Refused: %s is missing. Run init first." % BRAIN)
     line = '- [%s] (%s) %s "%s"' % (kind, today(), rule.rstrip(".") + ".", words)
-    if len((text + line).encode("utf-8")) > BRAIN_CAP:
-        raise Refused("Refused: the brain would pass %d bytes. Move a domain's detail to an annex first." % BRAIN_CAP)
+    if line_count(text) + 1 > BRAIN_CAP:
+        raise Refused("Refused: the brain would pass %d lines. Move a domain's detail to an annex first." % BRAIN_CAP)
     # A rule or a taste goes at the end of the first section, a proof at the end of "What the facts contradicted";
     # a section's "Nothing yet." gives way to its first line.
     parts = text.split("\n")
@@ -3057,7 +3068,7 @@ def bet_cmd(root, cfg, args, opts):
 REST_DAYS = 21
 MISSION_DAYS = 14
 LOG_CAP = 30
-RULES_CAP = 8 * 1024
+RULES_CAP = LINE_CAP
 REVIEW_DAYS = 7
 ON_REQUEST = re.compile(r"only when|on request|on demand|when the owner asks", re.I)
 DATED = re.compile(r"^\s*[-*]\s+(\d{4}-\d{2}-\d{2})\b")
@@ -3355,15 +3366,14 @@ def teams_data(root, tx=None):
         recent = (missions or 0) + len([d for d in logged if 0 <= age(d, t) < MISSION_DAYS])
         last = max(logged + ran, default="")
         on_request = bool(ON_REQUEST.search(desc))
-        cap_r = re.search(r"(?:under|below)\s+(\d+)\s*KB", rules, re.I)
         cap_l = re.search(r"last\s+(\d+)\s+lines", log + rules, re.I)
-        rules_cap = int(cap_r.group(1)) * 1024 if cap_r else RULES_CAP
+        rules_cap = RULES_CAP
         log_cap = int(cap_l.group(1)) if cap_l else LOG_CAP
-        size = len(rules.encode("utf-8"))
+        size = line_count(rules)
         members.append({"id": ident, "group": (f.get("group") or "").strip()[:40] or "Other", "description": desc[:300],
                         "model": f.get("model", ""), "status": "active" if recent else "on request" if on_request else "at rest",
                         "missions": missions, "runs_total": len(ran), "last": last, "skill": skill,
-                        "rules_bytes": size, "rules_cap": rules_cap, "log_lines": len(logged), "log_cap": log_cap})
+                        "rules_lines": size, "rules_cap": rules_cap, "log_lines": len(logged), "log_cap": log_cap})
         if log and len(logged) > log_cap:
             signals.append({"id": "debt:%s:log" % ident, "team": ident, "kind": "debt", "severity": 1, "safe": True,
                             "title": "Log not archived: %d lines for %d" % (len(logged), log_cap),
@@ -3373,13 +3383,13 @@ def teams_data(root, tx=None):
                                    "check that no line is lost." % (skill, len(logged), log_cap, log_cap)})
         if rules and size > rules_cap:
             signals.append({"id": "debt:%s:rules" % ident, "team": ident, "kind": "debt",
-                            "severity": 3 if size > rules_cap * 1.4 else 2, "safe": False,
-                            "title": "Rules too long: %.1f KB for %d KB" % (size / 1024, rules_cap // 1024),
+                            "severity": 3 if size > rules_cap * 1.5 else 2, "safe": False,
+                            "title": "Rules too long: %d lines for %d" % (size, rules_cap),
                             "detail": "The longer the file, the less the team applies each rule.",
-                            "fix": "%sRULES.md is %.1f KB for a cap of %d KB. Merge duplicate rules and tighten the wording "
-                                   "to get back under the cap, without losing any decision of the owner or changing what a "
+                            "fix": "%sRULES.md is %d lines; Claude Code's official rule is under %d lines per file. Merge "
+                                   "duplicate rules and tighten the wording to get back under it, without losing any decision of the owner or changing what a "
                                    "rule means. Show me the merged rules before anything is merged."
-                                   % (skill, size / 1024, rules_cap // 1024)})
+                                   % (skill, size, rules_cap)})
         if not on_request and last and age(last, t) > REST_DAYS:
             signals.append({"id": "organisation:%s:rest" % ident, "team": ident, "kind": "organisation", "severity": 1,
                             "safe": False, "title": "At rest since %s" % last,
@@ -3481,7 +3491,7 @@ def panel_state(root, measure=True):
         t["owner_answer"] = q["answer"] if q else ""
     behaviours, scored, faults = scores_data(root)
     raw = read(os.path.join(root, BRAIN))
-    annexes = [{"name": os.path.relpath(p, root), "bytes": len(read(p).encode("utf-8"))}
+    annexes = [{"name": os.path.relpath(p, root), "size": line_count(read(p))}
                for p in sorted(glob.glob(os.path.join(root, ANNEX_DIR, "*.md")))]
     day, report = last_report_text(root)
     due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
@@ -3501,7 +3511,7 @@ def panel_state(root, measure=True):
         "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK, "blind_needed": BLIND_NEEDED,
         "room": threads, "teams": teams(root),
         "notes": {"behaviours": behaviours, "events": len(scored), "faults": len(faults)},
-        "brain": {"text": brain_text(root, cfg), "bytes": len(raw.encode("utf-8")), "cap": BRAIN_CAP,
+        "brain": {"text": brain_text(root, cfg), "size": line_count(raw), "cap": BRAIN_CAP,
                   "hard_cap": BRAIN_HARD_CAP, "stale_days": STALE_DAYS, "annexes": annexes, "annex_cap": ANNEX_CAP,
                   "lines": len([l for l in raw.split("\n") if BRAIN_LINE.match(l)])},
         "report": {"date": day, "text": report, "due": due, "chief": os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)),
@@ -4149,7 +4159,7 @@ function health() {
   const sev = { 3: ["err", "high"], 2: ["warn", "medium"], 1: ["", "low"] };
   return h("div", {},
     h("div", { class: "card" }, h("p", { class: "lead" + (sig.length ? " warn" : "") }, sig.length ? plural(sig.length, "signal") + " on your teams" : "Every team is in shape."),
-      h("p", { class: "small" }, "Three checks, read from the teams' own files: a log over its cap (30 dated lines unless the team says otherwise), a rules file over its cap (8 KB unless it says otherwise), an agent that has not worked for 21 days. Safe means it can be fixed without changing what any rule says."),
+      h("p", { class: "small" }, "Three checks, read from the teams' own files: a log over its cap (30 dated lines unless the team says otherwise), a rules file over 200 lines (Claude Code's official rule), an agent that has not worked for 21 days. Safe means it can be fixed without changing what any rule says."),
       level < 2 ? h("p", { class: "small" }, "At level 2 or 3 (Settings) each signal comes with the prompt to hand to a session.") : null),
     sig.length ? h("div", { class: "card" }, sig.map(s => h("div", { class: "sig" },
       h("div", { class: "top" }, h("span", {}, h("b", {}, s.team), " · " + (s.kind === "debt" ? "memory" : "organisation") + " · ", h("span", { class: sev[s.severity][0] }, sev[s.severity][1])), h("span", { class: "badge " + (s.safe ? "safe" : "you") }, s.safe ? "safe" : "needs you")),
@@ -4224,7 +4234,7 @@ function overview() {
   const held = S.bets.filter(b => b.state === "held").length, proposed = S.bets.filter(b => b.state === "proposed").length;
   const rows = [
     [() => go("decide"), "To decide", q.length ? plural(q.length, "question") + (blocking ? " · " + plural(sessions || 1, "session") + " blocked" : "") : "nothing waits", blocking ? "err" : q.length ? "warn" : "ok"],
-    [() => go("learning", "brain"), "Brain", plural(S.brain.lines, "line") + " in the core" + (S.brain.annexes.length ? ", " + plural(S.brain.annexes.length, "annex", "annexes") : ""), S.brain.bytes > S.brain.cap ? "warn" : "ok"],
+    [() => go("learning", "brain"), "Brain", plural(S.brain.lines, "line") + " in the core" + (S.brain.annexes.length ? ", " + plural(S.brain.annexes.length, "annex", "annexes") : ""), S.brain.size > S.brain.cap ? "warn" : "ok"],
     [() => go("learning", "notes"), "Notes", B.length ? (rewrite ? rewrite + " to review · " : "") + reinforce + " to reinforce" : "no behaviour scored yet", rewrite ? "warn" : ""],
     [() => go("learning", "room"), "Room", S.room.length ? plural(S.room.length, "thread") + (waiting ? " · " + waiting + " waiting" : "") : "no thread yet", waiting ? "acc" : ""],
     [() => go("learning", "bets"), "Bets", S.bets.length ? held + " held · " + proposed + " proposed" : "no bet yet", ""],
@@ -4308,7 +4318,7 @@ function report() {
     r.text ? h("div", { class: "card" }, h("h2", {}, "Report of " + r.date), h("div", { class: "report" }, body)) : null);
 }
 function brain() {
-  const b = S.brain, full = Math.min(100, Math.round(100 * b.bytes / b.cap));
+  const b = S.brain, full = Math.min(100, Math.round(100 * b.size / b.cap));
   const lines = b.text.split("\n"), out = [];
   for (const l of lines) {
     const m = l.match(/^- \[([a-z]+)\] \((\d{4}-\d{2}-\d{2})\) (.*)$/);
@@ -4320,9 +4330,9 @@ function brain() {
     else if (l.trim()) out.push(h("p", { class: "small" }, l.replace(/^> /, "")));
   }
   return h("div", {},
-    h("div", { class: "card" }, h("h2", {}, "Size"), h("p", { class: "small" }, "Every session starts by reading this file, whole. " + b.bytes + " bytes of " + b.cap + "; above " + b.hard_cap + " it is no longer sent."),
+    h("div", { class: "card" }, h("h2", {}, "Size"), h("p", { class: "small" }, "Every session starts by reading this file, whole. " + b.size + " lines of " + b.cap + ", Claude Code's official rule; above " + b.hard_cap + " it is no longer sent."),
       (() => { const i = h("i", { class: full >= 100 ? "err" : full > 85 ? "warn" : "" }); i.style.width = full + "%"; return h("div", { class: "meter" }, i); })(),
-      b.annexes.length ? h("div", { class: "chips" }, b.annexes.map(a => h("span", { class: "chip" }, a.name.replace(/^\.agency\/brain\//, "") + " · " + Math.round(a.bytes / 100) / 10 + " KB"))) : null),
+      b.annexes.length ? h("div", { class: "chips" }, b.annexes.map(a => h("span", { class: "chip" }, a.name.replace(/^\.agency\/brain\//, "") + " · " + a.size + " lines of " + b.annex_cap))) : null),
     h("div", { class: "card brain" }, b.lines || b.text.trim() ? out : h("p", { class: "empty" }, "The brain is empty. Write your first rules in .agency/brain.md, in your own words, dated.")));
 }
 function guards() {
@@ -4335,7 +4345,7 @@ function guards() {
       G("Deciding alone is earned, domain by domain", S.streak_needed + " right predictions in a row from your own clicks or terminal, " + S.blind_needed + " of them asked blind. About one decision in " + g.audit_every + " comes back to you as an audit. One wrong answer, one wrong audit or one undo, and the count starts again.", true),
       G("The guard", g.guard_wired ? "Wired. Before each tool call of your agents, it refuses forged answers, edits to Agency's own files and hooks, shell calls to this panel, and a release without your yes from the last " + g.permit_minutes + " minutes." : "Not wired in .claude/settings.json: run init again in your own terminal.", true),
       G("The brain ages in plain sight", "A line older than " + S.brain.stale_days + " days is sent marked \"reconfirm\".", true),
-      G("Nothing on the path of a change", "The core brain is capped at " + S.brain.cap + " bytes and is no longer sent above " + S.brain.hard_cap + ".", true),
+      G("Nothing on the path of a change", "The core brain stays under " + S.brain.cap + " lines and is no longer sent above " + S.brain.hard_cap + ".", true),
       G("Nothing personal in the queue", (g.refuse_personal ? "Personal questions are refused" : "Personal questions are allowed") + "; " + (g.refuse_personal_data ? "e-mail addresses, phone numbers and secrets too." : "personal data checks are off."), true),
       G("The room wakes one team, once", "A woken team wakes nobody. Every answer in the room cites its source.", true),
       G("Upkeep never merges", "Even at level 3, the team upkeep is a draft pull request; a rule's meaning, an agent's creation or deletion and every merge stay yours.", true),
@@ -4623,8 +4633,8 @@ def disk_plan(root, cfg, folder):
     addendum = files.get("chief-of-staff.addendum.md", "")
     if addendum.strip() and os.path.isfile(chief) and disk_mark(m["id"]) not in read(chief):
         plan["chief"] = fill(addendum)
-    if len("\n".join(plan["borrowed"]).encode("utf-8")) > BRAIN_CAP:
-        raise Refused("Refused: the disk's brain lines pass %d bytes, the cap of a brain. Nothing written." % BRAIN_CAP)
+    if len(plan["borrowed"]) > BRAIN_CAP:
+        raise Refused("Refused: the disk's brain passes %d lines, the cap of a brain. Nothing written." % BRAIN_CAP)
     return plan
 
 
@@ -4909,11 +4919,12 @@ def disk_export(root, cfg, out_dir, opts, yes):
         for l in scrub(text, counts, keep=BRAIN_LINE.match, personal=personal).split("\n"):
             if not BRAIN_LINE.match(l):
                 continue
-            if size + len(l.encode("utf-8")) + 1 > BRAIN_CAP - 600:
+            # The heading and a section title per annex take lines too: keep room for them under the cap.
+            if size + 1 > BRAIN_CAP - 30:
                 over += 1
                 continue
             took.append(l)
-            size += len(l.encode("utf-8")) + 1
+            size += 1
         if took:
             lines += (["", "## %s" % stem, ""] if stem else []) + took
     if lines:
@@ -4979,7 +4990,7 @@ def disk_export(root, cfg, out_dir, opts, yes):
     done = [counted_as(counts[k], one, many) for k, one, many in said if counts[k]]
     print("Scrubbed: %s." % ("; ".join(done) if done else "nothing to scrub"))
     if over:
-        print("Over the brain cap: %s left out (a disk's brain is %d bytes at most)."
+        print("Over the brain cap: %s left out (a disk's brain is %d lines at most)."
               % (counted_as(over, "dated line", "dated lines"), BRAIN_CAP))
     if not yes:
         again = ["disk", "export", out_dir, "--id", ident, "--name", name] + (["--type", kind] if opts.get("--type") else [])
