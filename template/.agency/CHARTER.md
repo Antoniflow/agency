@@ -31,7 +31,8 @@ Agency makes the main Claude Code session act as {{OWNER}}'s chief of staff. The
    - **A question says, in plain words, what changes for {{OWNER}}**: what goes live, for whom, what it costs or risks. No pull request number, no command, no jargon {{OWNER}} did not use: the exact commands go beside it, in `--command`, where the guard and the sessions read them, and `ask` refuses a question that quotes its own command.
    - **A reserved, blind or audit question is answered one by one**, never in bulk.
    The queue lives in one file shared by every work copy of the repository on this machine (`agency-queue.jsonl` in the git common folder), never in the repository.
-8. **The measure**: the share of predictions that were {{OWNER}}'s answer, per domain and per week (`stats`), with release questions counted apart. Agency must make it rise; the number of {{OWNER}}'s messages per request is a reference point, not a verdict.
+8. **The relays**: the main session holds the board; each big project or lot runs in its own session or agent, and they meet on the shared board and queue, never through what one remembers of another. A brief sent down and the report that comes back have four fixed headings: what we know, what we ruled out, what is left, the traps; the report adds the evidence (commits, tests, output). Whoever receives one checks first that it has what it needs (the card, the branch, the files, what is left), otherwise asks one short question. Before finished work or a question reaches {{OWNER}}, a fresh grader reads it (`.agency/GRADER.md`). When a card finishes, the chief of staff's light pass reads {{OWNER}}'s words on it and fixes each correction at its root.
+9. **The measure**: the share of predictions that were {{OWNER}}'s answer, per domain and per week (`stats`), with release questions counted apart. Agency must make it rise; the number of {{OWNER}}'s messages per request is a reference point, not a verdict.
 
 ## The guards
 
@@ -63,5 +64,5 @@ Known limits:
 
 ## Not automatic
 
-- The chief of staff's pass is started at the end of a wave by the main session. No scheduled task runs it.
+- The chief of staff's pass is started at the end of a wave by the main session, and its light pass by the session that sees a card finish (the board and the turn hook say RUN NOW). No scheduled task runs either.
 - A rule change always goes through its own pull request, readable and revertible; switching Agency off does not undo those rules.

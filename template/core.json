@@ -2,6 +2,6 @@
   "lock": ".agency/core.lock",
   "marker": ".agency/agency.py",
   "tokens": {"{{OWNER}}": "owner", "{{TODAY}}": "date"},
-  "core": [".agency/agency.py", ".agency/CHARTER.md", ".claude/agents/chief-of-staff.md"],
+  "core": [".agency/agency.py", ".agency/CHARTER.md", ".agency/GRADER.md", ".claude/agents/chief-of-staff.md"],
   "extra": {".agency/agency.py": "agency.py"}
 }
