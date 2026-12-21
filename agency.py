@@ -33,6 +33,7 @@ Setup
 The decision queue (everything that waits for the owner, in one place)
   ask <domain> "<question>" --predict "<answer>" [--choice "<other>"]... [--evidence <https or path>] [--blocking]
       [--command "<exact release command>"]... [--until HH:MM]   production only: the yes lets these commands run
+      [--reviewed "<pass|fail>, round <n>"]              a fresh grader read it first (.agency/GRADER.md); kept, never required
   decide <domain> "<question>" --decision "<what was done>" --undo "<how to undo it>"   only in an earned domain
   answer <id> "<the owner's words>" --via review|chat
   undo <id> --via review|chat                            the owner undoes a decision taken alone
@@ -51,8 +52,12 @@ Big projects (the panel's In progress tab; a small task is never written here)
   project point <id> "<one more thing not to forget>"
   project done <id>                                      refused while a step of the project or its lots remains
   project list [--json]
+  project passes [--quiet]                               finished cards that owe the chief of staff's light pass
+  project transcript <id>                                what the owner typed in the sessions that worked on the card
+  project pass <id> start|done|skip ["<reason>"]         start takes the lock: one light pass at a time
     kinds: build, review, merge, check, test, ship, other, point; a leading + means done at the same time as the
-    step before. --in makes a lot of a project; --shared gives it the steps paid once for all its lots.
+    step before. --in makes a lot of a project; --shared gives it the steps paid once for all its lots. A finished card
+    owes the chief of staff's light pass: done and the turn hook print RUN NOW until it is done or skipped.
 
 Learning
   domains [--json]                                       streak per domain, earned or not, reserved or not
@@ -127,6 +132,7 @@ ANNEX_DIR = DIR + "/brain"
 PREDICTIONS = DIR + "/predictions.md"
 SCORES = DIR + "/scores.md"
 REPORTS = DIR + "/reports.md"
+GRADER = DIR + "/GRADER.md"
 CHARTER = DIR + "/CHARTER.md"
 SELF = DIR + "/agency.py"
 CHIEF = "chief-of-staff"
@@ -704,6 +710,8 @@ def fold(evts, cfg):
                 "undo_how": str(e.get("undo", "")), "auto": "", "permitted": False, "seq": 0,
                 "commands": [str(c) for c in e.get("commands", []) if isinstance(c, str)][:MAX_COMMANDS],
                 "until": int(e.get("until", 0) or 0), "used": [], "revoked": False,
+                "reviewed": str(e.get("reviewed", "")), "reviewedVerdict": str(e.get("reviewedVerdict", "")),
+                "reviewedRound": int(e.get("reviewedRound", 0) or 0),
             }
             continue
         x = by.get(i)
@@ -906,8 +914,23 @@ def check_commands(commands, until, domain, question):
     return out, (until_time(until) if until else 0)
 
 
+# A fresh grader's reading before the owner (.agency/GRADER.md): "pass, round 1", "fail, round 2". Kept, never required:
+# a question asked without it gets a reminder, except a release question (production), which the grader never reads.
+REVIEWED = re.compile(r"^\s*(pass|fail)\b\W*(?:round\s*)?(\d)?")
+NO_REMINDER = ("production",)
+
+
+def reviewed_of(reviewed, cfg):
+    """(the words kept, the verdict, the round); a form the tool cannot read keeps its words, verdict and round empty."""
+    if not reviewed:
+        return "", "", 0
+    reviewed = clean(reviewed, "the review", MAX_PREDICT, cfg)
+    m = REVIEWED.match(flat(reviewed))
+    return reviewed, (m.group(1) if m else ""), int(m.group(2) or 0) if m else 0
+
+
 def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocking, session, quiet=False,
-          commands=(), until=""):
+          commands=(), until="", reviewed=""):
     domain = check_domain(domain, cfg)
     question = clean(question, "the question", MAX_QUESTION, cfg)
     commands, until = check_commands(list(commands), until, domain, question)
@@ -932,6 +955,7 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
     if len({flat(c) for c in choices + [predict]}) != len(choices) + 1:
         raise Refused("Refused: two proposed answers say the same thing. Nothing written.")
     evidence, session = check_evidence(evidence), check_session(session)
+    reviewed, r_verdict, r_round = reviewed_of(reviewed, cfg)
     with Lock(qpath):
         evts = events(qpath, QID)
         for x in fold(evts, cfg).values():
@@ -945,6 +969,8 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
         evt.update(choices=choices, blocking=bool(blocking), blind=blind)
         if commands:
             evt.update(commands=commands, until=until)
+        if reviewed:
+            evt.update(reviewed=reviewed, reviewedVerdict=r_verdict, reviewedRound=r_round)
         append(qpath, evt)
     if not quiet:
         print(evt["id"])
@@ -954,6 +980,11 @@ def q_ask(root, cfg, qpath, domain, question, predict, choices, evidence, blocki
                 "this command run" if len(commands) == 1 else "these %d commands run" % len(commands),
                 "until %s" % time.strftime("%H:%M", time.localtime(until)) if until else
                 "within %d minutes of the yes" % PERMIT_MINUTES))
+        if reviewed and not r_round:
+            print("Review kept as written: its round was not read (form: --reviewed \"pass, round 1\").")
+        if not reviewed and domain not in NO_REMINDER:
+            print("Reminder: have a fresh grader read the question first (%s), then ask with --reviewed "
+                  "\"<pass|fail>, round <n>\". Asked anyway." % GRADER)
     return evt["id"]
 
 
@@ -1354,6 +1385,9 @@ def cmd_stats(root, cfg, as_json):
     for k, label in (("blind", "asked blind"), ("shown", "prediction shown")):
         if b[k]["n"]:
             print("  %-17s %5.1f %%  n=%d" % (label, 100 * b[k]["accuracy"], b[k]["n"]))
+    if b["reviewed"]["n"]:
+        print("read by a fresh grader first: %d right of %d; not read: %d right of %d"
+              % (b["reviewed"]["right"], b["reviewed"]["n"], b["unreviewed"]["right"], b["unreviewed"]["n"]))
     if b["audit"]["n"]:
         print("audits (decisions taken alone, sampled at random): %d right of %d" % (b["audit"]["right"], b["audit"]["n"]))
     for w in b["weeks"]:
@@ -1369,7 +1403,8 @@ def baselines(root, cfg):
     being the anchoring. audit: decisions taken alone that went to the owner at random. weeks: questions and decisions per ISO
     week, the load on the owner."""
     by = queue_of(root, cfg)
-    acc = {"choice": [0, 0, 0.0], "blind": [0, 0], "shown": [0, 0], "audit": [0, 0]}
+    acc = {"choice": [0, 0, 0.0], "blind": [0, 0], "shown": [0, 0], "audit": [0, 0], "reviewed": [0, 0],
+           "unreviewed": [0, 0]}
     weeks, said = {}, {}
     for x in by.values():
         if x["date"]:
@@ -1387,6 +1422,9 @@ def baselines(root, cfg):
         acc["choice"][1] += 1
         acc["choice"][2] += 1.0 / (1 + len(x["choices"]))
         said.setdefault(x["domain"], []).append(flat(x["answer"]))
+        g = acc["reviewed" if x["reviewed"] else "unreviewed"]
+        g[0] += hit
+        g[1] += 1
         if x["domain"] in cfg["reserved"]:
             continue
         k = "blind" if x["blind"] else "shown"
@@ -1807,11 +1845,15 @@ def brief(root, session=""):
     annexes = sorted(glob.glob(os.path.join(root, ANNEX_DIR, "*.md")))
     steps = [
         "Before you ask %s a question or show them a screen, a text or a plan: re-read their brain below and fix first "
-        "what they would refuse.%s" % (o, " A domain annex (list at the end) is read once per session, the first time the "
-                                         "work touches that domain, not before every question." if annexes else ""),
+        "what they would refuse.%s Before you show them finished work or ask a question outside production, a fresh "
+        "grader (a new agent, never the session that did the work) reads it with %s and answers pass or fail; on a "
+        "fail, fix it and have a new grader read it, two rounds at most. Not for a small task, a merge or a release."
+        % (o, " A domain annex (list at the end) is read once per session, the first time the work touches that "
+              "domain, not before every question." if annexes else "", GRADER),
         "A question for %s goes through the decision queue: %s ask <domain> \"<the question, one sentence>\" --predict "
         "\"<the answer you predict>\" [--choice \"<another answer>\"] [--evidence \"<https link or file path>\"]%s. "
-        "The predicted answer is your prediction of their answer; the tool records it. A merge or a release is always "
+        "The predicted answer is your prediction of their answer; the tool records it. A question the grader read "
+        "carries --reviewed \"<pass|fail>, round <n>\". A merge or a release is always "
         "asked in the reserved domain production.%s" % (o, run, sess, " A personal question (housing, taxes, papers, "
                                                        "family) is written neither in the queue nor in the repository."
                                                        if cfg["refuse_personal"] else ""),
@@ -1848,6 +1890,10 @@ def brief(root, session=""):
         "repository or folder, and a session that takes the work over writes the same card. A small task, or one that "
         "touches the same files as the change under way, stays in this session and is never written there."
         % (o, board, o, board, board),
+        "A brief sent to a session or a lot's agent, and the report that comes back, have four fixed headings: What "
+        "we know, What we ruled out, What is left, The traps (the report adds Evidence: commits, tests, output). On "
+        "receiving one, before starting, check you have what you need (the card, the branch, the files, what is left); "
+        "otherwise ask whoever sent it one short question.",
         "In every agent brief, one more line and nothing else: \"If you are blocked or unsure: %s room ask <you> <team> "
         "\\\"<question>\\\"; read 'Already written'; if the output says TO WAKE, the question is asked: keep working, the "
         "team will be woken without you and its answer reads with %s room read <thread>. If you have the Agent tool you "
@@ -1863,6 +1909,9 @@ def brief(root, session=""):
     if os.path.isfile(os.path.join(root, ".claude/agents/%s.md" % CHIEF)):
         last = last_report(root)
         due = not last or (date.fromisoformat(today()) - date.fromisoformat(last)).days > PASS_DAYS
+        steps.append("When a card finishes (project done, or the turn hook, prints RUN NOW), start the chief of staff's "
+                     "light pass on it at once, in the background, without asking: the agent %s, with the brief that "
+                     "line gives. It proposes its rule changes in a draft pull request that you read." % CHIEF)
         steps.append("At the end of a wave of changes, after the release, run the chief of staff's pass: the agent %s.%s"
                      % (CHIEF, (" Its last pass was on %s: it is due." % last if last else " No pass has run yet: it is "
                                 "due.") if due else ""))
@@ -1925,6 +1974,14 @@ def turn_note(root, session):
         if waiting:
             parts.append("Room: %d thread(s) waiting (%s). Run python3 %s room pending."
                          % (len(waiting), ", ".join(x["id"] for x in waiting[:5]), SELF))
+    # A finished card owes the chief of staff's light pass: said at every turn until it is done or skipped.
+    try:
+        ppath = os.path.join(common_dir(root), PROJECTS_FILE)
+        line = pass_line(root, projects_read(ppath), ppath, now()) if os.path.isfile(ppath) else ""
+    except Exception:
+        line = ""
+    if line:
+        parts.append(line)
     return "\n".join(parts)
 
 
@@ -2733,6 +2790,8 @@ MEASURES_KEPT = 20
 FINISHED_KEPT = 10
 FINISHED_SHOWN = 2 * 86400
 SILENT = 2 * 3600
+# A light pass that has not given its lock back after this long is dead: another may start.
+PASS_LOCK = 2 * 3600
 
 
 def projects_read(path):
@@ -2788,16 +2847,146 @@ def lots_of(d, p):
     return [x for x in d["projects"] if x.get("parent") == p["id"] and not x.get("finished")]
 
 
+def board_command(root):
+    """The board's commands with this repository's full path: they work from any folder or repository."""
+    return "python3 %s --root %s" % (shlex.quote(os.path.join(root, SELF)), shlex.quote(root))
+
+
+def finish_card(group, t):
+    """Every card of the group is finished; the project itself then owes the chief of staff's light pass."""
+    for x in group:
+        x["finished"] = t
+    group[0]["pass"] = "due"
+
+
+def passes_due(d):
+    """Finished cards whose light pass is not done, oldest first."""
+    return sorted((p for p in d["projects"] if p.get("finished") and p.get("pass") == "due" and not p.get("parent")),
+                  key=lambda p: p["finished"])
+
+
+def pass_lock(path, t):
+    """The light pass under way (its card, when it started), or None: none, or one started over two hours ago."""
+    try:
+        v = json.loads(read(path + ".pass") or "null")
+        if isinstance(v, dict) and 0 <= t - int(v["since"]) < PASS_LOCK:
+            return v
+    except (ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
+def pass_line(root, d, path, t):
+    """What to do about the light passes due, in one line, or "" when none is due."""
+    ids = [p["id"] for p in passes_due(d)]
+    if not ids:
+        return ""
+    v = pass_lock(path, t)
+    if v:
+        others = [i for i in ids if i != v.get("project")]
+        return ("LIGHT PASS RUNNING on %s for %d min%s. Nothing to start."
+                % (v.get("project", "?"), max(0, round((t - int(v["since"])) / 60)),
+                   ": it takes %s too before it ends" % ", ".join(others) if others else ""))
+    b, first = board_command(root), ids[0]
+    return ("RUN NOW: the chief of staff's light pass on %s%s, in the background, without asking: the agent %s, with "
+            "this brief. Light pass on %s: %s project pass %s start; %s project transcript %s; then follow the Light "
+            "pass section of .claude/agents/%s.md; at the end %s project pass %s done (or skip \"<reason>\"), and the "
+            "same for every card it still lists as due."
+            % (first, " (and also %s)" % ", ".join(ids[1:]) if ids[1:] else "", CHIEF, first, b, first, b, first,
+               CHIEF, b, first))
+
+
+def stamp_of(value):
+    try:
+        return calendar.timegm(time.strptime(str(value)[:19], "%Y-%m-%dT%H:%M:%S"))
+    except ValueError:
+        return 0
+
+
+def card_words(root, d, p, t):
+    """What the owner typed in the sessions that worked on a card: every session of this repository that ran a board
+    command naming the card or one of its lots, from the request that came just before the card opened until it
+    finished. A long session's other subjects come too: the pass keeps what is about the card. Never an agent's own
+    notes, a tool result or a message another session or a plugin sent."""
+    ids = [p["id"]] + [x["id"] for x in d["projects"] if x.get("parent") == p["id"]]
+    alt = "|".join(map(re.escape, ids))
+    named = re.compile(r"agency\.py\b.{0,400}?\bproject\s+[a-z]+\s+(%s)(?![a-z0-9-])" % alt)
+    opened = re.compile(r"agency\.py\b.{0,400}?\bproject\s+open\s+(%s)(?![a-z0-9-])" % alt)
+    start, end = p.get("created", 0), p.get("finished") or t
+    found, sessions = set(), 0
+    for folder in transcript_dirs(root):
+        for path in sorted(glob.glob(os.path.join(glob.escape(folder), "*.jsonl"))):
+            try:
+                with open(path, encoding="utf-8", errors="replace") as f:
+                    rows = [r for r in f if '"user"' in r or '"tool_use"' in r]
+            except OSError:
+                continue
+            if not any('"tool_use"' in r and named.search(r) for r in rows):
+                continue
+            sessions += 1
+            # The request that led to the card counts only in a session that opened it.
+            launched = any('"tool_use"' in r and opened.search(r) for r in rows)
+            has_origin = any('"origin"' in r for r in rows)
+            before, mine = None, []
+            for r in rows:
+                try:
+                    e = json.loads(r)
+                except ValueError:
+                    continue
+                if not isinstance(e, dict) or e.get("type") != "user":
+                    continue
+                text = human_text(e, has_origin)
+                when = stamp_of(e.get("timestamp", ""))
+                if not text or NOT_TYPED.match(text) or not when or when > end:
+                    continue
+                if when < start:
+                    before = (when, text)
+                else:
+                    mine.append((when, text))
+            found.update(([before] if before and launched else []) + mine)
+    return sorted(found), sessions
+
+
+def find_card(d, ident):
+    """A card by its id, open or finished; the most recent when the id was used twice."""
+    hits = [p for p in d["projects"] if p["id"] == ident]
+    if not hits:
+        raise Refused("Refused: no project '%s'." % ident)
+    return max(hits, key=lambda p: (not p.get("finished"), p.get("created", 0)))
+
+
 def project_cmd(root, cfg, args, opts):
     if not args:
-        raise Refused("Refused: project needs a command: open, step, point, done, list.")
+        raise Refused("Refused: project needs a command: open, step, point, done, list, passes, transcript, pass.")
     cmd, rest = args[0], args[1:]
-    need = {"open": 2, "step": 3, "point": 2, "done": 1, "list": 0}
+    need = {"open": 2, "step": 3, "point": 2, "done": 1, "list": 0, "passes": 0, "transcript": 1, "pass": 2}
     if cmd not in need:
         raise Refused("Refused: unknown project command '%s'." % cmd)
+    if cmd == "pass" and len(rest) == 3:
+        rest, reason = rest[:2], rest[2]
+    else:
+        reason = ""
     if len(rest) != need[cmd]:
         raise Refused("Refused: project %s takes %d argument(s), %d given." % (cmd, need[cmd], len(rest)))
     path = os.path.join(common_dir(root), PROJECTS_FILE)
+    if cmd == "passes":
+        # The turn hook's question: read only, no lock, silent with --quiet when nothing is due.
+        line = pass_line(root, projects_read(path), path, now()) if os.path.isfile(path) else ""
+        if line or not opts.get("--quiet"):
+            print(line or "No light pass due.")
+        return 0
+    if cmd == "transcript":
+        d = projects_read(path)
+        p = find_card(d, rest[0])
+        words, sessions = card_words(root, d, p, now())
+        if not words:
+            print("No words from %s found for %s (%d session(s) read)." % (cfg["owner"], p["id"], sessions))
+            return 0
+        print("%s's words on %s (%s): %d message(s), %d session(s)." % (cfg["owner"], p["id"], p["title"], len(words),
+                                                                       sessions))
+        for when, text in words:
+            print("- %s: %s" % (time.strftime("%m-%d %H:%M", time.localtime(when)), text))
+        return 0
     if cmd == "list":
         d = projects_read(path)
         if opts.get("--json"):
@@ -2812,6 +3001,7 @@ def project_cmd(root, cfg, args, opts):
                 for n, e in enumerate(x["steps"], 1):
                     print("    %d. [%s] %s (%s%s)" % (n, e["state"], e["title"], e["kind"], ", with the step before" if e["with"] else ""))
         return 0
+    closed = False
     with Lock(path):
         d = projects_read(path)
         t = now()
@@ -2848,6 +3038,8 @@ def project_cmd(root, cfg, args, opts):
             if parent:
                 up["updated"] = t
             said = "%s: open, %d step(s)%s." % (ident, len(steps), ", lot of %s" % parent if parent else "")
+        elif cmd == "pass":
+            return pass_cmd(root, cfg, d, path, rest[0], rest[1], reason, t)
         else:
             p = find_project(d, rest[0], open_only=cmd != "done")
         if cmd == "step":
@@ -2889,8 +3081,8 @@ def project_cmd(root, cfg, args, opts):
             group = [top] + lots_of(d, top)
             if not top.get("finished") and all(e["state"] == "done" for x in group for e in x["steps"]) and any(
                     e["kind"] == "ship" for x in group for e in x["steps"]):
-                for x in group:
-                    x["finished"] = t
+                finish_card(group, t)
+                closed = True
                 said += " Every step is done, the release included: %s is finished." % top["id"]
         elif cmd == "point":
             # Before the release when it is still to come: a thing not to forget is done before shipping.
@@ -2912,17 +3104,64 @@ def project_cmd(root, cfg, args, opts):
             left = [e["title"] for x in group for e in x["steps"] if e["state"] != "done"]
             if left:
                 raise Refused("Refused: steps remain: %s." % ", ".join(left))
-            for x in group:
-                x["finished"] = t
+            finish_card(group, t)
+            closed = True
             said = "%s: finished." % p["id"]
         p["updated"] = t
         if p.get("parent"):
             find_project(d, p["parent"], open_only=False)["updated"] = t
-        finished = sorted((x for x in d["projects"] if x.get("finished") and not x.get("parent")), key=lambda x: x["finished"])
+        # A card whose light pass is due is kept until the pass is done or skipped.
+        finished = sorted((x for x in d["projects"] if x.get("finished") and not x.get("parent") and x.get("pass") != "due"),
+                          key=lambda x: x["finished"])
         for old in finished[:-FINISHED_KEPT]:
             d["projects"] = [x for x in d["projects"] if x is not old and x.get("parent") != old["id"]]
         projects_write(path, d)
+        ran = pass_line(root, d, path, t) if closed else ""
     print(said)
+    if ran:
+        print(ran)
+    return 0
+
+
+def pass_cmd(root, cfg, d, path, ident, act, reason, t):
+    """start takes the lock: one light pass at a time. done and skip close this card's pass; the lock goes back when
+    nothing more is due, otherwise the same pass takes the next card. Called with the board locked."""
+    if act not in ("start", "done", "skip"):
+        raise Refused("Refused: project pass <id> start|done|skip \"<reason>\".")
+    due = [p for p in passes_due(d) if p["id"] == ident]
+    if not due:
+        hits = [p for p in d["projects"] if p["id"] == ident and not p.get("parent")]
+        state = hits[-1].get("pass") if hits else ""
+        raise Refused("Refused: no light pass due for '%s'%s." % (ident, " (pass %s)" % state if state else
+                                                                 " (open, or finished before light passes)" if hits else ""))
+    p, v, b = due[0], pass_lock(path, t), board_command(root)
+    if act == "start":
+        if v and v.get("project") != p["id"]:
+            raise Refused("Refused: a light pass runs on %s since %d min: let it take %s too, it sees it due before it "
+                          "ends." % (v["project"], round((t - int(v["since"])) / 60), p["id"]))
+        lock = {"project": p["id"], "since": int(v["since"]) if v else t}
+        projects_write(path + ".pass", lock)
+        print("Light pass started on %s. Due: %s." % (p["id"], ", ".join(x["id"] for x in passes_due(d))))
+        return 0
+    if act == "skip" and not reason:
+        raise Refused("Refused: project pass %s skip \"<reason>\": say why this pass has nothing to learn." % ident)
+    p["pass"], p["pass_at"] = ("done" if act == "done" else "skipped"), t
+    if reason:
+        p["pass_reason"] = check_text(reason, "the reason", cfg, "the projects")[:160]
+    projects_write(path, d)
+    left = [x["id"] for x in passes_due(d)]
+    word = "done" if act == "done" else "skipped"
+    if left:
+        if v:
+            projects_write(path + ".pass", {"project": left[0], "since": int(v["since"])})
+        print("Light pass %s: %s. Still due: %s: this same pass takes them (%s project transcript %s, then project "
+              "pass %s done)." % (word, p["id"], ", ".join(left), b, left[0], left[0]))
+    else:
+        try:
+            os.remove(path + ".pass")
+        except OSError:
+            pass
+        print("Light pass %s: %s. Nothing more due, lock given back." % (word, p["id"]))
     return 0
 
 
@@ -5852,7 +6091,8 @@ def main(argv):
         if cmd == "project":
             opts = {"--step": take_all(args, "--step"), "--in": take(args, "--in"), "--left": take(args, "--left"),
                     "--news": take(args, "--news"), "--shared": flag(args, "--shared"),
-                    "--no-ship": flag(args, "--no-ship"), "--json": flag(args, "--json")}
+                    "--no-ship": flag(args, "--no-ship"), "--json": flag(args, "--json"),
+                    "--quiet": flag(args, "--quiet")}
             return project_cmd(root, cfg, args, opts)
         if cmd == "bet":
             opts = {k: take(args, k) for k in ("--hypothesis", "--know", "--undo", "--signal")}
@@ -5899,6 +6139,7 @@ def main(argv):
         predict, decision, undo = take(args, "--predict"), take(args, "--decision"), take(args, "--undo", "")
         choices, evidence = take_all(args, "--choice"), take(args, "--evidence", "")
         commands, until = take_all(args, "--command"), take(args, "--until", "")
+        reviewed = take(args, "--reviewed", "")
         session, via, verdict = take(args, "--session", ""), take(args, "--via", ""), take(args, "--verdict", "")
         wait = take(args, "--wait", "0")
         blocking, as_json = flag(args, "--blocking"), flag(args, "--json")
@@ -5914,7 +6155,7 @@ def main(argv):
             raise Refused("Refused: --wait is a number of seconds.")
         if cmd == "ask":
             q_ask(root, cfg, qpath, args[0], args[1], predict, choices, evidence, blocking, session,
-                  commands=commands, until=until)
+                  commands=commands, until=until, reviewed=reviewed)
             return 0
         if cmd == "decide":
             return q_decide(root, cfg, qpath, args[0], args[1], decision, evidence, session, undo)

@@ -52,6 +52,8 @@ expect 0 "init again keeps the brain" term python3 "$HERE/agency.py" init .
 has "= .agency/brain.md (kept" "second init"
 expect 2 "an agent does not upgrade Agency over an installed copy" agent python3 "$HERE/agency.py" init .
 grep -q '"owner": "Mara"' .agency/config.json && ok || ko "owner written in config"
+grep -q "Mara's request word for word" .agency/GRADER.md && ! grep -q '{{OWNER}}' .agency/GRADER.md && ok || ko "init installs the grader's guide for the owner"
+grep -q "## The light pass" .claude/agents/chief-of-staff.md && ok || ko "the chief of staff carries the light pass"
 grep -q 'hook session-start' .claude/settings.json && ok || ko "session hook wired"
 grep -q 'hook guard' .claude/settings.json && ok || ko "guard hook wired"
 grep -q '"matcher": "startup|clear|compact"' .claude/settings.json && ok || ko "the brief is not sent again on a resumed session"
@@ -129,6 +131,15 @@ expect 2 "no US phone number in the queue" $A ask copy "Call (415) 555-0132 back
 expect 2 "no US phone number with dashes" $A ask copy "Call 415-555-0132 back?" --predict "No"
 expect 2 "no social security number" $A ask copy "Is 078-05-1120 on the form?" --predict "No"
 expect 0 "an invoice number is not a card" $A ask copy "Show invoice 2026-0001234 in the list?" --predict "Yes" --session s0
+has "Reminder: have a fresh grader read the question first" "a question outside production without --reviewed gets a reminder, not a refusal"
+expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
+expect 0 "a question read by a grader" $A ask copy "Show the price table above the fold?" --predict "Yes" --session s0 --reviewed "pass, round 2"
+case "$OUT" in *Reminder*) ko "a reviewed question gets no reminder: $OUT" ;; *) ok ;; esac
+RID="$(echo "$OUT" | head -1)"
+$A queue --json | python3 -c 'import json,sys; x=[i for i in json.load(sys.stdin)["items"] if i["id"]==sys.argv[1]][0]; assert (x["reviewed"], x["reviewedVerdict"], x["reviewedRound"])==("pass, round 2","pass",2), x' "$RID" && ok || ko "the review is kept on the question"
+expect 0 "withdraw it" $A withdraw "$RID"
+expect 0 "a review in an unread form is kept as written" $A ask copy "Show the price table below the fold?" --predict "Yes" --session s0 --reviewed "looked fine"
+has "its round was not read" "the unread form is said"
 expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
 expect 0 "a product code that looks like an IBAN is not one" $A ask copy "Show SKU AB12 CDEF GHIJ KLMN on the card?" --predict "Yes" --session s0
 expect 0 "withdraw it" $A withdraw "$(echo "$OUT" | head -1)"
@@ -138,6 +149,7 @@ expect 2 "a production question without its commands is refused" $A ask producti
 has "carries its exact commands" "the refusal says the commands go with it, so the owner is not asked twice"
 expect 0 "a release question in production" $A ask production "Put the onboarding live?" --predict "Yes" --command "gh pr merge 2 --squash" --session s1
 has "rank: reserved" "production is reserved"
+case "$OUT" in *Reminder*) ko "a release question gets no grader reminder: $OUT" ;; *) ok ;; esac
 
 # Wordings: what decide refuses under any domain, and ordinary product questions it lets through.
 python3 - "$HERE/tests/wordings.txt" <<'PY' && ok || ko "every wording in tests/wordings.txt is classified as written"
@@ -585,6 +597,9 @@ assert s["steps"][0]["end"]-s["steps"][0]["start"]==3000 and 0<s["estimate"]["ra
 # full path, so a session working in a separate code repository (or one that moved there) still writes the same card.
 OUT="$(echo '{}' | $A hook session-start)"
 has "The card follows whichever session does the work" "the brief says the card follows the session, not a folder"
+has "a fresh grader (a new agent, never the session that did the work) reads it with .agency/GRADER.md" "the brief has the grader read before the owner"
+has "four fixed headings: What we know, What we ruled out, What is left, The traps" "the brief fixes the relay headings"
+has "start the chief of staff's light pass on it at once, in the background, without asking" "the brief starts the light pass on a finished card"
 BOARD="$(python3 -c 'import re,sys; m=re.search(r"As it moves: (python3 .*?) project step", sys.argv[1]); print(m.group(1) if m else "")' "$OUT")"
 git init -q -b main "$TMP/code"
 (cd "$TMP/code" && eval "$BOARD project step billing-api 1 doing --news 'Endpoints built in the code repository'") >/dev/null 2>&1 && ok || ko "the brief's board command works from another repository: $BOARD"
@@ -592,8 +607,12 @@ $A project list --json | grep -q 'Endpoints built in the code repository' && ok 
 guard 0 "the board's full-path command" "$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]+" project step billing-api 1 doing"}}))' "$BOARD")"
 # signup finishes a minute ahead of the clock, so the newest-first order below never depends on the second it runs in.
 LATER=$(( $(date +%s) + 60 ))
-for n in 2 3 4; do AGENCY_NOW=$LATER $A project step signup $n done >/dev/null; done
+for n in 2 3; do AGENCY_NOW=$LATER $A project step signup $n done >/dev/null; done
+AGENCY_NOW=$LATER expect 0 "its release is done" $A project step signup 4 done
+has "RUN NOW: the chief of staff's light pass on signup" "a finished card says to start the light pass"
+has "project transcript signup" "the RUN NOW brief reads the card's words"
 expect 0 "done once every step is done" $A project done signup
+case "$OUT" in *"RUN NOW"*) ko "done on a card already finished starts nothing new: $OUT" ;; *) ok ;; esac
 expect 0 "done again says it is finished" $A project done signup
 has "already finished" "done on a finished project"
 # Every step done, the release included: the card finishes itself, even when no session says done.
@@ -601,8 +620,75 @@ expect 0 "a small project" $A project open faq "FAQ page" --step "build:Answers"
 for n in 1 2; do $A project step faq $n done >/dev/null; done
 expect 0 "its release is done" $A project step faq 3 done
 has "faq is finished" "the last step finishes the card"
+has "RUN NOW: the chief of staff's light pass on faq (and also signup)" "a card finished by its last step owes a pass too, oldest first"
 $A project list --json | python3 -c 'import json,sys; d=json.load(sys.stdin)["projects"]; assert "faq" not in [p["id"] for p in d["open"]] and "faq" in [p["id"] for p in d["finished"]], d' && ok || ko "the finished card leaves the open list"
 grep -q '"build": \[' "$(git rev-parse --git-common-dir)/agency-projects.json" && ok || ko "a measured build time is kept"
+
+# The light pass: every finished card owes one; one pass at a time; it reads the owner's words on the card.
+OUT="$(echo '{"session_id":"s1"}' | $A hook turn)"
+has "RUN NOW" "the turn hook repeats the light pass due"
+expect 0 "passes" $A project passes
+has "light pass on faq (and also signup)" "passes lists every card due"
+expect 2 "a card with no pass due" $A project pass billing start
+has "no light pass due" "the refusal says why"
+expect 0 "start takes the lock" $A project pass signup start
+expect 2 "one light pass at a time" $A project pass faq start
+has "runs on signup" "the refusal names the pass under way"
+expect 0 "passes while one runs" $A project passes
+has "LIGHT PASS RUNNING on signup" "nothing more to start while a pass runs"
+expect 2 "skip says why" $A project pass signup skip
+expect 0 "done" $A project pass signup done
+has "Still due: faq" "the same pass takes the next card"
+expect 0 "skip with its reason" $A project pass faq skip "Nothing said on this card"
+has "lock given back" "nothing more due"
+expect 0 "passes --quiet" $A project passes --quiet
+[ -z "$OUT" ] && ok || ko "passes --quiet says nothing when nothing is due: $OUT"
+OUT="$(echo '{"session_id":"s1"}' | $A hook turn)"
+case "$OUT" in *"RUN NOW"*) ko "the turn hook is quiet once the passes are done: $OUT" ;; *) ok ;; esac
+expect 2 "a pass is closed once" $A project pass faq done
+has "pass skipped" "the refusal says how it closed"
+# transcript: the sessions that ran a board command naming the card, from the request just before it opened to its end.
+WX="$TMP/words"; mkdir -p "$WX"
+python3 - "$WX" <<'PY'
+import json, os, sys, time
+d = sys.argv[1]
+def at(t): return time.strftime("%Y-%m-%dT%H:%M:%S.000Z", time.gmtime(t))
+def user(t, text, **k): return dict({"type": "user", "timestamp": at(t), "message": {"role": "user", "content": text}}, **k)
+def tool(t, cmd): return {"type": "assistant", "timestamp": at(t), "message": {"content": [{"type": "tool_use", "name": "Bash", "input": {"command": cmd}}]}}
+rows = {
+ "launcher.jsonl": [user(1795098000, "An older request about something else"),
+                    user(1795099000, "Build the words page, keep it short"),
+                    tool(1795099100, "python3 /x/.agency/agency.py --root /x project open words 'Words page' --step build:a --step check:b"),
+                    user(1795101000, "No, the title stays in one line"),
+                    user(1795101500, "Another Claude session sent a message: done"),
+                    user(1795101600, "Agent note", isSidechain=True),
+                    user(1795106000, "After the card, not its words")],
+ "worker.jsonl": [user(1795098500, "A request in a session that did not open the card"),
+                  tool(1795100000, "python3 .agency/agency.py project step words 1 done"),
+                  user(1795102000, "Keep the footer as it was")],
+ "other.jsonl": [user(1795101200, "Unrelated work in another session"),
+                 tool(1795101300, "python3 .agency/agency.py project step wordsmith 1 done")],
+}
+for name, rs in rows.items():
+    with open(os.path.join(d, name), "w") as f:
+        f.write("".join(json.dumps(r) + "\n" for r in rs))
+PY
+AGENCY_NOW=1795099200 $A project open words "Words page" --step "build:Page" --step "check:Links" --no-ship >/dev/null
+AGENCY_NOW=1795103000 $A project step words 1 done >/dev/null
+AGENCY_NOW=1795103000 $A project step words 2 done >/dev/null
+AGENCY_NOW=1795103600 expect 0 "done on a card with no release step" $A project done words
+has "light pass on words" "it owes a light pass too"
+AGENCY_TRANSCRIPTS="$WX" expect 0 "transcript" $A project transcript words
+has "Mara's words on words (Words page): 3 message(s), 2 session(s)." "the card's sessions only, the owner's words only"
+has "Build the words page, keep it short" "the request that opened the card comes"
+has "No, the title stays in one line" "a correction during the card comes"
+has "Keep the footer as it was" "a later session of the card is read too"
+for gone in "An older request" "did not open the card" "Another Claude session" "Agent note" "After the card" "Unrelated work"; do
+  case "$OUT" in *"$gone"*) ko "transcript leaves out '$gone': $OUT" ;; *) ok ;; esac
+done
+AGENCY_TRANSCRIPTS="$TMP/none" expect 0 "transcript with nothing to read" $A project transcript words
+has "No words from Mara found for words" "nothing found is said"
+expect 0 "its pass" $A project pass words skip "Test card"
 
 # Bets: written before they are tried.
 expect 2 "a bet says how we undo it" $A bet add short-briefs --hypothesis "Shorter briefs, fewer corrections" --know "first-try rate"
