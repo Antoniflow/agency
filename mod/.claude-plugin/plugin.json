@@ -1,7 +1,7 @@
 {
   "name": "agency",
   "version": "0.1.0",
-  "description": "Agency beside the chat: what is in progress, the questions to decide with the answer predicted, your teams, and what the system learns.",
+  "description": "Agency beside the chat: what is in progress, what comes later, the questions to decide with the answer predicted, your teams, and what the system learns.",
   "author": { "name": "Antoniflow" },
   "license": "MIT",
   "homepage": "https://github.com/Antoniflow/agency",

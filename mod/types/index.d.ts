@@ -1,6 +1,6 @@
 // The mod's contract: what it keeps in $.state, and the part of `agency.py pane state` it draws.
 
-export type Place = 'progress' | 'decide' | 'teams' | 'learning'
+export type Place = 'progress' | 'todo' | 'decide' | 'teams' | 'learning'
 
 export type Item = {
   id: string
@@ -30,6 +30,9 @@ export type Estimate = { ratio: number; rest: number; mood: string; news_at: num
 export type Lot = { id: string; title: string; news: string; steps: Step[]; estimate: Estimate }
 export type Project = Lot & { lots: Lot[] }
 
+export type Todo = { n: number; text: string; due: string; when: string; group: number; from: string }
+export type TodoList = { groups: string[]; open: Todo[]; closed: { n: number; text: string; done: boolean; at: number }[] }
+
 export type Member = { id: string; group: string; status: string; missions: number | null; last: string; description: string }
 export type Signal = { team: string; title: string; detail: string; safe: boolean; severity: number }
 export type Period = { requests: number; first_try_rate: number | null; per_request: number | null }
@@ -47,6 +50,8 @@ export type Snapshot = {
   settings: { since: string }
   queue: { open: Item[]; decisions: Item[]; pending: Item[]; latest: Item[] }
   projects: { open: Project[]; finished: { title: string; finished: number }[] }
+  // Absent from an agency.py installed before the To Do place: the pane then draws no such place.
+  todo?: TodoList
   team: Team
   results: Results
   domains: Domain[]

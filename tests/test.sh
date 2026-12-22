@@ -577,7 +577,9 @@ expect 2 "a step state is one of four" $A project step signup 1 started
 expect 2 "a step number exists" $A project step signup 9 done
 AGENCY_NOW=1795000000 expect 0 "a step starts" $A project step signup 1 doing --news "Form fields in place"
 AGENCY_NOW=1795003000 expect 0 "a step ends" $A project step signup 1 done
-expect 0 "a thing not to forget" $A project point signup "Check the error message"
+AGENCY_TODAY=2026-12-22 expect 0 "a thing for later" $A project point signup "Check the error message" --by 2026-12-24
+has "To do 1: added from signup, for Thu, Dec 24" "a point goes to the to-do list with its date"
+expect 2 "a point is no longer a step" $A project open pts "Points" --step "build:a" --step "point:b"
 expect 2 "done is refused while steps remain" $A project done signup
 has "Copy pass" "the refusal names what remains"
 expect 2 "done on a lot speaks of its project, and refuses while steps remain" $A project done billing-api
@@ -590,9 +592,10 @@ b=[p for p in d["open"] if p["id"]=="billing"][0]
 assert [s["title"] for s in b["steps"]]==["Merge everything","Full check","Real-user test","Ship"], b["steps"]
 assert b["lots"][0]["id"]=="billing-api" and b["steps"][2]["with"] is True
 s=[p for p in d["open"] if p["id"]=="signup"][0]
-assert [x["title"] for x in s["steps"]][-2:]==["Check the error message","Ship"], s["steps"]
+assert [x["title"] for x in s["steps"]][-2:]==["Copy pass","Ship"], s["steps"]
+assert [(x["n"],x["text"],x["from"]) for x in json.loads(sys.argv[1])["todo"]["open"]]==[(1,"Check the error message","New signup")]
 assert s["steps"][0]["end"]-s["steps"][0]["start"]==3000 and 0<s["estimate"]["ratio"]<0.95, s
-' "$OUT" && ok || ko "projects: shared end, lots, point before the release, estimate: $OUT"
+' "$OUT" && ok || ko "projects: shared end, lots, a point beside the card, estimate: $OUT"
 # A card follows the session doing the work, wherever its code is: the brief's board commands carry this repository's
 # full path, so a session working in a separate code repository (or one that moved there) still writes the same card.
 OUT="$(echo '{}' | $A hook session-start)"
@@ -610,8 +613,8 @@ $A project list --json | grep -q 'Endpoints built in the code repository' && ok 
 guard 0 "the board's full-path command" "$(python3 -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1]+" project step billing-api 1 doing"}}))' "$BOARD")"
 # signup finishes a minute ahead of the clock, so the newest-first order below never depends on the second it runs in.
 LATER=$(( $(date +%s) + 60 ))
-for n in 2 3; do AGENCY_NOW=$LATER $A project step signup $n done >/dev/null; done
-AGENCY_NOW=$LATER expect 0 "its release is done" $A project step signup 4 done
+AGENCY_NOW=$LATER $A project step signup 2 done >/dev/null
+AGENCY_NOW=$LATER expect 0 "its release is done, a thing for later still open" $A project step signup 3 done
 has "RUN NOW: the chief of staff's light pass on signup" "a finished card says to start the light pass"
 has "project transcript signup" "the RUN NOW brief reads the card's words"
 expect 0 "done once every step is done" $A project done signup
@@ -626,6 +629,58 @@ has "faq is finished" "the last step finishes the card"
 has "RUN NOW: the chief of staff's light pass on faq (and also signup)" "a card finished by its last step owes a pass too, oldest first"
 $A project list --json | python3 -c 'import json,sys; d=json.load(sys.stdin)["projects"]; assert "faq" not in [p["id"] for p in d["open"]] and "faq" in [p["id"] for p in d["finished"]], d' && ok || ko "the finished card leaves the open list"
 grep -q '"build": \[' "$(git rev-parse --git-common-dir)/agency-projects.json" && ok || ko "a measured build time is kept"
+
+# To do: what comes later. 2026-12-22 is a Tuesday; its week ends on Sunday the 27th.
+export AGENCY_TODAY=2026-12-22
+for x in "Overdue thing 2026-12-21" "Today thing 2026-12-22" "Sunday thing 2026-12-27" "Monday thing 2026-12-28"; do $A todo add "${x% *}" --by "${x##* }" >/dev/null; done
+expect 0 "a thing without a date" $A todo add "Someday thing"
+$A todo --json | python3 -c 'import json,sys; d=json.load(sys.stdin); g={x["text"]:x["group"] for x in d["open"]}; assert g=={"Overdue thing":0,"Today thing":1,"Check the error message":2,"Sunday thing":2,"Monday thing":3,"Someday thing":4}, g' && ok || ko "todo groups: overdue, today, this week to Sunday, later, no date"
+BOARD_FILE="$(git rev-parse --git-common-dir)/agency-projects.json"
+BEFORE="$(cat "$BOARD_FILE")"
+expect 2 "a day that does not exist" $A todo add "x" --by 2026-02-30
+expect 2 "a day badly written" $A todo date 2 24/12
+expect 2 "an unknown number, even beside a good one" $A todo done 2 99
+expect 2 "an unknown card" $A todo add "x" --card nothere
+expect 2 "no secret in a thing to do" $A todo add "Key sk-ant-abcdefghijklmnopqrstuvwxyz0123"
+expect 2 "a thing to do is short" $A todo add "$(printf 'word %.0s' $(seq 40))"
+[ "$BEFORE" = "$(cat "$BOARD_FILE")" ] && ok || ko "a refusal writes nothing"
+expect 0 "a new date" $A todo date 2 2027-01-04
+has "Mon, Jan 4 2027" "another year is said"
+expect 0 "done, several at once" $A todo done 2 3
+expect 0 "drop" $A todo drop 4
+expect 0 "restore" $A todo restore 3
+$A todo --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert [x["n"] for x in d["open"]]==[3,1,5,6] and {(x["n"],x["done"]) for x in d["closed"]}=={(2,True),(4,False)}, d' && ok || ko "done, dropped and restored things"
+AGENCY_NOW=$(( $(date +%s) + 31 * 86400 )) $A todo done 6 >/dev/null
+$A todo add "Next" >/dev/null
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert [x["n"] for x in d["todo"]]==[1,3,5,6,7], d["todo"]' "$BOARD_FILE" && ok || ko "closed things leave after 30 days, a number is never used twice"
+printf '%s' '{"action":"todo-done","n":7}' | $A pane write | grep -q '"ok": true' && ok || ko "the pane ticks a thing to do"
+export AGENCY_TODAY=2026-12-01
+
+# A card without a release finishes itself once its work is done and quiet; work that comes back reopens it.
+QX="$TMP/quiet"; git init -q -b main "$QX"; mkdir -p "$QX/.agency"; cp .agency/agency.py .agency/config.json "$QX/.agency/"
+Q="python3 $QX/.agency/agency.py --root $QX"
+AGENCY_NOW=1795000000 $Q project open notes "Notes" --step "build:a" --step "check:b" --no-ship >/dev/null
+for n in 1 2; do AGENCY_NOW=1795000000 $Q project step notes $n done >/dev/null; done
+state_at() { AGENCY_NOW="$1" $Q project list --json | python3 -c 'import json,sys; d=json.load(sys.stdin)["projects"]; print(",".join(p["id"] for p in d["open"])+"|"+",".join(p["id"] for p in d["finished"]))'; }
+[ "$(state_at 1795000599)" = "notes|" ] && ok || ko "a card just done stays, its session may add to it"
+[ "$(state_at 1795000600)" = "|notes" ] && ok || ko "ten quiet minutes finish a card without a release"
+AGENCY_NOW=1795000700 expect 0 "a quiet card owes its light pass" $Q project passes
+has "RUN NOW" "the light pass of a card that finished itself"
+AGENCY_NOW=1795000700 expect 0 "a step put back" $Q project step notes 2 doing
+[ "$(state_at 1795000700)" = "notes|" ] && ok || ko "a step put back reopens its card"
+AGENCY_NOW=1795000800 $Q project step notes 2 done >/dev/null; state_at 1795002000 >/dev/null
+AGENCY_NOW=1795002100 expect 0 "a new lot" $Q project open notes-2 "Second lot" --in notes --step "build:c"
+[ "$(state_at 1795002100)" = "notes|" ] && ok || ko "a new lot reopens its project"
+# Points written as steps by an earlier version move to the list, once, and release their card.
+python3 - "$QX/.git/agency-projects.json" <<'PY'
+import json, sys
+step = lambda t, k, s: {"title": t, "kind": k, "minutes": 1, "state": s, "with": False}
+json.dump({"projects": [{"id": "old", "title": "Old card", "parent": "", "created": 1, "updated": 1795000000, "finished": 0, "news": "",
+  "steps": [step("Build", "build", "done"), step("Look on Monday", "point", "todo"), step("Seen", "point", "done"), step("Ship", "ship", "done")]}],
+  "measures": {}}, open(sys.argv[1], "w"))
+PY
+[ "$(state_at 1795003000)" = "|old" ] && [ "$(state_at 1795003001)" = "|old" ] && ok || ko "an old point no longer holds its card"
+$Q todo --json | python3 -c 'import json,sys; d=json.load(sys.stdin); assert [(x["n"],x["text"],x["from"]) for x in d["open"]]==[(1,"Look on Monday","Old card")], d' && ok || ko "an old point moves to the list once"
 
 # The light pass: every finished card owes one; one pass at a time; it reads the owner's words on the card.
 OUT="$(echo '{"session_id":"s1"}' | $A hook turn)"

@@ -29,14 +29,14 @@
   </nav>
   <p class="kicker"><span class="ruban">Agency · The Mod</span></p>
   <h1>The Mod, Screen by Screen</h1>
-  <p class="sub"><span class="ruban">All thirteen screens of the Agency mod, in a pane beside your chat in Claude Code, each with what happens behind it, what it gives you, and the research behind it.</span></p>
+  <p class="sub"><span class="ruban">All fourteen screens of the Agency mod, in a pane beside your chat in Claude Code, each with what happens behind it, what it gives you, and the research behind it.</span></p>
 </div>
 </header>
 <main>
 <section id="tour" class="wide band" aria-labelledby="tour-h">
   <div class="col tour-intro" style="padding:0">
     <h2 id="tour-h" data-k="Tour" class="sr">The Mod, Screen by Screen</h2>
-    <p>Agency is a mod for Claude Code: a pane beside your chat, in your own Claude Code. It has four places: what is in progress, what waits for you, your teams, and what the system learns. Here they are in that order. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Each screen says what happens behind it and what it does for you, then the research it stands on.</p>
+    <p>Agency is a mod for Claude Code: a pane beside your chat, in your own Claude Code. It has five places: what is in progress, what comes later, what waits for you, your teams, and what the system learns. Here they are in that order. Mara is building Fernbill, an app that turns a freelancer's hours into invoices, alone with six agents. Each screen says what happens behind it and what it does for you, then the research it stands on.</p>
   </div>
 
   <!-- A. In progress -->
@@ -45,7 +45,7 @@
       <div class="shot" aria-label="Screen: the projects in progress">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
         <div class="head"><span class="ok">● On since Nov 24</span><span class="mut">fernbill · read 1 min ago</span></div>
-        <div class="tabs"><span class="on">In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span class="on">In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="card">
             <div class="md">Upgrade from Free to Pro</div>
@@ -91,12 +91,53 @@
     </div>
   </article>
 
+  <!-- To do -->
+  <article class="step">
+    <div class="side">
+      <div class="shot" aria-label="Screen: what comes later, by date">
+        <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span class="on">To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span>Learning</span></div>
+        <div class="body">
+          <div class="card">
+            <div class="sec">TODAY</div>
+            <div class="rowx"><div><div class="fn">Read the first replies to the invoice reminder</div><div class="cap">Wed, Dec 16 · Reminder before an invoice is due</div></div><span class="btn">Done</span></div>
+          </div>
+          <div class="card">
+            <div class="sec">THIS WEEK</div>
+            <div class="rowx"><div><div class="fn">Check that yearly renewals went through</div><div class="cap">Fri, Dec 18 · Upgrade from Free to Pro</div></div><span class="btn">Done</span></div>
+          </div>
+          <div class="card">
+            <div class="sec">LATER</div>
+            <div class="rowx"><div><div class="fn">Count how many people import a spreadsheet</div><div class="cap">Mon, Dec 28 · Import clients from a spreadsheet</div></div><span class="btn">Done</span></div>
+          </div>
+          <div class="card">
+            <div class="sec">NO DATE</div>
+            <div class="rowx"><div><div class="fn">Try the app on an old phone</div></div><span class="btn">Done</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="shotcap">Screen 2. To do.</p>
+    </div>
+    <div class="txt">
+      <p class="num">Screen 2 · What comes later</p>
+      <h3>This Week, Next Week, Nothing Forgotten</h3>
+      <dl>
+        <dt>What Happens</dt><dd>When a session leaves something for another day, it writes it here with its date. The project it came from can finish without waiting for it.</dd>
+        <dt>For You</dt><dd>In progress shows only what is moving, and one glance tells you what is coming. One click ticks a line off, and another brings it back.</dd>
+      </dl>
+      <details class="research">
+        <summary class="h">The Research Behind It</summary>
+        <p>Projecting what comes next is the third level of situation awareness <sup class="ref"><a href="references.html#r-endsley">[1]</a></sup>. It gets its own place, so the near future never blurs what is happening now.</p>
+      </details>
+    </div>
+  </article>
+
   <!-- B. To decide -->
   <article class="step">
     <div class="side">
       <div class="shot" aria-label="Screen: the queue of questions to decide">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span class="on">To decide <s>3</s></span><span>Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span class="on">To decide <s>3</s></span><span>Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="card">
             <div class="md err">3 questions are waiting, 1 session is blocked.</div>
@@ -128,10 +169,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 2. To decide.</p>
+      <p class="shotcap">Screen 3. To decide.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 2 · Every question is a bet</p>
+      <p class="num">Screen 3 · Every question is a bet</p>
       <h3>One Queue, and a Prediction on Every Question</h3>
       <dl>
         <dt>What Happens</dt><dd>An agent cannot file a question without its prediction. It keeps working, and a hook hands it your answer at its next turn. Your click scores the prediction.</dd>
@@ -159,7 +200,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: your agent teams">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="cap">Your agent teams. Read only: nothing here asks you anything.</div>
           <div class="btns"><span class="btn">Turn Agency off</span><span class="cap mut" style="font-size:13.5px">Applies to sessions opened next.</span></div>
@@ -180,10 +221,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 3. Teams, the roster.</p>
+      <p class="shotcap">Screen 4. Teams, the roster.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 3 · Your company of agents</p>
+      <p class="num">Screen 4 · Your company of agents</p>
       <h3>Who Works, and on What</h3>
       <dl>
         <dt>What Happens</dt><dd>The roster is read from your agent files and the counts from Claude Code's own session records, on your machine. Nothing is declared by hand.</dd>
@@ -201,7 +242,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the health of your teams">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="sub"><span>Team</span><span class="on">Health <s class="warn">3</s></span><span>Results</span><span>Settings</span></div>
           <div class="card">
@@ -224,10 +265,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 4. Teams, their health.</p>
+      <p class="shotcap">Screen 5. Teams, their health.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 4 · Teams get heavier</p>
+      <p class="num">Screen 5 · Teams get heavier</p>
       <h3>Health: What Slows Your Agents Down</h3>
       <dl>
         <dt>What Happens</dt><dd>Each signal carries a ready prompt: hand it to a session, which prepares the fix in a draft pull request. Archiving a log is safe; changing what a rule means is shown to you first.</dd>
@@ -245,7 +286,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the results of your teams">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="sub"><span>Team</span><span>Health <s class="warn">3</s></span><span class="on">Results</span><span>Settings</span></div>
           <div class="card">
@@ -264,10 +305,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 5. Teams, their results.</p>
+      <p class="shotcap">Screen 6. Teams, their results.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 5 · Quality first, cost next</p>
+      <p class="num">Screen 6 · Quality first, cost next</p>
       <h3>Results: What a Request Done Right Costs</h3>
       <dl>
         <dt>What Happens</dt><dd>Everything is computed from Claude Code's session records on your machine, at public API prices. Whether a request was done right the first time is decided by a keyword rule on the first words of your next message; no model reads them. The verdict reads quality first, then cost: a cheaper fortnight with fewer first-try successes does not read as progress.</dd>
@@ -285,7 +326,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the settings of your teams">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span class="on">Teams <s>3</s></span><span>Learning</span></div>
         <div class="body">
           <div class="sub"><span>Team</span><span>Health <s class="warn">3</s></span><span>Results</span><span class="on">Settings</span></div>
           <div class="sec mut">LEVEL OF AUTONOMY</div>
@@ -296,10 +337,10 @@
           <div class="card"><div class="cap">Last review: Dec 15</div><div class="cap">Written when the automatic upkeep runs.</div></div>
         </div>
       </div>
-      <p class="shotcap">Screen 6. Teams, the settings.</p>
+      <p class="shotcap">Screen 7. Teams, the settings.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 6 · You set the dial</p>
+      <p class="num">Screen 7 · You set the dial</p>
       <h3>Three Levels of Upkeep, and What None of Them May Do</h3>
       <dl>
         <dt>What Happens</dt><dd>Whatever the level, changing a rule, adding or removing an agent and merging stay with you.</dd>
@@ -317,7 +358,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: what the system learns, at a glance">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="cap">What the system learns from you. Read only: nothing here asks you anything.</div>
           <div class="sub"><span class="on">Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
@@ -341,10 +382,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 7. Learning, the overview.</p>
+      <p class="shotcap">Screen 8. Learning, the overview.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 7 · Earning a domain</p>
+      <p class="num">Screen 8 · Earning a domain</p>
       <h3>Five Right in a Row, and the Agent Stops Asking</h3>
       <dl>
         <dt>What Happens</dt><dd>Code reads your answers in the queue before an agent may decide alone: five right in a row from your own clicks or terminal, two of them asked without the prediction on screen. One wrong answer, one undo or one wrong audit sends the domain back to zero. Money, legal, pricing, releases and anything irreversible never unlock, whatever the streak.</dd>
@@ -390,7 +431,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: notes on behaviours">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span class="on">Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
           <div class="cap" style="font-size:13.5px;color:var(--muted)">11 facts noted, the last on Dec 12. A behaviour is scored, never an agent, always with its proof.</div>
@@ -413,10 +454,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 8. Learning, notes on behaviours.</p>
+      <p class="shotcap">Screen 9. Learning, notes on behaviours.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 8 · What the system learns</p>
+      <p class="num">Screen 9 · What the system learns</p>
       <h3>Repeated Feedback Changes the Rules</h3>
       <dl>
         <dt>What Happens</dt><dd>At each pass, the chief of staff scores every behaviour your reactions touched, from -3 to +3. At +4 over at least three facts on two days, the behaviour becomes a written rule shared with every team. At -4, its rule is rewritten at the source, never patched with an exception.</dd>
@@ -434,7 +475,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the room where agent teams ask each other">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span>Notes</span><span class="on">Room</span><span>Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
           <div class="card">
@@ -462,10 +503,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 9. Learning, the room.</p>
+      <p class="shotcap">Screen 10. Learning, the room.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 9 · The team helps itself</p>
+      <p class="num">Screen 10 · The team helps itself</p>
       <h3>The Room: Ask a Colleague Before You Ask the Founder</h3>
       <dl>
         <dt>What Happens</dt><dd>A blocked agent posts in the room. Agency first searches what is already written. Only if nothing answers is the right team woken, once; a woken team wakes nobody. A team that does not know hands it to the chief of staff, who answers with a source or brings it to you, with a prediction.</dd>
@@ -520,7 +561,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the bets">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span class="on">Bets</span><span>Report</span><span>Brain</span><span>Guardrails</span></div>
           <div class="card">
@@ -539,10 +580,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 10. Learning, the bets.</p>
+      <p class="shotcap">Screen 11. Learning, the bets.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 10 · A counterweight to habit</p>
+      <p class="num">Screen 11 · A counterweight to habit</p>
       <h3>Bets: Try What Nobody Asked For</h3>
       <dl>
         <dt>What Happens</dt><dd>A system that only reinforces what you approved drifts towards what it already does. An innovation agent proposes bets from real signals; the chief of staff keeps one or two.</dd>
@@ -560,7 +601,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the chief of staff's report">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span class="on">Report</span><span>Brain</span><span>Guardrails</span></div>
           <div class="card">
@@ -579,10 +620,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 11. Learning, the chief of staff's report.</p>
+      <p class="shotcap">Screen 12. Learning, the chief of staff's report.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 11 · One page after each wave of work ships</p>
+      <p class="num">Screen 12 · One page after each wave of work ships</p>
       <h3>The Chief of Staff's Pass</h3>
       <dl>
         <dt>What Happens</dt><dd>After a release, a dedicated agent reads your real feedback since the last pass: queue answers, your messages in the session transcripts, review comments and reverts. Every change it proposes lands in a draft pull request.</dd>
@@ -600,7 +641,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the brain">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span class="on">Brain</span><span>Guardrails</span></div>
           <div class="card">
@@ -624,10 +665,10 @@
           </div>
         </div>
       </div>
-      <p class="shotcap">Screen 12. Learning, the brain.</p>
+      <p class="shotcap">Screen 13. Learning, the brain.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 12 · How you decide, written down</p>
+      <p class="num">Screen 13 · How you decide, written down</p>
       <h3>The Brain: Your Rules, in Your Words</h3>
       <dl>
         <dt>What Happens</dt><dd>When a session starts, a hook hands it the core. A line older than 60 days comes marked "reconfirm", so the agent asks again instead of assuming. A <em>proof</em> line, a real measurement, beats a taste.</dd>
@@ -645,7 +686,7 @@
     <div class="side">
       <div class="shot" aria-label="Screen: the guardrails">
         <div class="bar"><i></i><i></i><i></i><b>Agency</b><em>3 to decide</em></div>
-        <div class="tabs"><span>In progress <s>2</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
+        <div class="tabs"><span>In progress <s>2</s></span><span>To do <s>4</s></span><span>To decide <s>3</s></span><span>Teams <s>3</s></span><span class="on">Learning</span></div>
         <div class="body">
           <div class="sub"><span>Overview</span><span>Notes</span><span>Room</span><span>Bets</span><span>Report</span><span>Brain</span><span class="on">Guardrails</span></div>
           <div class="card"><div class="rowx"><span class="md">AG-3 · Deciding alone is earned</span><span class="fn mut">1 domain earned</span></div><div class="fn mut">Five right predictions in a row per domain; never money, legal, pricing, releases or the irreversible.</div></div>
@@ -655,10 +696,10 @@
           <div class="card"><div class="rowx"><span class="md">AG-10 · A trial has an end</span><span class="fn mut">a rule, not automated</span></div><div class="fn mut">Three waves without progress on the measure, and the chief of staff proposes switching Agency off. You decide.</div></div>
         </div>
       </div>
-      <p class="shotcap">Screen 13. Learning, guardrails, five of twelve.</p>
+      <p class="shotcap">Screen 14. Learning, guardrails, five of twelve.</p>
     </div>
     <div class="txt">
-      <p class="num">Screen 13 · What it will never do</p>
+      <p class="num">Screen 14 · What it will never do</p>
       <h3>Guardrails, Each with Its Live State</h3>
       <dl>
         <dt>What Happens</dt><dd>Most rules are held by code: the reserved domains, the streak, the audits, the brain's cap, the refusal of secrets and personal data, and a guard that Claude Code runs before each action of your agents. The rest are held by visibility: everything is append-only text in git.</dd>
