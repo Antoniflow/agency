@@ -249,6 +249,8 @@ A lighter pass runs between waves. When a card on the board finishes, `project d
 
 Two habits keep work from coming back to the founder twice. Before finished work or a question outside `production` reaches them, a fresh agent grades it against the brain and the request with `.agency/GRADER.md`, two rounds at most; a question it read carries `--reviewed "pass, round 1"`, and `stats` compares how often reviewed and unreviewed questions were predicted right. And a brief sent to another session or agent, like the report that comes back, has four fixed headings (what we know, what we ruled out, what is left, the traps; the report adds its evidence), so a fact one session knew is not lost at the hand-over.
 
+Every session, and every team you create, also gets three working rules: check once, with more only where the risk is real; do what was asked and list the rest; weigh another agent's objection instead of obeying it, without ever working around the guard.
+
 ## A guard the agent does not run
 
 Anthropic's report on its own agent teams says: "Systems outside agents' control decide what agents can do" ([Wang, Favaro and Clark, 2026](https://www.anthropic.com/institute/scaling-agents)). Agency enforces its rules about answers and releases with a `PreToolUse` hook, which Claude Code runs before every Bash, Write, Edit and Agent call of the session and of its subagents, before its own permission check; an exit code of 2 blocks the call and hands the agent the reason ([hooks reference](https://code.claude.com/docs/en/hooks)). The guard refuses:
