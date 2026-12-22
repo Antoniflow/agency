@@ -97,7 +97,7 @@ In plain words: a **domain** is a kind of decision (copy, design, pricing). A **
 
 ## It Works, and Research Says Why
 
-- 72% of 133 predictions matched over the three weeks, and the share rose every week.
+- 72% of 133 predictions matched over the three weeks, release questions not counted.
 - 4.9% of simulated agents right only half the time earn a domain within 54 answers. Guessing does not unlock autonomy.
 
 Each part of Agency stands on research older than agents: active learning, mixed initiative interfaces, trust matched to demonstrated reliability, and the oldest warning in automation. The [Research page](https://agency-framework.vercel.app/research) takes it section by section; [docs/measurement.md](docs/measurement.md) gives the method and every count.
@@ -276,7 +276,7 @@ The guard matches what an agent types; it is not a sandbox. It runs with the fou
 - **blind against shown**: in the domains that can be earned, accuracy on blind questions next to accuracy when the prediction was on screen; the gap is how much the founder's agreement is anchored by the prediction;
 - **load**: questions to the founder and decisions taken alone, per ISO week.
 
-Over the three weeks measured so far, 72% of 133 predictions matched the founder's answer, release questions apart, and the share rose every week. [docs/measurement.md](docs/measurement.md) gives the method, every count, and what these counts cannot show.
+Over the three weeks measured so far, 72% of 133 predictions matched the founder's answer, release questions apart. [docs/measurement.md](docs/measurement.md) gives the method, every count, and what these counts cannot show.
 
 ## Limits
 
