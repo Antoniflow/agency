@@ -599,6 +599,9 @@ OUT="$(echo '{}' | $A hook session-start)"
 has "The card follows whichever session does the work" "the brief says the card follows the session, not a folder"
 has "a fresh grader (a new agent, never the session that did the work) reads it with .agency/GRADER.md" "the brief has the grader read before the owner"
 has "four fixed headings: What we know, What we ruled out, What is left, The traps" "the brief fixes the relay headings"
+has "run the tests for what you changed, then the full suite once at the end" "the brief caps the checking"
+has "list anything else worth doing at the end and leave it alone" "the brief keeps the work to what was asked"
+has "A refusal of the guard or of a permission is different: never work around it" "thinking for oneself never means passing the guard"
 has "start the chief of staff's light pass on it at once, in the background, without asking" "the brief starts the light pass on a finished card"
 BOARD="$(python3 -c 'import re,sys; m=re.search(r"As it moves: (python3 .*?) project step", sys.argv[1]); print(m.group(1) if m else "")' "$OUT")"
 git init -q -b main "$TMP/code"
@@ -743,6 +746,18 @@ lines = [user("Add a filter for unpaid invoices", "2026-11-28T09:00:00Z"), bot("
 open(os.path.join(d, "sess1.jsonl"), "w").write("\n".join(lines) + "\n")
 open(os.path.join(d, "sess1/subagents/agent-a.jsonl"), "w").write(bot("r9", "2026-11-28T09:04:00Z", "claude-opus-5-5", 0, 100000) + "\n")
 json.dump({"agentType": "design"}, open(os.path.join(d, "sess1/subagents/agent-a.meta.json"), "w"))
+PY
+# Each current model is counted at its own price, never at an older one's (pricing page read 2026-12-22).
+python3 - "$HERE" <<'PY' && ok || ko "a current model is counted at an older model's price"
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+from agency import price_of
+want = {"claude-opus-5-6": (4.0, 20.0, 0.20), "claude-opus-5-5": (4.0, 20.0, 0.20), "claude-opus-5": (5.0, 25.0, 0.50),
+        "claude-sonnet-5-6": (2.0, 10.0, 0.10), "claude-sonnet-5-5": (2.0, 10.0, 0.10), "claude-sonnet-5": (2.0, 10.0, 0.20),
+        "claude-fable-5-2": (8.0, 40.0, 0.20), "claude-haiku-5-5": (0.10, 0.50, 0.01)}
+bad = {m: price_of(m) for m, w in want.items() if price_of(m) != (w, True)}
+assert not bad, bad
 PY
 expect 2 "from an agent's shell the panel prints no link" agent $A panel --port 0 --no-open
 LOG="$TMP/panel.log"
@@ -1113,6 +1128,7 @@ expect 2 "north-star takes one sentence" $A north-star
 expect 0 "an agent creates a team the owner kept" agent $A team add design "Every screen, its layout and its illustrations"
 [ -f .claude/agents/design.md ] && [ -f .claude/skills/design/RULES.md ] && [ -f .claude/skills/design/LOG.md ] && ok || ko "team add writes the agent, its rules and its log"
 grep -q "Design team for Noa" .claude/agents/design.md && ok || ko "the new team names its owner"
+grep -q "Check once: run the tests.*never work around it" .claude/agents/design.md && ok || ko "a new team gets the working rules"
 expect 2 "team add never overwrites a team" $A team add design "Something else"
 grep -q "its layout" .claude/agents/design.md && ok || ko "a refused team add leaves the team as it was"
 expect 2 "team add refuses a bad id" $A team add "Design Team" "x"
