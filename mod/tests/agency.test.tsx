@@ -82,6 +82,11 @@ function snapshot() {
       ],
       finished: [],
     },
+    todo: {
+      groups: ['Overdue', 'Today', 'This week', 'Later', 'No date'],
+      open: [{ n: 2, text: 'Read the first replies', due: '2026-12-18', when: 'Fri, Dec 18', group: 2, from: 'New onboarding' }],
+      closed: [{ n: 1, text: 'Check the welcome e-mail', done: true, at: 1000 }],
+    },
     team: { members: [{ id: 'copy', group: 'Words', status: 'active', missions: null, last: '2026-12-15', description: '' }], signals: [], counted: false },
     results: { available: false },
     domains: [{ domain: 'copy', right: 3, judged: 4, streak: 3, earned: false, reserved: false, why: '' }],
@@ -105,6 +110,8 @@ type Fake = {
   common?: { stdout: string; exitCode: number }
   root?: string
   stored?: string[]
+  // An agency.py installed before the To Do place.
+  isOld?: boolean
   // The project's .agency/agency.py, and git's own agency.sha256 (absent: undefined). By default the copy init noted.
   file?: string
   noted?: string
@@ -156,7 +163,7 @@ function engine(on: On, fake: Fake) {
     if (argv[0] === 'git') return done(`${argv[2]}\n`)
     if (argv.includes('state')) {
       const root = argv[argv.indexOf('--root') + 1]
-      return done(JSON.stringify({ ...snapshot(), project: (root ?? '').split('/').pop() }))
+      return done(JSON.stringify({ ...snapshot(), ...(fake.isOld ? { todo: undefined } : {}), project: (root ?? '').split('/').pop() }))
     }
     if (argv.includes('write')) {
       const body = JSON.parse(e.init?.stdin ?? '{}') as Record<string, unknown>
@@ -175,7 +182,7 @@ async function opened($: Engine) {
   await $.command.run(RUN)
 }
 
-test('the pane reads Agency through agency.py and shows the four places, on every surface', async ($, on) => {
+test('the pane reads Agency through agency.py and shows the five places, on every surface', async ($, on) => {
   const fake: Fake = { writes: [], argv: [], installed: true }
   engine(on, fake)
   await opened($)
@@ -183,7 +190,7 @@ test('the pane reads Agency through agency.py and shows the four places, on ever
   expect(fake.argv.some(a => a[0] === 'python3' && a[2] === `${ROOT}/.agency/agency.py` && a.includes('pane') && a.includes('state'))).toBe(true)
   for (const surface of ['terminal', 'desktop'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    for (const name of ['In Progress', 'To Decide', 'Teams', 'Learning']) {
+    for (const name of ['In Progress', 'To Do', 'To Decide', 'Teams', 'Learning']) {
       expect(await ui.find({ type: 'Text', text: name })).toBeDefined()
     }
     expect(await ui.find({ type: 'Text', text: /4 questions are waiting/ })).toBeDefined()
@@ -228,6 +235,32 @@ test('an answer goes through agency.py pane write, as the browser panel writes i
   // Undo a decision taken alone.
   await ui.press({ key: 'undo-q5' })
   expect(fake.writes.at(-1)).toEqual({ action: 'undo', id: 'q5' })
+  await ui.unmount()
+})
+
+test('To Do shows what comes later by date, and its buttons go through agency.py', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  await ui.press({ key: 'place-todo' })
+  expect(await ui.find({ type: 'Text', text: 'This week' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'Overdue' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'Fri, Dec 18 · New onboarding' })).toBeDefined()
+  await ui.press({ key: 'todo-done-2' })
+  await ui.press({ key: 'todo-drop-2' })
+  await ui.press({ key: 'todo-restore-1' })
+  expect(fake.writes).toEqual([{ action: 'todo-done', n: 2 }, { action: 'todo-drop', n: 2 }, { action: 'todo-restore', n: 1 }])
+  await ui.unmount()
+})
+
+test('an agency.py from before To Do: the other places stay, without it', async ($, on) => {
+  const fake: Fake = { writes: [], argv: [], installed: true, isOld: true }
+  engine(on, fake)
+  await opened($)
+  const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })
+  expect(await ui.find({ key: 'place-todo' })).toBeUndefined()
+  expect(await ui.find({ key: 'place-progress' })).toBeDefined()
   await ui.unmount()
 })
 

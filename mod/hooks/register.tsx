@@ -14,8 +14,8 @@ const EMPTY_VIEW: View = { root: '', installed: null, refused: '', snap: null, e
 const NO_MOMENT: Moment = { busy: false, other: '', confirm: '', said: '', isError: false }
 
 // The same atoms are named wherever they are written: the engine's scan reads a state key only where it is spelled.
-const placeA = atom({ plugin: 'agency', key: 'place' } as const, 'decide' as Place, { shape: 'place-1' })
-const viewA = atom({ plugin: 'agency', key: 'view' } as const, EMPTY_VIEW, { shape: 'view-2' })
+const placeA = atom({ plugin: 'agency', key: 'place' } as const, 'decide' as Place, { shape: 'place-2' })
+const viewA = atom({ plugin: 'agency', key: 'view' } as const, EMPTY_VIEW, { shape: 'view-3' })
 const measureA = atom({ plugin: 'agency', key: 'measure' } as const, null as Measure | null, { shape: 'measure-1' })
 const momentA = atom({ plugin: 'agency', key: 'moment' } as const, NO_MOMENT, { shape: 'moment-1' })
 
@@ -225,7 +225,7 @@ async function show($: EngineInterface) {
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    await $.command.register({ name: 'agency', description: 'Open Agency beside the chat: in progress, to decide, teams, learning' })
+    await $.command.register({ name: 'agency', description: 'Open Agency beside the chat: in progress, to do, to decide, teams, learning' })
     const v = await locate($)
     if (v.installed) {
       void $.ui.open({ id: PANE, title })
@@ -250,6 +250,7 @@ export const register: Register = on => {
       answer: (id, text, confirm) => void click($, confirm ? { action: 'answer', id, text, confirm: true } : { action: 'answer', id, text }),
       acceptAll: ids => void click($, { action: 'accept-all', ids }),
       undo: id => void click($, { action: 'undo', id }),
+      todo: (what, n) => void click($, { action: `todo-${what}`, n }),
       turn: isOn => void click($, { action: 'switch', on: isOn }),
       other: id => void update($, momentA, m => ({ ...m, other: m.other === id ? '' : id, confirm: '' })),
       confirm: id => void update($, momentA, m => ({ ...m, confirm: id, other: '' })),

@@ -2,7 +2,7 @@ import type { ElementConstructor } from 'claude-code'
 
 import type { Item, Measure, Moment, Place, Project, Snapshot, Step, Team, View } from '../types'
 
-// The four places of the browser panel, drawn with Claude Code's own elements. Ink on a flat ground, square frames,
+// The five places of the browser panel, drawn with Claude Code's own elements. Ink on a flat ground, square frames,
 // labels in the machine voice (monospace, Title Case), colour only as a mark: right, wrong, blocking.
 
 type C = ElementConstructor<any>
@@ -14,6 +14,7 @@ export type Actions = {
   answer: (id: string, text: string, confirm?: boolean) => void
   acceptAll: (ids: string[]) => void
   undo: (id: string) => void
+  todo: (what: 'done' | 'drop' | 'restore', n: number) => void
   turn: (isOn: boolean) => void
   other: (id: string) => void
   confirm: (id: string) => void
@@ -31,6 +32,7 @@ export type Frame = {
 
 const PLACES: [Place, string][] = [
   ['progress', 'In Progress'],
+  ['todo', 'To Do'],
   ['decide', 'To Decide'],
   ['teams', 'Teams'],
   ['learning', 'Learning'],
@@ -129,13 +131,14 @@ function places(f: Frame, s: Snapshot) {
   const { Box, Text, Button } = f.T
   const count: Record<Place, number> = {
     progress: s.projects.open.length,
+    todo: s.todo?.open.length ?? 0,
     decide: s.queue.open.length,
     teams: (f.measure?.team ?? s.team).signals.length,
     learning: 0,
   }
   return (
     <Box flexDirection="row" flexWrap="wrap" columnGap="md" rowGap="xs">
-      {PLACES.map(([p, name]) => {
+      {PLACES.filter(([p]) => p !== 'todo' || s.todo).map(([p, name]) => {
         const isOn = f.place === p
         return (
           <Button key={`place-${p}`} plain onPress={() => f.act.go(p)}>
@@ -213,7 +216,7 @@ function progress(f: Frame, s: Snapshot) {
         news ? <Text size="footnote">{news.news}</Text> : false,
         ...(p.lots.length
           ? [
-              ...p.lots.map(l => (
+              ...p.lots.filter(l => l.estimate.mood !== 'ready').map(l => (
                 <Box key={`lot-${p.id}-${l.id}`} flexDirection="column" gap="xs">
                   <Text size="footnote" weight="medium">
                     {l.title}
@@ -222,6 +225,9 @@ function progress(f: Frame, s: Snapshot) {
                   {steps(f, l.steps, `steps-${p.id}-${l.id}`)}
                 </Box>
               )),
+              ...(p.lots.some(l => l.estimate.mood === 'ready')
+                ? [label(f, 'Ready, Leave Together'), ...p.lots.filter(l => l.estimate.mood === 'ready').map(l => small(f, `✓ ${l.title}`, 'success'))]
+                : []),
               label(f, 'Then Once For All'),
               steps(f, p.steps, `steps-${p.id}`),
             ]
@@ -239,6 +245,54 @@ function progress(f: Frame, s: Snapshot) {
             {x.title}
             <Text color="success">{` · finished ${ago(s.now, x.finished)}`}</Text>
           </Text>
+        )),
+      ]),
+    )
+  }
+  return cards
+}
+
+// ---------------------------------------------------------------- To do
+
+// What comes later, by due date: never on a card, which shows only what runs.
+function todo(f: Frame, s: Snapshot) {
+  const { Box, Text, Button } = f.T
+  const T = s.todo ?? { groups: [], open: [], closed: [] }
+  const act = (what: 'done' | 'drop' | 'restore', n: number) => () => !f.moment.busy && f.act.todo(what, n)
+  const cards: unknown[] = []
+  if (T.open.length === 0) {
+    cards.push(card(f, [<Text size="body">Nothing to do later.</Text>, small(f, 'What a session keeps for another day lands here, with its date. It never holds a project open.')]))
+  }
+  T.groups.forEach((title, g) => {
+    const rows = T.open.filter(x => x.group === g)
+    if (rows.length === 0) return
+    cards.push(
+      card(f, [
+        label(f, title),
+        ...rows.map(x => (
+          <Box key={`todo-${x.n}`} flexDirection="row" justifyContent="space-between" gap="sm" alignItems="flex-start">
+            <Box flexDirection="column" flexShrink={1}>
+              <Text size="footnote">{x.text}</Text>
+              {x.when || x.from ? small(f, [x.when, x.from].filter(Boolean).join(' · ')) : false}
+            </Box>
+            <Box flexDirection="row" alignItems="center" gap="sm" flexShrink={0}>
+              <Button key={`todo-done-${x.n}`} label="Done" onPress={act('done', x.n)} />
+              <Button key={`todo-drop-${x.n}`} plain label="Drop" onPress={act('drop', x.n)} />
+            </Box>
+          </Box>
+        )),
+      ]),
+    )
+  })
+  if (T.closed.length) {
+    cards.push(
+      card(f, [
+        label(f, 'Closed Recently'),
+        ...T.closed.map(x => (
+          <Box key={`todo-closed-${x.n}`} flexDirection="row" justifyContent="space-between" gap="sm" alignItems="flex-start">
+            {small(f, `${x.done ? '✓' : '✕'} ${x.text} · ${ago(s.now, x.at)}`)}
+            <Button key={`todo-restore-${x.n}`} plain label="Restore" onPress={act('restore', x.n)} />
+          </Box>
         )),
       ]),
     )
@@ -583,7 +637,7 @@ export function pane(f: Frame) {
     ]
   } else if (!s) body = [<Progress label="Reading Agency" />]
   else {
-    const view = { progress, decide, teams, learning }[f.place]
+    const view = { progress, todo, decide, teams, learning }[f.place]
     body = [places(f, s), ...(s.enabled || f.place === 'teams' || f.place === 'learning' ? [] : [modeRow(f, s)]), ...view(f, s)]
   }
   return (

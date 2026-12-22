@@ -49,15 +49,23 @@ The decision queue (everything that waits for the owner, in one place)
 Big projects (the panel's In progress tab; a small task is never written here)
   project open <id> "<title>" --step "<kind>:<title>"... [--in <project>] [--shared] [--no-ship]
   project step <id> <n> todo|doing|waiting|done [--left <minutes>] [--news "<one sentence>"]
-  project point <id> "<one more thing not to forget>"
+  project point <id> "<what>" [--by YYYY-MM-DD]          for later: it goes to the To do tab and never holds the card
   project done <id>                                      refused while a step of the project or its lots remains
   project list [--json]
   project passes [--quiet]                               finished cards that owe the chief of staff's light pass
   project transcript <id>                                what the owner typed in the sessions that worked on the card
   project pass <id> start|done|skip ["<reason>"]         start takes the lock: one light pass at a time
-    kinds: build, review, merge, check, test, ship, other, point; a leading + means done at the same time as the
+    kinds: build, review, merge, check, test, ship, other; a leading + means done at the same time as the
     step before. --in makes a lot of a project; --shared gives it the steps paid once for all its lots. A finished card
-    owes the chief of staff's light pass: done and the turn hook print RUN NOW until it is done or skipped.
+    owes the chief of staff's light pass: done and the turn hook print RUN NOW until it is done or skipped. A card
+    whose steps are all done finishes itself: at once when it has a release, else after ten minutes without news.
+    A step put back to todo, doing or waiting, or a new lot, reopens a finished card.
+
+What comes later (the panel's To do tab: a reminder, a check on a date; a question for the owner stays in the queue)
+  todo [--json]                                          the list: overdue, today, this week, later, no date
+  todo add "<what>" [--by YYYY-MM-DD] [--card <project>]
+  todo date <n> YYYY-MM-DD|none
+  todo done|drop|restore <n>...
 
 Learning
   domains [--json]                                       streak per domain, earned or not, reserved or not
@@ -1886,11 +1894,14 @@ def brief(root, session=""):
         "team's file in .claude/agents/), never a general agent for work that has a team. If a session cannot be "
         "opened, do not fall back silently to agents inside this session: propose one card per session and say so to "
         "%s in one line. As it moves: %s project step <id> <n> doing|waiting|done [--news \"<one sentence>\"], and "
-        "%s project done <id> at the end. The card follows whichever session does the work, wherever its code and "
+        "%s project done <id> at the end. In progress shows only what runs: a thing for another day (a reminder, a "
+        "check on a date) goes to the To do tab with %s project point <id> \"<what>\" --by <YYYY-MM-DD> (no card: "
+        "todo add \"<what>\"), never holds the card, and is ticked with todo done <n>; todo gives the list. The card "
+        "follows whichever session does the work, wherever its code and "
         "folder are: these commands carry this repository's full path, so they work as written from another "
         "repository or folder, and a session that takes the work over writes the same card. A small task, or one that "
         "touches the same files as the change under way, stays in this session and is never written there."
-        % (o, board, o, board, board),
+        % (o, board, o, board, board, board),
         "A brief sent to a session or a lot's agent, and the report that comes back, have four fixed headings: What "
         "we know, What we ruled out, What is left, The traps (the report adds Evidence: commits, tests, output). On "
         "receiving one, before starting, check you have what you need (the card, the branch, the files, what is left); "
@@ -1978,7 +1989,7 @@ def turn_note(root, session):
     # A finished card owes the chief of staff's light pass: said at every turn until it is done or skipped.
     try:
         ppath = os.path.join(common_dir(root), PROJECTS_FILE)
-        line = pass_line(root, projects_read(ppath), ppath, now()) if os.path.isfile(ppath) else ""
+        line = pass_line(root, projects_settled(ppath), ppath, now()) if os.path.isfile(ppath) else ""
     except Exception:
         line = ""
     if line:
@@ -2793,7 +2804,7 @@ def cmd_switch(root, on):
 
 PROJECTS_FILE = "agency-projects.json"
 # Starting minutes per kind of step, until three real durations of that kind are measured; then their median.
-KINDS = {"build": 90, "review": 20, "merge": 20, "check": 15, "test": 35, "ship": 5, "other": 30, "point": 1}
+KINDS = {"build": 90, "review": 20, "merge": 20, "check": 15, "test": 35, "ship": 5, "other": 30}
 SHARED_END = ("merge:Merge everything", "check:Full check", "+test:Real-user test", "ship:Ship")
 STEP_STATES = ("todo", "doing", "waiting", "done")
 PROJECT_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
@@ -2802,6 +2813,12 @@ MEASURES_KEPT = 20
 FINISHED_KEPT = 10
 FINISHED_SHOWN = 2 * 86400
 SILENT = 2 * 3600
+# A card without a release, every step done, finishes itself after this long without news.
+QUIET = 10 * 60
+TODO_MAX = 160
+TODO_KEPT = 30 * 86400
+TODO_SHOWN = 2 * 86400
+TODO_GROUPS = ("Overdue", "Today", "This week", "Later", "No date")
 # A light pass that has not given its lock back after this long is dead: another may start.
 PASS_LOCK = 2 * 3600
 
@@ -2815,7 +2832,137 @@ def projects_read(path):
         d = {}
     d.setdefault("projects", [])
     d.setdefault("measures", {})
+    d.setdefault("todo", [])
+    d.setdefault("todo_last", max([x["n"] for x in d["todo"]], default=0))
+    points_to_todo(d)
     return d
+
+
+def points_to_todo(d):
+    """Points were once steps that held their card open: those of an open card move to the to-do list, once."""
+    for p in d["projects"]:
+        points = [e for e in p["steps"] if e.get("kind") == "point"]
+        if p.get("finished") or not points:
+            continue
+        p["steps"] = [e for e in p["steps"] if e.get("kind") != "point"]
+        if not p["steps"]:
+            p["steps"] = [dict(e, kind="other") for e in points]
+            continue
+        p["steps"][0]["with"] = False
+        for e in points:
+            x = todo_new(d, e["title"], "", p.get("created", 0), p)
+            if e["state"] == "done":
+                x["done"] = e.get("end") or p.get("updated", 0)
+
+
+def todo_new(d, text, due, t, card=None):
+    d["todo_last"] += 1
+    x = {"n": d["todo_last"], "text": text, "due": due, "created": t}
+    if card:
+        x["card"], x["from"] = card["id"], card["title"]
+    d["todo"].append(x)
+    return x
+
+
+def todo_due(value):
+    """A real day written YYYY-MM-DD, or none."""
+    if value in (None, "", "none"):
+        return ""
+    try:
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", value):
+            raise ValueError
+        date.fromisoformat(value)
+    except ValueError:
+        raise Refused("Refused: '%s' is not a day; write YYYY-MM-DD. Nothing written." % value)
+    return value
+
+
+def todo_text(text, cfg):
+    text = check_text(text, "the thing to do", cfg, "the to-do list")
+    if len(text) > TODO_MAX:
+        raise Refused("Refused: a thing to do is %d characters at most, %d given. Nothing written." % (TODO_MAX, len(text)))
+    return text
+
+
+def todo_group(due, day):
+    """Its place in TODO_GROUPS; the week ends on Sunday."""
+    if not due:
+        return 4
+    if due <= day:
+        return 0 if due < day else 1
+    d = date.fromisoformat(day)
+    return 2 if due <= (d + timedelta(days=6 - d.weekday())).isoformat() else 3
+
+
+def todo_when(due, day):
+    if not due:
+        return ""
+    d = date.fromisoformat(due)
+    return "%s, %s %d%s" % (("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[d.weekday()],
+                            ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+                             "Dec")[d.month - 1], d.day, "" if due[:4] == day[:4] else " %d" % d.year)
+
+
+def todo_view(d, day, t):
+    """What the panels draw: the open things by due date, each with its group, and those closed in the last two days."""
+    opened = sorted((x for x in d["todo"] if not x.get("done") and not x.get("dropped")),
+                    key=lambda x: (x["due"] or "9999", x["n"]))
+    closed = [{"n": x["n"], "text": x["text"], "done": bool(x.get("done")), "at": x.get("done") or x["dropped"]}
+              for x in d["todo"] if x.get("done") or x.get("dropped")]
+    return {"groups": list(TODO_GROUPS),
+            "open": [{"n": x["n"], "text": x["text"], "due": x["due"], "when": todo_when(x["due"], day),
+                      "group": todo_group(x["due"], day), "from": x.get("from", "")} for x in opened],
+            "closed": sorted((x for x in closed if t - x["at"] < TODO_SHOWN), key=lambda x: -x["at"])[:5]}
+
+
+def todo_cmd(root, cfg, args, opts):
+    path = os.path.join(common_dir(root), PROJECTS_FILE)
+    cmd, rest = (args[0], args[1:]) if args else ("list", [])
+    if cmd == "list" and not rest:
+        view = todo_view(projects_read(path), today(), now())
+        if opts.get("--json"):
+            print(json.dumps(dict({"ok": True}, **view), ensure_ascii=False))
+            return 0
+        if not view["open"]:
+            print("Nothing to do later.")
+        for g, title in enumerate(TODO_GROUPS):
+            rows = [x for x in view["open"] if x["group"] == g]
+            if rows:
+                print(title)
+            for x in rows:
+                print("  %d. %s%s" % (x["n"], x["text"], "".join(" . %s" % v for v in (x["when"], x["from"]) if v)))
+        return 0
+    if cmd not in ("add", "date", "done", "drop", "restore") or not rest or len(rest) != {"add": 1, "date": 2}.get(cmd, len(rest)):
+        raise Refused("Refused: todo [--json] | todo add \"<what>\" [--by YYYY-MM-DD] [--card <project>] | todo date <n> "
+                      "YYYY-MM-DD|none | todo done|drop|restore <n>...")
+    with Lock(path):
+        d, t = projects_read(path), now()
+        if cmd == "add":
+            x = todo_new(d, todo_text(rest[0], cfg), todo_due(opts.get("--by")), t,
+                         find_card(d, opts["--card"]) if opts.get("--card") else None)
+            said = "To do %d: added%s." % (x["n"], ", for %s" % todo_when(x["due"], today()) if x["due"] else "")
+        else:
+            by = {str(x["n"]): x for x in d["todo"]}
+            ids = rest[:1] if cmd == "date" else rest
+            missing = [i for i in ids if i not in by]
+            if missing:
+                raise Refused("Refused: no thing to do numbered %s. Nothing written." % ", ".join(missing))
+            due = todo_due(rest[1]) if cmd == "date" else ""
+            for i in ids:
+                x = by[i]
+                if cmd == "date":
+                    x["due"] = due
+                    continue
+                x.pop("done", None)
+                x.pop("dropped", None)
+                if cmd != "restore":
+                    x["done" if cmd == "done" else "dropped"] = t
+            said = "To do %s: %s." % (", ".join(ids), {"date": todo_when(due, today()) or "no date", "done": "done",
+                                                       "drop": "dropped", "restore": "back on the list"}[cmd])
+        d["todo"] = [x for x in d["todo"] if t - (x.get("done") or x.get("dropped") or t) < TODO_KEPT]
+        projects_write(path, d)
+    print(said)
+    return 0
 
 
 def projects_write(path, d):
@@ -2869,6 +3016,41 @@ def finish_card(group, t):
     for x in group:
         x["finished"] = t
     group[0]["pass"] = "due"
+
+
+def reopen_card(d, p, path, t):
+    """Work came back on a finished card: it opens again, with its lots, and owes its light pass when it next ends."""
+    top = find_project(d, p["parent"], open_only=False) if p.get("parent") else p
+    for x in [top] + [x for x in d["projects"] if x.get("parent") == top["id"]]:
+        x["finished"] = 0
+    top.pop("pass", None)
+    v = pass_lock(path, t)
+    if v and v.get("project") == top["id"]:
+        os.remove(path + ".pass")
+
+
+def ready_cards(d, t):
+    """Open cards with every step done, theirs and their lots', and no news for ten minutes."""
+    out = []
+    for p in d["projects"]:
+        group = [p] + lots_of(d, p)
+        if (not p.get("finished") and not p.get("parent") and all(e["state"] == "done" for x in group for e in x["steps"])
+                and t - max(x.get("updated", 0) for x in group) >= QUIET):
+            out.append(group)
+    return out
+
+
+def projects_settled(path):
+    """The board as it is now: a card nobody closed, whose work is done and quiet, is finished on the way."""
+    d = projects_read(path)
+    if not ready_cards(d, now()):
+        return d
+    with Lock(path):
+        d, t = projects_read(path), now()
+        for group in ready_cards(d, t):
+            finish_card(group, t)
+        projects_write(path, d)
+    return d
 
 
 def passes_due(d):
@@ -2983,7 +3165,7 @@ def project_cmd(root, cfg, args, opts):
     path = os.path.join(common_dir(root), PROJECTS_FILE)
     if cmd == "passes":
         # The turn hook's question: read only, no lock, silent with --quiet when nothing is due.
-        line = pass_line(root, projects_read(path), path, now()) if os.path.isfile(path) else ""
+        line = pass_line(root, projects_settled(path), path, now()) if os.path.isfile(path) else ""
         if line or not opts.get("--quiet"):
             print(line or "No light pass due.")
         return 0
@@ -3000,9 +3182,10 @@ def project_cmd(root, cfg, args, opts):
             print("- %s: %s" % (time.strftime("%m-%d %H:%M", time.localtime(when)), text))
         return 0
     if cmd == "list":
-        d = projects_read(path)
+        d = projects_settled(path)
         if opts.get("--json"):
-            print(json.dumps({"ok": True, "file": path, "projects": project_view(d, now())}, ensure_ascii=False))
+            print(json.dumps({"ok": True, "file": path, "projects": project_view(d, now()),
+                              "todo": todo_view(d, today(), now())}, ensure_ascii=False))
             return 0
         opened = [p for p in d["projects"] if not p.get("finished") and not p.get("parent")]
         if not opened:
@@ -3012,6 +3195,9 @@ def project_cmd(root, cfg, args, opts):
                 print("%s%s . %s" % ("  lot " if x.get("parent") else "", x["id"], x["title"]))
                 for n, e in enumerate(x["steps"], 1):
                     print("    %d. [%s] %s (%s%s)" % (n, e["state"], e["title"], e["kind"], ", with the step before" if e["with"] else ""))
+        later = todo_view(d, today(), now())["open"]
+        if later:
+            print("To do later: %d, %d of them due today or overdue (todo)." % (len(later), sum(x["group"] < 2 for x in later)))
         return 0
     closed = False
     with Lock(path):
@@ -3029,6 +3215,9 @@ def project_cmd(root, cfg, args, opts):
             parent = opts.get("--in") or ""
             steps = [new_step(d, s, cfg) for s in opts.get("--step") or []]
             if parent:
+                up = next((x for x in d["projects"] if x["id"] == parent), None)
+                if up and up.get("finished") and not up.get("parent"):
+                    reopen_card(d, up, path, t)
                 up = find_project(d, parent)
                 if up.get("parent"):
                     raise Refused("Refused: '%s' is itself a lot; a lot belongs to a project." % parent)
@@ -3053,7 +3242,11 @@ def project_cmd(root, cfg, args, opts):
         elif cmd == "pass":
             return pass_cmd(root, cfg, d, path, rest[0], rest[1], reason, t)
         else:
-            p = find_project(d, rest[0], open_only=cmd != "done")
+            if cmd == "step" and rest[2] in STEP_STATES and rest[2] != "done":
+                p = find_card(d, rest[0])
+                if p.get("finished") and rest[1].isdigit() and 1 <= int(rest[1]) <= len(p["steps"]):
+                    reopen_card(d, p, path, t)
+            p = find_project(d, rest[0], open_only=cmd == "step")
         if cmd == "step":
             n, state = rest[1], rest[2]
             if not n.isdigit() or not 1 <= int(n) <= len(p["steps"]):
@@ -3067,7 +3260,7 @@ def project_cmd(root, cfg, args, opts):
             elif state == "done" and e["state"] != "done":
                 e["end"] = t
                 # A step that waited for the owner does not measure the team's work.
-                if e.get("start") and e["state"] == "doing" and not e.get("waited") and e["kind"] != "point":
+                if e.get("start") and e["state"] == "doing" and not e.get("waited"):
                     took = round((t - e["start"]) / 60)
                     if took >= 1:
                         d["measures"][e["kind"]] = (d["measures"].get(e["kind"], []) + [took])[-MEASURES_KEPT:]
@@ -3097,14 +3290,11 @@ def project_cmd(root, cfg, args, opts):
                 closed = True
                 said += " Every step is done, the release included: %s is finished." % top["id"]
         elif cmd == "point":
-            # Before the release when it is still to come: a thing not to forget is done before shipping.
-            at = len(p["steps"])
-            if at and p["steps"][-1]["kind"] == "ship" and p["steps"][-1]["state"] != "done":
-                at -= 1
-            e = new_step(d, "+point:" + rest[1], cfg)
-            e["with"] = at > 0
-            p["steps"].insert(at, e)
-            said = "%s: one more thing not to forget, step %d." % (p["id"], at + 1)
+            x = todo_new(d, todo_text(rest[1], cfg), todo_due(opts.get("--by")), t, p)
+            projects_write(path, d)
+            print("To do %d: added from %s%s. It never holds the card." % (
+                x["n"], p["id"], ", for %s" % todo_when(x["due"], today()) if x["due"] else ""))
+            return 0
         elif cmd == "done":
             # Done on a lot finishes its project when everything there is done; otherwise the refusal says what remains.
             if p.get("parent"):
@@ -3748,6 +3938,7 @@ def panel_state(root, measure=True):
     day, report = last_report_text(root)
     due = not day or (date.fromisoformat(today()) - date.fromisoformat(day)).days > PASS_DAYS
     state = read_state(root)
+    board = projects_settled(os.path.join(cd, PROJECTS_FILE))
     tx = transcript_cached(root) if measure else None
     team = teams_data(root, tx)
     return {
@@ -3758,7 +3949,7 @@ def panel_state(root, measure=True):
         "settings": {"autonomy": autonomy_of(state), "levels": LEVELS, "auto_open": state.get("auto_open") is True,
                      "last_review": str(state.get("last_review") or ""), "since": str(state.get("since") or ""),
                      "review_days": REVIEW_DAYS},
-        "projects": project_view(projects_read(os.path.join(cd, PROJECTS_FILE)), now()),
+        "projects": project_view(board, now()), "todo": todo_view(board, today(), now()),
         "team": team, "results": results_data(root, tx, team["members"]), "bets": bets_data(root),
         "domains": domains, "judged": judged, "right": right, "streak_needed": STREAK, "blind_needed": BLIND_NEEDED,
         "room": threads, "teams": teams(root),
@@ -3803,6 +3994,8 @@ def panel_write(root, action, body):
                 q_answer(qpath, cfg, str(ident), by[str(ident)]["predict"], "panel", "", bulk=True, from_panel=True)
         elif action == "undo":
             q_undo(qpath, cfg, str(body.get("id", "")), "panel")
+        elif action in ("todo-done", "todo-drop", "todo-restore"):
+            todo_cmd(root, cfg, [action[5:], str(body.get("n", ""))], {})
         elif action == "switch":
             cmd_switch(root, body.get("on") is True)
         elif action == "settings":
@@ -4192,7 +4385,7 @@ async function login() {
   const d = await r.json().catch(() => ({ ok: false }));
   if (d.ok) { KEY = d.key; sessionStorage.setItem("agencyKey", KEY); } else { LOGIN = d.error || ""; }
 }
-const PLACES = [["progress", "In progress"], ["decide", "To decide"], ["teams", "Teams"], ["learning", "Learning"]];
+const PLACES = [["progress", "In progress"], ["todo", "To do"], ["decide", "To decide"], ["teams", "Teams"], ["learning", "Learning"]];
 const SUBS = {
   teams: [["team", "Team"], ["health", "Health"], ["results", "Results"], ["settings", "Settings"]],
   learning: [["overview", "Overview"], ["notes", "Notes"], ["room", "Room"], ["bets", "Bets"], ["report", "Report"], ["brain", "Brain"], ["guards", "Guardrails"]],
@@ -4254,9 +4447,9 @@ function go(p, s) { place = p; if (s) sub[p] = s; location.hash = SUBS[p] ? p + 
 
 function render() {
   const open = S.queue.open.length, signals = S.team.signals.length, projects = S.projects.open.length;
-  const badge = { progress: projects, decide: open, teams: signals };
+  const badge = { progress: projects, todo: S.todo.open.length, decide: open, teams: signals };
   const app = document.getElementById("app");
-  const view = { progress, decide, teams, learning }[place]();
+  const view = { progress, todo, decide, teams, learning }[place]();
   app.replaceChildren(...[
     h("header", {}, h("h1", {}, "Agency"), h("span", { class: "who" }, S.project + " · " + S.owner + "'s chief of staff"),
       h("span", { class: "count" + (open ? "" : " zero") }, open ? open + " to decide" : "Nothing waits for you"),
@@ -4303,12 +4496,28 @@ function progress() {
       h("div", { class: "ph" }, h("h3", {}, p.title), h("span", { class: "mood " + p.estimate.mood }, MOOD[p.estimate.mood])),
       estimateLine(p.estimate),
       news ? h("p", { class: "news" }, news.news) : null,
-      p.lots.length ? [p.lots.map(l => h("div", { class: "lot" }, h("div", { class: "ph" }, h("h4", {}, l.title)), estimateLine(l.estimate, true), stepList(l.steps))),
+      p.lots.length ? [p.lots.filter(l => l.estimate.mood !== "ready").map(l => h("div", { class: "lot" }, h("div", { class: "ph" }, h("h4", {}, l.title)), estimateLine(l.estimate, true), stepList(l.steps))),
+        p.lots.some(l => l.estimate.mood === "ready") ? h("div", { class: "lot" }, h("h4", {}, "Ready, leave together"), p.lots.filter(l => l.estimate.mood === "ready").map(l => h("div", { class: "small ok" }, "✓ " + l.title))) : null,
         h("div", { class: "then" }, h("h4", {}, "Then once for all"), stepList(p.steps))] : stepList(p.steps),
       h("p", { class: "small" }, "Last news " + ago(p.estimate.news_at))));
   }
   if (P.finished.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Finished recently"),
     P.finished.map(f => h("div", { class: "done" }, h("div", { class: "what" }, h("b", {}, f.title)), h("span", { class: "small ok" }, "finished " + ago(f.finished))))));
+  return h("div", {}, cards);
+}
+
+// To do -------------------------------------------------------------------------------------------------------------
+function todo() {
+  const T = S.todo, cards = [];
+  if (!T.open.length) cards.push(h("div", { class: "card" }, h("p", { class: "lead" }, "Nothing to do later."), h("p", { class: "small" }, "What a session keeps for another day lands here, with its date. It never holds a project open.")));
+  T.groups.forEach((title, g) => {
+    const rows = T.open.filter(x => x.group === g);
+    if (rows.length) cards.push(h("div", { class: "card" }, h("h2", {}, title), rows.map(x => h("div", { class: "done" },
+      h("div", { class: "what" }, h("b", {}, x.text), h("span", { class: "small" }, [x.when, x.from].filter(Boolean).join(" · "))),
+      h("div", { class: "btns" }, h("button", { class: "b", disabled: busy, onclick: () => act("/api/todo-done", { n: x.n }) }, "Done"), h("button", { class: "b link", disabled: busy, onclick: () => act("/api/todo-drop", { n: x.n }) }, "Drop"))))));
+  });
+  if (T.closed.length) cards.push(h("div", { class: "card" }, h("h2", {}, "Closed recently"), T.closed.map(x => h("div", { class: "done" },
+    h("div", { class: "what small" }, (x.done ? "✓ " : "✕ ") + x.text + " · " + ago(x.at)), h("button", { class: "b link", disabled: busy, onclick: () => act("/api/todo-restore", { n: x.n }) }, "Restore")))));
   return h("div", {}, cards);
 }
 
@@ -6105,8 +6314,11 @@ def main(argv):
             opts = {"--step": take_all(args, "--step"), "--in": take(args, "--in"), "--left": take(args, "--left"),
                     "--news": take(args, "--news"), "--shared": flag(args, "--shared"),
                     "--no-ship": flag(args, "--no-ship"), "--json": flag(args, "--json"),
-                    "--quiet": flag(args, "--quiet")}
+                    "--quiet": flag(args, "--quiet"), "--by": take(args, "--by")}
             return project_cmd(root, cfg, args, opts)
+        if cmd == "todo":
+            opts = {"--by": take(args, "--by"), "--card": take(args, "--card"), "--json": flag(args, "--json")}
+            return todo_cmd(root, cfg, args, opts)
         if cmd == "bet":
             opts = {k: take(args, k) for k in ("--hypothesis", "--know", "--undo", "--signal")}
             opts["--json"] = flag(args, "--json")
