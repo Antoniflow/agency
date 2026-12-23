@@ -56,10 +56,10 @@ export function App({ chat, pane, wide, tall }: { chat: ReactNode; pane: ReactNo
   )
 }
 
-const PLACES = ['In Progress', 'To Decide', 'Teams', 'Learning'] as const
+const PLACES = ['In Progress', 'To Do', 'To Decide', 'Teams', 'Learning'] as const
 export type Place = (typeof PLACES)[number]
 
-/** The pane's top, as the mod draws it: its name, whether it is on, how many questions wait, then the four places. */
+/** The pane's top, as the mod draws it: its name, whether it is on, how many questions wait, then the five places. */
 export function PaneHead({ open, place }: { open: number; place: Place }) {
   return (
     <>

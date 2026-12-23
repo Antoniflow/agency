@@ -132,7 +132,8 @@
 .agd .ss-stage[data-layout='compact'] .agd-pane__bar { height: 22px; font-size: 19px; line-height: 22px; }
 .agd .ss-stage[data-layout='compact'] .agd-pane__head { padding: 9px 20px 0 12px; }
 .agd .ss-stage[data-layout='compact'] .agd-pane__bar { padding-right: 18px; }
-.agd .ss-stage[data-layout='compact'] .agd-places { gap: 4px 13px; padding: 9px 20px 9px 12px; font-size: 14px; }
+.agd .ss-stage[data-layout='compact'] .agd-places { gap: 4px 8px; padding: 9px 4px 9px 12px; font-size: 13px; }
+.agd .ss-stage[data-layout='compact'] .agd-places b { margin-left: 3px; padding: 0 3px; font-size: 11px; line-height: 15px; }
 .agd .ss-stage[data-layout='compact'] .agd-pane__body { gap: 10px; padding: 10px 20px 10px 12px; }
 .agd .ss-stage[data-layout='compact'] .agd-card { padding: 10px 12px 11px; gap: 7px; }
 .agd .ss-stage[data-layout='compact'] .agd-body { font-size: 15.5px; }
